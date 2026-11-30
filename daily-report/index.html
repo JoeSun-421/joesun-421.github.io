@@ -44,25 +44,20 @@ li+li { margin-top:.5rem; }
 @media print { :root { --paper:#fff; } article { break-inside:avoid; } }
 </style></head>
 <body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
-<nav aria-label="日报导航"><a href="2026-11-28/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
+<nav aria-label="日报导航"><a href="2026-11-29/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
 <header>
-<h1>intern daily report</h1><p class="meta"><time datetime="2026-11-28">2026-11-28</time> · 北京时间 · AI / ROBOTICS</p></header>
-<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:02，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-11-29">2026-11-29</time> · 北京时间 · AI / ROBOTICS</p></header>
+<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。按北京时间全天记录，本机 Codex 已结束轮次累计运行 8.5 秒，并行会话分别累计，包含轮次内工具执行时间。</li></ul></section>
 <section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
-<div class="timeline reading"><article class="entry"><p class="topic">具身规划 / 自适应计算 · 回顾</p>
-<div class="entry-head"><h3>DIRECT: When and Where Should You Allocate Test-Time Compute in Embodied Planners?</h3>
-<time class="meta" datetime="2026-10-13">2026-10-13</time></div><p class="meta">Stanford 等联合团队 · CoRL 2026 主会论文 · 仿真与实机</p>
-<p><strong>方法与结果</strong>　DIRECT 用当前场景和指令的轻量特征，在固定规划器池中选择推理深度、模型大小或记忆配置。实机按重量装袋实验的表 2 报告成功指标为 95.24%，始终使用 Thinking 规划器为 90.48%；平均规划延迟由 19.58 秒降至 6.85 秒。每完成一个子目标再路由，说明额外计算可以按阶段需求分配。</p>
-<p><strong>证据范围</strong>　CoRL 官方录用名单确认主会身份，日期对应 arXiv v2。表中成功指标来自特定装袋评测，规划延迟不等于含机械运动在内的完整任务耗时。路由器离线训练、候选池固定，换池需重新采集表现与成本并训练；其逐调用目标也未显式建模跨阶段依赖，不能据此认定获得了新技能或自我改进机制。</p>
-<p><a href="https://arxiv.org/html/2606.12402v2">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">世界模型 / 策略蒸馏</p>
-<div class="entry-head"><h3>W2A: Distilling World Priors into Action Models for Real-Time Robotic Control</h3>
-<time class="meta" datetime="2026-11-02">2026-11-02</time></div><p class="meta">哈尔滨工业大学（深圳） · CoRL 2026 主会论文 · 仿真与实机</p>
-<p><strong>方法与结果</strong>　W2A 在训练时用 PCA 压缩视频扩散模型的中间表示，再经 Q-Former 将其蒸馏进动作 DiT，部署时移除视频模型。LIBERO 平均成功率为 95.9%；单张 A100 40GB 上平均动作预测约 55 ms，相比保留视频想象的 mimic-video 快约 21 倍。实机长任务组报告 54.2% 成功率，说明速度优势仍需和真实任务完成能力一起评估。</p>
-<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单。约 21 倍仅是论文同硬件下相对指定基线的推理延迟比，不是整体任务加速比。移除视频分支也失去在线显式未来想象，固定低维压缩可能丢失重要信息；论文报告未见对象、任务或较大场景偏移时仍可能失败，蒸馏先验不保证开放环境适应。</p>
-<p><a href="https://arxiv.org/html/2611.02600v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">AI agents / 工具与领域 Skills</p>
-<div class="entry-head"><h3>From spectrum to structure: Identifying molecules with Mass Spec Skills for Google Antigravity</h3>
-<time class="meta" datetime="2026-11-25">2026-11-25</time></div><p class="meta">Google DeepMind · 官方研究博客 · 质谱工具使用评测</p>
-<p><strong>方法与结果</strong>　Mass Spec Skills 把谱库检索、分子式推断、候选结构评分和化学核查组织为可调用流程。在 100 个已收录于公开数据库的化合物上，每个谱图尝试三次；加入工具 Skills 后，轻量 Gemini 3.8 Flash 与两个前沿模型的精确识别率均约 97%。Flash 的每次生成 token 量约降至无网络、无 Skills 条件的四分之一，展示了可靠工具封装的作用。</p>
-<p><strong>证据范围</strong>　评测先过滤碎裂信息不足的谱图，且候选结构已在数据库中；约 97% 不是未知新分子的发现成功率。超出一小时预算计失败，但临时基础设施和配额错误被排除。部分异构体无法仅靠质谱区分，真正未入库分子仍需其他测量与专家判断；token 节省也不等于端到端实验时间同比缩短。</p>
-<p><a href="https://deepmind.google/blog/interpreting-mass-spectra-with-google-antigravity/">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://deepmind.google/blog/interpreting-mass-spectra-with-google-antigravity/">实验室官方来源</a></p></article></div></section>
+<div class="timeline reading"><article class="entry"><p class="topic">异步 VLA / 动作连续性 · 回顾</p>
+<div class="entry-head"><h3>Barrier-Constrained Guidance For Real-time Asynchronous VLA Execution</h3>
+<time class="meta" datetime="2026-10-10">2026-10-10</time></div><p class="meta">中国人民大学 / 北京林业大学 / 北京人形机器人创新中心 · CoRL 2026 主会论文 · 仿真与实机</p>
+<p><strong>方法与结果</strong>　FreeBar 在动作空间施加闭式屏障投影，让新动作块与已承诺的执行片段逐步对齐，并对近端、远端动作采用不同约束强度，无需额外训练。实机传送带实验中，固定推理延迟 d=2、执行窗口 h=6 时，π0.5 的成功率为 93.33%，对比 RTC 的 76.67% 和朴素异步的 63.33%；每个设置评估 30 次。</p>
+<p><strong>证据范围</strong>　主会身份已核对 CoRL 官方录用名单。所列结果只对应特定窗口与延迟，不能当成所有任务的平均提升；其他设置中也有持平或低于 RTC 的情况。方法依赖旧动作参考可靠，强制对齐近端动作可能降低突变场景下的反应能力；其屏障约束服务于时序对齐，并不等同于一般碰撞安全保证。</p>
+<p><a href="https://arxiv.org/html/2610.14997v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">AI agents / 实际部署与评测边界</p>
+<div class="entry-head"><h3>Working with AI</h3>
+<time class="meta" datetime="2026-11-23">2026-11-23</time></div><p class="meta">Anthropic Institute · 官方技术报告 · 企业访谈研究</p>
+<p><strong>方法与结果</strong>　研究对 58 家企业客户进行了 66 次访谈，追踪 agent 如何进入真实工作流程。访谈中可分类的 100 件 AI 编写软件里，80% 用于自动化原有人工工作，20% 替代既有软件；受访者反复提到审核、组织协作和上下文基础设施成为新瓶颈。它提醒我们，代码或单步任务变快，未必转化成完整流程的同等收益。</p>
+<p><strong>证据范围</strong>　这是定性访谈，不是随机对照实验或效率基准。样本全部来自 Anthropic 客户，非随机且不具系统代表性；价值判断主要是受访者自述，通常没有 A/B 验证。100 件软件是访谈中足以分类的实例，不能解释为企业采用比例，也不能据此推断整体就业或生产率的因果变化。</p>
+<p><a href="https://www.anthropic.com/research/working-with-ai">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.anthropic.com/research/working-with-ai">实验室官方来源</a></p></article></div></section>
 </main></body></html>

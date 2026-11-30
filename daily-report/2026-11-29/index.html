@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>intern daily report · Daily Report</title><style>
+:root { color-scheme:light; --paper:#f3f2ed; --ink:#191917; --muted:#5c5b55;
+  --line:#cecdc4; --white:#fdfdfa;
+  --serif:Georgia,"Noto Serif CJK SC",serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Noto Sans Mono CJK SC",monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:.9rem/1.75 var(--mono); }
+main { width:min(48rem,100%); padding:clamp(1.25rem,3.5vw,3rem); }
+.masthead { display:flex; justify-content:space-between; align-items:baseline;
+  gap:.5rem 1.5rem; flex-wrap:wrap; margin-bottom:2rem; }
+.brand { font:400 clamp(1.75rem,4vw,2.25rem)/1.2 var(--serif); text-decoration:none; }
+nav { display:flex; gap:.45rem 1rem; flex-wrap:wrap; font-size:.85rem; }
+header { margin-bottom:2rem; }
+.meta, .topic { font-size:.8rem; color:var(--muted); }
+.topic { margin:0 0 .3rem; }
+h1,h2,h3 { line-height:1.4; }
+h1,h2 { font-family:var(--serif); font-weight:400; }
+h1 { font-size:clamp(1.8rem,5vw,2.6rem); margin:.55rem 0 .25rem; }
+h2 { font-size:1.38rem; margin:0; }
+h3 { font-size:1rem; margin:0; overflow-wrap:anywhere; }
+a { color:inherit; text-underline-offset:.3em; overflow-wrap:anywhere; }
+a:hover { text-decoration-thickness:2px; }
+a:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+section { display:grid; gap:.9rem; margin-bottom:2.25rem; }
+.timeline { display:grid; gap:1rem; margin-left:.3rem; padding-left:1.1rem;
+  border-left:1px solid var(--line); }
+.entry { position:relative; display:grid; gap:.45rem; min-width:0; padding:.75rem;
+  border:1px solid var(--line); background:var(--white); }
+.entry::before { content:""; position:absolute; width:.4rem; height:.4rem;
+  top:1.1rem; left:calc(-1.1rem - .24rem); background:var(--ink);
+  border-radius:50%; }
+.reading .entry:first-child { border-color:var(--ink); box-shadow:3px 3px 0 var(--ink); }
+.entry-head { display:flex; justify-content:space-between; align-items:baseline;
+  flex-wrap:wrap; gap:.1rem .85rem; }
+time { font-variant-numeric:tabular-nums; }
+p { margin:0; max-width:65ch; }
+ul { margin:0; padding-inline-start:1.2rem; }
+li+li { margin-top:.5rem; }
+.archive { list-style:none; padding-inline-start:1.1rem; }
+.archive li { margin:0; }
+@media print { :root { --paper:#fff; } article { break-inside:avoid; } }
+</style></head>
+<body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
+<nav aria-label="日报导航"><a href="../">最新一期</a><a href="../archive/">日报归档</a></nav></div>
+<header>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-11-29">2026-11-29</time> · 北京时间 · AI / ROBOTICS</p></header>
+<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。按北京时间全天记录，本机 Codex 已结束轮次累计运行 8.5 秒，并行会话分别累计，包含轮次内工具执行时间。</li></ul></section>
+<section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
+<div class="timeline reading"><article class="entry"><p class="topic">异步 VLA / 动作连续性 · 回顾</p>
+<div class="entry-head"><h3>Barrier-Constrained Guidance For Real-time Asynchronous VLA Execution</h3>
+<time class="meta" datetime="2026-10-10">2026-10-10</time></div><p class="meta">中国人民大学 / 北京林业大学 / 北京人形机器人创新中心 · CoRL 2026 主会论文 · 仿真与实机</p>
+<p><strong>方法与结果</strong>　FreeBar 在动作空间施加闭式屏障投影，让新动作块与已承诺的执行片段逐步对齐，并对近端、远端动作采用不同约束强度，无需额外训练。实机传送带实验中，固定推理延迟 d=2、执行窗口 h=6 时，π0.5 的成功率为 93.33%，对比 RTC 的 76.67% 和朴素异步的 63.33%；每个设置评估 30 次。</p>
+<p><strong>证据范围</strong>　主会身份已核对 CoRL 官方录用名单。所列结果只对应特定窗口与延迟，不能当成所有任务的平均提升；其他设置中也有持平或低于 RTC 的情况。方法依赖旧动作参考可靠，强制对齐近端动作可能降低突变场景下的反应能力；其屏障约束服务于时序对齐，并不等同于一般碰撞安全保证。</p>
+<p><a href="https://arxiv.org/html/2610.14997v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">AI agents / 实际部署与评测边界</p>
+<div class="entry-head"><h3>Working with AI</h3>
+<time class="meta" datetime="2026-11-23">2026-11-23</time></div><p class="meta">Anthropic Institute · 官方技术报告 · 企业访谈研究</p>
+<p><strong>方法与结果</strong>　研究对 58 家企业客户进行了 66 次访谈，追踪 agent 如何进入真实工作流程。访谈中可分类的 100 件 AI 编写软件里，80% 用于自动化原有人工工作，20% 替代既有软件；受访者反复提到审核、组织协作和上下文基础设施成为新瓶颈。它提醒我们，代码或单步任务变快，未必转化成完整流程的同等收益。</p>
+<p><strong>证据范围</strong>　这是定性访谈，不是随机对照实验或效率基准。样本全部来自 Anthropic 客户，非随机且不具系统代表性；价值判断主要是受访者自述，通常没有 A/B 验证。100 件软件是访谈中足以分类的实例，不能解释为企业采用比例，也不能据此推断整体就业或生产率的因果变化。</p>
+<p><a href="https://www.anthropic.com/research/working-with-ai">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.anthropic.com/research/working-with-ai">实验室官方来源</a></p></article></div></section>
+</main></body></html>
