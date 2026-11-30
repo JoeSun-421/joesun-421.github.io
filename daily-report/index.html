@@ -44,20 +44,20 @@ li+li { margin-top:.5rem; }
 @media print { :root { --paper:#fff; } article { break-inside:avoid; } }
 </style></head>
 <body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
-<nav aria-label="日报导航"><a href="2026-11-29/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
+<nav aria-label="日报导航"><a href="2026-11-30/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
 <header>
-<h1>intern daily report</h1><p class="meta"><time datetime="2026-11-29">2026-11-29</time> · 北京时间 · AI / ROBOTICS</p></header>
-<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。按北京时间全天记录，本机 Codex 已结束轮次累计运行 8.5 秒，并行会话分别累计，包含轮次内工具执行时间。</li></ul></section>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-11-30">2026-11-30</time> · 北京时间 · AI / ROBOTICS</p></header>
+<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:04，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
 <section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
-<div class="timeline reading"><article class="entry"><p class="topic">异步 VLA / 动作连续性 · 回顾</p>
-<div class="entry-head"><h3>Barrier-Constrained Guidance For Real-time Asynchronous VLA Execution</h3>
-<time class="meta" datetime="2026-10-10">2026-10-10</time></div><p class="meta">中国人民大学 / 北京林业大学 / 北京人形机器人创新中心 · CoRL 2026 主会论文 · 仿真与实机</p>
-<p><strong>方法与结果</strong>　FreeBar 在动作空间施加闭式屏障投影，让新动作块与已承诺的执行片段逐步对齐，并对近端、远端动作采用不同约束强度，无需额外训练。实机传送带实验中，固定推理延迟 d=2、执行窗口 h=6 时，π0.5 的成功率为 93.33%，对比 RTC 的 76.67% 和朴素异步的 63.33%；每个设置评估 30 次。</p>
-<p><strong>证据范围</strong>　主会身份已核对 CoRL 官方录用名单。所列结果只对应特定窗口与延迟，不能当成所有任务的平均提升；其他设置中也有持平或低于 RTC 的情况。方法依赖旧动作参考可靠，强制对齐近端动作可能降低突变场景下的反应能力；其屏障约束服务于时序对齐，并不等同于一般碰撞安全保证。</p>
-<p><a href="https://arxiv.org/html/2610.14997v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">AI agents / 实际部署与评测边界</p>
-<div class="entry-head"><h3>Working with AI</h3>
-<time class="meta" datetime="2026-11-23">2026-11-23</time></div><p class="meta">Anthropic Institute · 官方技术报告 · 企业访谈研究</p>
-<p><strong>方法与结果</strong>　研究对 58 家企业客户进行了 66 次访谈，追踪 agent 如何进入真实工作流程。访谈中可分类的 100 件 AI 编写软件里，80% 用于自动化原有人工工作，20% 替代既有软件；受访者反复提到审核、组织协作和上下文基础设施成为新瓶颈。它提醒我们，代码或单步任务变快，未必转化成完整流程的同等收益。</p>
-<p><strong>证据范围</strong>　这是定性访谈，不是随机对照实验或效率基准。样本全部来自 Anthropic 客户，非随机且不具系统代表性；价值判断主要是受访者自述，通常没有 A/B 验证。100 件软件是访谈中足以分类的实例，不能解释为企业采用比例，也不能据此推断整体就业或生产率的因果变化。</p>
-<p><a href="https://www.anthropic.com/research/working-with-ai">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.anthropic.com/research/working-with-ai">实验室官方来源</a></p></article></div></section>
+<div class="timeline reading"><article class="entry"><p class="topic">异步 VLA / 流式动作生成 · 回顾</p>
+<div class="entry-head"><h3>FlashVLA: Streaming Action Decoding for Fast and Asynchronous VLA Inference</h3>
+<time class="meta" datetime="2026-08-27">2026-08-27</time></div><p class="meta">UC San Diego / MIT · CoRL 2026 主会论文 · 仿真与实机</p>
+<p><strong>方法与结果</strong>　FlashVLA 用多噪声层级的动作缓冲区和块级因果注意力联合解码，每次推理产出一个可执行动作块，并通过多缓冲区联合微调学习跨块连续性。LIBERO 在一步异步延迟下，平均成功率由同步 π0.5 的 96.9% 提升至 97.8%，每步耗时从 53.8 ms 降至 22.1 ms；另在 Franka 上以三个任务检验真实部署。</p>
+<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。LIBERO 的 2.43 倍每步加速不能泛化到所有环境：RoboTwin 2.0 的总耗时主要由仿真渲染占据，加速仅约 1.08–1.10 倍。方法需要微调，且每次任务有 N−1 步冷启动；实机每任务 15 次、使用含部分完成的评分，不能与二元完整成功率混用。</p>
+<p><a href="https://arxiv.org/html/2608.27384v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">离散扩散策略 / 实时执行 · 回顾</p>
+<div class="entry-head"><h3>DiscreteRTC: Discrete Diffusion Policies are Natural Asynchronous Executors</h3>
+<time class="meta" datetime="2026-04-27">2026-04-27</time></div><p class="meta">UC Berkeley / UIUC / UT Austin / UCLA · CoRL 2026 主会论文 · 动态仿真与实机</p>
+<p><strong>方法与结果</strong>　DiscreteRTC 把离散扩散原生的去掩码补全用于 RTC：固定已承诺动作，再生成剩余片段，避免连续流策略额外的推理期引导。UR5e 两个动态任务每项 20 次评估，动态放置、抓取成功率分别为 100%、95%，连续 RTC 为 90%、45%；同一 RTX 4090 上平均推理耗时为 206 ms，连续 RTC 为 256 ms。</p>
+<p><strong>证据范围</strong>　主会身份已核对 CoRL 官方录用名单。无需额外微调是指不需为补全专门微调，仍依赖已训练的离散策略；两项动态任务的小样本结果不是开放场景通用保证。动作分箱使序列偏长，当前 VLM 与扩散头仍分离；自然调度与最大置信度去掩码尚未稳定带来收益。推理耗时也不等于机器人控制周期。</p>
+<p><a href="https://arxiv.org/html/2604.25050v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article></div></section>
 </main></body></html>
