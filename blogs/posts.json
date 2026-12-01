@@ -1,5 +1,13 @@
 [
   {
+    "slug": "when-should-a-robot-think",
+    "title": "机器人什么时候值得多想一步？",
+    "date": "2026-12-01",
+    "published": "2026-12-01",
+    "updated": "2026-12-01",
+    "summary": "从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。"
+  },
+  {
     "slug": "frontier-adaptive-reasoning-robot-use",
     "title": "Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe",
     "date": "2026-11-29",

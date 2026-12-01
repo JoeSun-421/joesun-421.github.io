@@ -1,0 +1,400 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="机器人什么时候值得多想一步？ — Zhaoyuan Sun">
+<meta property="og:description" content="从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。">
+<meta property="og:url" content="https://joesun-421.github.io/blogs/when-should-a-robot-think/">
+<title>机器人什么时候值得多想一步？ — Zhaoyuan Sun</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="canonical" href="https://joesun-421.github.io/blogs/when-should-a-robot-think/">
+<link rel="stylesheet" href="../../assets/vendor/cormorant-garamond/font.css">
+<link rel="stylesheet" href="../blog.css">
+<link rel="stylesheet" href="../../assets/vendor/katex-0.19.1/katex.min.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"机器人什么时候值得多想一步？","datePublished":"2026-12-01","dateModified":"2026-12-01","inLanguage":"zh-CN","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/when-should-a-robot-think/"}</script>
+</head><body class="page-post">
+<div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
+<div class="wrap">
+<header class="topbar" id="top"><a class="brand" href="../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>
+<nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a></nav></header>
+<main class="post-shell">
+<header class="post-header">
+<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
+<h1>机器人什么时候值得多想一步？</h1>
+<p class="post-lead">从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。</p>
+<div class="post-meta"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time><span class="meta-dot" aria-hidden="true">·</span><span>Zhaoyuan Sun</span></span><span class="meta-group"><span>21 min read</span><span class="meta-dot" aria-hidden="true">·</span><span>3 figures</span><span class="meta-dot" aria-hidden="true">·</span><span>1 equations</span></span><span class="meta-group"><a href="https://github.com/JoeSun-421/joesun-421.github.io/blob/main/blogs/when-should-a-robot-think/source.md">Markdown source ↗</a></span></div>
+</header>
+<div class="article-layout">
+<aside class="toc-rail" aria-label="Table of contents">
+<div class="toc-rail-inner">
+<div class="toc-title">Contents</div>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#一轮没有产生动作的推理" title="一轮没有产生动作的推理"><span class="toc-num">02</span><span class="toc-label">一轮没有产生动作的推理</span></a><ul class="toc-sublist"><li><a href="#哪些现象经得起计数">哪些现象经得起计数</a></li></ul></li><li><a class="toc-sec-link" href="#空间理解要落在同一台机械臂上" title="空间理解要落在同一台机械臂上"><span class="toc-num">03</span><span class="toc-label">空间理解要落在同一台机械臂上</span></a></li><li><a class="toc-sec-link" href="#哪些环节前人已经做到了" title="哪些环节前人已经做到了"><span class="toc-num">04</span><span class="toc-label">哪些环节前人已经做到了</span></a></li><li><a class="toc-sec-link" href="#方法假设-保留能够改变操作的空间判断" title="方法假设 · 保留能够改变操作的空间判断"><span class="toc-num">05</span><span class="toc-label">方法假设 · 保留能够改变操作的空间判断</span></a></li><li><a class="toc-sec-link" href="#怎样采数据怎样做-sft" title="怎样采数据，怎样做 SFT"><span class="toc-num">06</span><span class="toc-label">怎样采数据，怎样做 SFT</span></a></li><li><a class="toc-sec-link" href="#怎样做闭环-ppo" title="怎样做闭环 PPO"><span class="toc-num">07</span><span class="toc-label">怎样做闭环 PPO</span></a></li><li><a class="toc-sec-link" href="#基础模型公司的报告给了哪些可迁移的证据" title="基础模型公司的报告给了哪些可迁移的证据？"><span class="toc-num">08</span><span class="toc-label">基础模型公司的报告给了哪些可迁移的证据？</span></a><ul class="toc-sublist"><li><a href="#同一模型可以学会快慢两种输出">同一模型可以学会快慢两种输出</a></li><li><a href="#哪种训练会让推理真正变短">哪种训练会让推理真正变短</a></li><li><a href="#怎样防止模型把困难动作也压短">怎样防止模型把困难动作也压短</a></li></ul></li><li><a class="toc-sec-link" href="#预先写下怎样算失败" title="预先写下怎样算失败"><span class="toc-num">09</span><span class="toc-label">预先写下怎样算失败</span></a></li></ol></nav>
+<a class="toc-top" href="#top">↑ Back to top</a>
+</div></aside>
+<div class="article-main">
+<details class="toc-mobile">
+<summary><span>Contents</span><span class="toc-summary-meta">9 sections</span></summary>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#一轮没有产生动作的推理" title="一轮没有产生动作的推理"><span class="toc-num">02</span><span class="toc-label">一轮没有产生动作的推理</span></a><ul class="toc-sublist"><li><a href="#哪些现象经得起计数">哪些现象经得起计数</a></li></ul></li><li><a class="toc-sec-link" href="#空间理解要落在同一台机械臂上" title="空间理解要落在同一台机械臂上"><span class="toc-num">03</span><span class="toc-label">空间理解要落在同一台机械臂上</span></a></li><li><a class="toc-sec-link" href="#哪些环节前人已经做到了" title="哪些环节前人已经做到了"><span class="toc-num">04</span><span class="toc-label">哪些环节前人已经做到了</span></a></li><li><a class="toc-sec-link" href="#方法假设-保留能够改变操作的空间判断" title="方法假设 · 保留能够改变操作的空间判断"><span class="toc-num">05</span><span class="toc-label">方法假设 · 保留能够改变操作的空间判断</span></a></li><li><a class="toc-sec-link" href="#怎样采数据怎样做-sft" title="怎样采数据，怎样做 SFT"><span class="toc-num">06</span><span class="toc-label">怎样采数据，怎样做 SFT</span></a></li><li><a class="toc-sec-link" href="#怎样做闭环-ppo" title="怎样做闭环 PPO"><span class="toc-num">07</span><span class="toc-label">怎样做闭环 PPO</span></a></li><li><a class="toc-sec-link" href="#基础模型公司的报告给了哪些可迁移的证据" title="基础模型公司的报告给了哪些可迁移的证据？"><span class="toc-num">08</span><span class="toc-label">基础模型公司的报告给了哪些可迁移的证据？</span></a><ul class="toc-sublist"><li><a href="#同一模型可以学会快慢两种输出">同一模型可以学会快慢两种输出</a></li><li><a href="#哪种训练会让推理真正变短">哪种训练会让推理真正变短</a></li><li><a href="#怎样防止模型把困难动作也压短">怎样防止模型把困难动作也压短</a></li></ul></li><li><a class="toc-sec-link" href="#预先写下怎样算失败" title="预先写下怎样算失败"><span class="toc-num">09</span><span class="toc-label">预先写下怎样算失败</span></a></li></ol></nav>
+</details>
+<article class="prose"><h2 id="摘要"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">摘要<a class="heading-anchor" href="#摘要" aria-label="Link to section: 摘要">#</a></span></h2>
+<p>机械臂在抓取前需要判断相机中的目标位于夹爪哪一侧，抓取后需要判断物体是否随夹爪移动。这两项判断都可以用语言表达，但生成更长的语言并不必然使控制更精确。我们研究一个具体问题：怎样让同一个视觉语言模型在有价值时展开空间推理，在已有证据足以决定动作时及时结束思考？我们审计了 Qwen 在 LIBERO 上的逐轮生成和实际控制记录，观察到无动作的长时间空间估算，也找到了依靠坐标估算完成任务的反例。据此提出一套面向机器人操作智能体（RUA）的训练方案：用带标定的多视角操作数据建立视觉与基座坐标之间的对应关系，在同一可重放状态下比较推理删改前后的执行结果，再以这些差异监督短链生成与推理预算选择。最后在成功率和异常恢复率约束下，用闭环策略优化学习何时停下来行动。检验标准是机器人能否用更少的总生成量和更短的决策时间完成同一批未见任务，并在出现抓空或滑移时保有纠错能力。</p>
+<h2 id="一轮没有产生动作的推理"><span class="sec-num" aria-hidden="true">02</span><span class="heading-text">一轮没有产生动作的推理<a class="heading-anchor" href="#一轮没有产生动作的推理" aria-label="Link to section: 一轮没有产生动作的推理">#</a></span></h2>
+<p>Qwen 看见了桌面、篮子和瓶子，知道自己的末端位姿，也拿到了腕部相机的画面。它先从固定相机解释图像左右与基座轴向的关系，又回到腕部视角重新判断瓶子身份。它提出坐标估计，找到一种似乎能和第二个视角匹配的解释，随后又开始核对。记录结束时，它还在描述一个像素位置。这轮生成了 <strong>56,137 个推理 token，最终动作内容为空，底层控制器执行了 0 步</strong>。</p>
+<figure class="figure" id="fig-1"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 01: 同一决策时刻交给 Qwen 的两张原始仿真画面。模型需要把不同视角中的目标与机械臂基座联系起来。"><img src="assets/opening.png" alt="同一决策时刻交给 Qwen 的两张原始仿真画面。模型需要把不同视角中的目标与机械臂基座联系起来。" width="1440" height="1342" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 01</span><span class="fig-caption">同一决策时刻交给 Qwen 的两张原始仿真画面。模型需要把不同视角中的目标与机械臂基座联系起来。</span></figcaption></figure>
+<p>另一个回合把问题分得更清楚。模型根据 7.9 cm 的夹爪读数判断牛奶盒可能没有抓牢，写下要闭爪，最后却给了夹爪 <strong>+3.0</strong>。当前控制器把正号解释为张开，执行后宽度仍是 7.9 cm。这里的失败可以定位到<strong>空间或物体状态判断之后的动作编码</strong>。同一条轨迹里 50 条指令都被控制器记作到位，任务仍然失败。也有相反的记录：在一个最终成功的回合里，Qwen 首轮反复估计酒瓶位置，又换算腕部坐标，随后生成了一条可执行的水平位移。这三个有意挑选的例子分别说明了无动作、动作语义错误和可能有用的估算；它们的出现频率由下面的全量审计另行度量。</p>
+<h3 id="哪些现象经得起计数"><span class="heading-text">哪些现象经得起计数<a class="heading-anchor" href="#哪些现象经得起计数" aria-label="Link to subsection: 哪些现象经得起计数">#</a></span></h3>
+<p>审计对象是 2026 年 12 月 1 日 10:27（香港时间）导出的八批 LIBERO 记录。剔除人工教师示范后，七批模型数据覆盖 <strong>670 个至少有一条控制记录的回合，25,220 轮，其中 11,841 轮有非空原生推理</strong>。这些轮次共使用 15,129,188 个接口记录的推理 token。下表以有原生推理文本的轮次为分母，类别可以交叠。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>可从原生推理复查的标记</th>
+<th align="right">轮数</th>
+<th align="right">占比</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>出现独立的 “Hmm”</td>
+<td align="right">5,510</td>
+<td align="right">46.5%</td>
+</tr>
+<tr>
+<td>同一轮出现至少三次 “Hmm”</td>
+<td align="right">2,799</td>
+<td align="right">23.6%</td>
+</tr>
+<tr>
+<td>空间估算措辞靠近坐标、单位等空间词</td>
+<td align="right">4,675</td>
+<td align="right">39.5%</td>
+</tr>
+<tr>
+<td>出现含两个数值操作数的显式等式</td>
+<td align="right">1,458</td>
+<td align="right">12.3%</td>
+</tr>
+<tr>
+<td>同一轮出现至少三个这样的等式</td>
+<td align="right">778</td>
+<td align="right">6.6%</td>
+</tr>
+<tr>
+<td>同一数值等式在本轮重复出现</td>
+<td align="right">268</td>
+<td align="right">2.3%</td>
+</tr>
+</tbody></table></div>
+<p>另有 30 轮记录了推理文本和零个底层控制步。规则会漏掉心算和自然语言中的改判，也会命中有效的验算。各批的难度、路由和执行上限不同，不能把跨批相关当成“多想导致失败”。这些计数给出了抽取候选删改的索引。哪一段真的可以省，必须回到同一状态，观察删掉后机器人做了什么。</p>
+<h2 id="空间理解要落在同一台机械臂上"><span class="sec-num" aria-hidden="true">03</span><span class="heading-text">空间理解要落在同一台机械臂上<a class="heading-anchor" href="#空间理解要落在同一台机械臂上" aria-label="Link to section: 空间理解要落在同一台机械臂上">#</a></span></h2>
+<p>我们把“Qwen 有空间理解能力吗”拆成四个可以分别答错的问题。<strong>识别</strong>，能否找到指令所指的瓶子并与相邻容器区分？<strong>换系</strong>，腕相机里的右方在当前姿态下对应基座哪个方向？<strong>度量</strong>，目标距离夹爪应移动几厘米，误差是否会让夹爪错过可抓区域？<strong>状态更新</strong>，夹爪到位之后，目标物体究竟有没有随它移动？最后还有一个独立的执行问题，已判断要闭爪时是否发出了正确的符号。只看终局成功，很难知道该教哪一步。</p>
+<p>我们拿 LIBERO-Object 的十个任务各自的第一个官方起点做了一个小实验。两种模式收到相同的起始图像，分别重放第一条实际指令，测量夹爪到目标物体根中心的水平距离缩短了多少。无效指令按零进展计。再把其他九个任务的首步位移逐个代入当前几何布局，作为“朝桌面常见区域移动，也会更近”的对照。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>首条指令</th>
+<th align="right">距目标平均缩短</th>
+<th align="right">错配其他任务位移的平均缩短</th>
+<th align="right">实际配对多出的距离</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>开启推理（10 个起点，8 条有效指令）</td>
+<td align="right">9.87 cm</td>
+<td align="right">7.77 cm</td>
+<td align="right">2.10 cm</td>
+</tr>
+<tr>
+<td>直接行动（同 10 个起点，10 条有效指令）</td>
+<td align="right">2.49 cm</td>
+<td align="right">2.06 cm</td>
+<td align="right">0.43 cm</td>
+</tr>
+</tbody></table></div>
+<p>带推理的首步在 8 个起点使目标距离缩短超过 1 cm。但错配后的位移也产生了不小的进展，且合理的首步可能是避障或取景。因此这十次不能证明模型掌握了精确三维定位。我们另外挑出两条写明目标 XY 的原始记录，用同一基座系下的物体根中心作参考：奶油奶酪的位置估计相差 <strong>9.80 cm</strong>，番茄酱相差 <strong>21.00 cm</strong>。这两例刻意选取，没有总体误差率含义。它们说明为什么既要测动作方向，也要测尺度、参考系和身份识别。<a href="assets/evidence.json">审计数据与测量定义</a></p>
+<p>空间训练使用仿真器能提供、部署时能够隐藏的标定和物体几何。先按物体、布局和原始回合划分训练、开发、测试，再从训练状态导出同步的固定相机图、腕部图、末端位姿与动作反馈。用相机内外参把可抓取点投影到两幅图上，用基座变换得到相对夹爪的位移；对深度、遮挡、两视角重投影误差和单位做检查。物体中心只是几何诊断点，真正的抓取标签来自可达的抓取姿态、碰撞检查与执行验证。存在多个有效接近方向时保存可接受集合及容差。</p>
+<p>课程从“同场景换目标”和“同目标换腕姿”开始。前者要求动作随指令改变，后者要求像素方位改变后仍给出合理的基座方向。再教相对位移区间和小步执行，最后教成对的抓稳、抓空、滑落与重抓。同一图像下无法判明深度或接触时，训练目标可以是小幅试提后再判断。读数、目标身份和坐标变换没有通过校验的样本只作待核候选。伪标签生成器可以猜抓点或提出简短理由，仿真执行负责验收。</p>
+<h2 id="哪些环节前人已经做到了"><span class="sec-num" aria-hidden="true">04</span><span class="heading-text">哪些环节前人已经做到了<a class="heading-anchor" href="#哪些环节前人已经做到了" aria-label="Link to section: 哪些环节前人已经做到了">#</a></span></h2>
+<p>已经有足够直接的机器人先例。<strong>PEAR</strong> 用仿真回报训练通用推理模型输出机器人位姿。同一套 LIBERO-only 权重，低推理强度下平均每轮约 0.86k 个推理 token，成功率 21.9%；xhigh 则约 3.23k、74.4%。它给出了迁移可行的直接证据，也表明全局压低预算可能付出很大的成功率代价。两组是整回合统一 effort，无法回答具体哪一轮需要长推理。<a href="https://arxiv.org/html/2611.18562v2">PEAR，图 9</a></p>
+<p><strong>OneTwoVLA</strong> 已经学习在关键时刻推理，其余时刻沿用既有计划。<strong>Gemini Robotics 1.5</strong> 报告了具身问答与指点任务的自适应输出长度，也分别评估了可思考的机器人策略。<strong>RACE</strong> 用移除推理后参考动作的似然变化，判断旧推理对后续动作的支持。<strong>ForkCast</strong> 从同一状态分叉比较机器人恢复干预。<strong>LaST-R1</strong> 还把自适应物理隐空间推理纳入强化学习。它们使“机器人会切换快慢”“用状态分叉”“用 RL 调预算”都成为应对照的已有方法。<a href="https://arxiv.org/abs/2505.11917">OneTwoVLA</a> · <a href="https://arxiv.org/html/2510.03342v3">Gemini Robotics 1.5</a> · <a href="https://arxiv.org/abs/2610.12061">RACE</a> · <a href="https://arxiv.org/abs/2610.18650">ForkCast</a> · <a href="https://arxiv.org/abs/2604.28192">LaST-R1</a></p>
+<p><strong>TRUST</strong> 提供了另一条重要边界。在它的实验里，模型对抓取状态的判断有所改善，但闭环操作没有得到相应幅度的改善。<strong>ERVLA</strong> 则在训练中使用具身推理和 reasoning dropout，让策略在测试时直接产生动作。因此我们也需要一个强对照：模型在训练期见过同样的空间标签，部署时统一直接行动。若这个对照在正常和异常状态都一样好，在线语言推理就没有显示额外价值。<a href="https://arxiv.org/abs/2610.00601">TRUST</a> · <a href="https://arxiv.org/abs/2606.03784">ERVLA</a></p>
+<p>前缀停止也有直接先例：StreamStop 用当前动作与完整推理动作的一致性训练停止器。我们将它和“在同一物理状态实际执行后的成功率”作等预算比较。另一条接近的路线是直接压缩同基座的思考，ThinkingCap-Qwen3.8-27B 的发布方报告了通用任务上的词元节约；机器人比较须对齐动作训练数据及控制器。SOLVE 则通过深度查询和稀疏关键位姿节约控制调用，提示我们分别核算每轮词元和每回合调用次数。<a href="https://arxiv.org/abs/2610.27981">StreamStop</a> · <a href="https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-27B">ThinkingCap 模型卡</a> · <a href="https://arxiv.org/abs/2611.34750">SOLVE</a></p>
+<h2 id="方法假设-保留能够改变操作的空间判断"><span class="sec-num" aria-hidden="true">05</span><span class="heading-text">方法假设 · 保留能够改变操作的空间判断<a class="heading-anchor" href="#方法假设-保留能够改变操作的空间判断" aria-label="Link to section: 方法假设 · 保留能够改变操作的空间判断">#</a></span></h2>
+<p>以抓碗为例，长推理里可能同时包含三种内容：反复把相同的像素偏移换算成厘米；指出当前腕姿下应该向基座的哪个方向修正；提醒试提以后检查碗沿是否随夹爪上升。第一种是删改候选，第二种可能决定当前动作，第三种的价值要等新观测到达时才能显现。三者都可能包含数字，也都可能写得很短。</p>
+<p>在同一可重放状态取一段尚未结束的模型推理，只使用当时可见的输入构造短版。独立重放四个分支：分别从原版、短版立即交出动作，或从两者各自再获得相同的额外思考预算后交出动作。固定状态、历史图像、动作输出空间、采样设置与控制上限；首条动作之后采用同一冻结策略，读取各分支实际产生的新观测。比较官方任务成功与恢复率。原版和短版能发出不同的有效指令。两项成功率都保留且更短的候选进入正例池；立即行动受损或继续后明显无法纠错的候选是硬负例；四格都失败或区间过宽的状态保持“未判定”。用独立种子复核，以免挑中碰巧成功的短链。</p>
+<p>还有一种跨轮作用不能由这四格独自识别。固定首个试提动作，以及它产生的新画面，只改变下一轮能读到的是“检查碗是否随动”的公开短提示、等长的无关提示，还是只有原动作历史。在抓稳与抓空起点内分别配对。当前评测器只把 assistant 的最终内容放进公开历史，跨轮提示须单列为实验条件并计入读写成本。这个对照能区分“短推理改变了首条指令”与“短提示帮助利用下一帧”。两条教师操作已经分别从官方初态重放两次；试提后黑碗上移 45.1 mm、汤罐上移 68.0 mm。这个结果验证了正常起点的可重复性，异常起点仍需单独验证。</p>
+<figure class="figure" id="fig-2"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 02: 在同一决策点配对删改，在真正执行过的分支上学习压缩与继续推理。"><img src="assets/forks.png" alt="在同一决策点配对删改，在真正执行过的分支上学习压缩与继续推理。" width="1440" height="1560" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 02</span><span class="fig-caption">在同一决策点配对删改，在真正执行过的分支上学习压缩与继续推理。</span></figcaption></figure>
+<p>拟检验的创新是<strong>用两个执行后果筛选显式空间推理</strong>：删短后还能否立即控制，以及需要额外一步推理时还能否恢复。它与学习预算开关、单纯删除填充词或复现教师坐标各有不同的可测预测。在本次核查的工作中，组成部分有清楚的先例，尚未核实已有工作对“同一七维位姿策略＋配对删改＋两种预算下的物理恢复监督”给出等价实验。将同样的分叉数据、参数和训练算力交给只按终局成功筛短链的基线；若两者在独立测试上的成本与恢复曲线重合，这项专门监督就没有体现额外价值。</p>
+<h2 id="怎样采数据怎样做-sft"><span class="sec-num" aria-hidden="true">06</span><span class="heading-text">怎样采数据，怎样做 SFT<a class="heading-anchor" href="#怎样采数据怎样做-sft" aria-label="Link to section: 怎样采数据，怎样做 SFT">#</a></span></h2>
+<p><strong>采样单位是决策点。</strong> 从自然策略轨迹均匀抽取一部分，从夹爪反馈与预期不一致、物体未随动、反复到位无进展的状态加抽另一部分。记录入样概率，训练可富集困难样本，报告总体性能时恢复自然权重。教师示范用来对齐接口和提供成功起点。另从模型真实失败重放；若用可控偏移合成抓空或滑移，记录干预类型，并在自然异常上独立测试。一个回合的所有画面、删改及后代轨迹只进入一个划分。测试场景与教师的未来轨迹不进入改写提示。</p>
+<p><strong>每条样本保存可追溯的输入、动作和结果。</strong> 以回合、轮次、分叉种子关联图像、姿态、夹爪宽度、原生文本、七维增量、控制器反馈、目标物体运动、成功谓词、生成 token 与耗时。最终的聊天式 SFT 导出只给模型部署时可见的图像、指令、状态与历史。精确物体位姿、接触和未来成败留在监督端。直接动作样本的显式推理为空；短推理样本带经执行核验的英文操作判断和动作；纠错样本保留证据确实支持继续推理的长解。数据按原轨迹记录一次，训练视图通过索引生成。</p>
+<p><strong>先校准动作，再学习压缩。</strong> 第一步训练点选、相对方向、可达位移与夹爪语义，同时训练标准动作解码。分开报告识别、方向、量程和符号的误差。第二步混合直接动作、经核验的短链动作、需要较长推理的恢复动作做监督微调（SFT）。损失只作用于目标 token；按决策轮归一化推理文本的权重，避免一条万词解挤掉大量动作监督。对空动作和符号冲突保留失败标签，监督其经过执行核验的纠正动作。用仅动作 SFT、完整成功长链 SFT、最短成功轨迹 SFT 和同数据 reasoning dropout 比较。</p>
+<p><strong>再教学生何时停。</strong> 冻结已学会控制的生成器，在学生自己的空前缀和段末重新采样“现在行动”或“继续后行动”。用两组执行回报训练轻量停止头，或蒸馏为模型原生的继续/提交决策。额外思考预算需与最终动作预算分开，并验证截断后能否稳定发出合法动作。若后端只能按轮设置 effort，就先报告按轮档位；只有在能精确重放前缀、控制续写且通过同前缀一致性检查的后端上，才测段内早停。额外的预填充、判定调用和重试均计入在线成本。</p>
+<h2 id="怎样做闭环-ppo"><span class="sec-num" aria-hidden="true">07</span><span class="heading-text">怎样做闭环 PPO<a class="heading-anchor" href="#怎样做闭环-ppo" aria-label="Link to section: 怎样做闭环 PPO">#</a></span></h2>
+<p>我们把近端策略优化（PPO）的决策边界放在模型可以交出控制权的位置。状态是当前可见历史与已生成的推理前缀；策略可选择继续一段或提交动作。每次提交后，机械臂使用同一控制器执行，下一张图像和反馈进入策略。先冻结动作生成器，只优化停止策略；如果预算分配的收益可复现，再小步联合更新动作与推理生成。训练从上面的 SFT 策略开始。采集时保存行为策略版本、旧对数概率、预算选择、生成序列、物理反馈和真实终止原因。离线教师演示留给 SFT，PPO 用当前行为策略新采集的 rollout。</p>
+<p>目标是在保持成功与恢复的前提下降低实际成本。开发集为每档成本选择工作点。最简单的回报把官方任务成功记为 1，按所有生成 token 和实测决策时间扣除预先归一化的成本；分别报告单成本和联合成本实验，避免同一等待时间被重复解释。对确实发生过异常的回合单列恢复成功约束。初始成本系数小，满足困难组表现后逐步调整；交替保留宽预算回合，防止策略学成“一律立即行动”。为捕捉少量成功，可以先训练可完成的动作子任务，再测试完整任务；两种分母分别报告。</p>
+<div class="math-block" data-eq="1"><div class="math-viewport"><div class="math-scroll"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>J</mi><mo stretchy="false">(</mo><mi>π</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi mathvariant="double-struck">E</mi><mi>π</mi></msub><mtext> ⁣</mtext><mrow><mo fence="true">[</mo><mi>S</mi><mo>−</mo><msub><mi>λ</mi><mi>n</mi></msub><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>n</mi><mi>t</mi></msub><mo>−</mo><msub><mi>λ</mi><mi>d</mi></msub><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>d</mi><mi>t</mi></msub><mo fence="true">]</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><msub><mi>P</mi><mi>π</mi></msub><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">v</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi></mrow><mo>∣</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">h</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mtext> </mtext><mi mathvariant="normal">f</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">t</mi></mrow><mo stretchy="false">)</mo><mo>≥</mo><msub><mi>r</mi><mi>min</mi><mo>⁡</mo></msub><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">J(\pi)=\mathbb E_{\pi}\!\left[S-\lambda_n\sum_t n_t-\lambda_d\sum_t d_t\right],
+\qquad P_{\pi}(\mathrm{recover}\mid\mathrm{matched\ fault})\ge r_{\min}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0962em;">J</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:3em;vertical-align:-1.25em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size4">[</span></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">λ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.9em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.25em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">λ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.9em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.25em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size4">]</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathrm">recover</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">matched</span><span class="mspace"> </span><span class="mord mathrm">fault</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">.</span></span></span></span></span></div></div><span class="math-num" aria-hidden="true">(1)</span></div>
+<p>这里的 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span></span> 是终局成功，<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">n_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> 包含最终动作和试答，<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">d_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> 是决策耗时。正常部署的自然失败率随策略变化，所以恢复约束首先用固定异常起点估计，同时报告自然起点的整体成功率。预算头使用执行回报与价值基线的差作为优势。可采用 GAE 估计延迟回报，区分真正终止与采样时间截断；对继续 token 或提交决策使用旧策略概率比的 PPO 裁剪目标，对共享生成器使用真实采样 token 的对数概率和响应掩码。把底层几十个控制步视为一次动作的持续时间，避免把每个控制步误当成一次语言决策。联合更新时分别记录预算熵、动作有效率、近似 KL、裁剪比例和困难组成功率，以 SFT 为参考作 KL 正则。特权 critic 可额外读取训练场景真值减少方差，但不能将真值传入 actor；与只读公开状态的 critic 作等预算对照。<a href="https://arxiv.org/abs/1707.06347">PPO</a> · <a href="https://arxiv.org/abs/1506.02438">GAE</a></p>
+<figure class="figure" id="fig-3"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 03: 从空间标定、成对采样、监督微调，到闭环策略优化的训练顺序及各阶段可观察的失效点。"><img src="assets/training.png" alt="从空间标定、成对采样、监督微调，到闭环策略优化的训练顺序及各阶段可观察的失效点。" width="1440" height="1602" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 03</span><span class="fig-caption">从空间标定、成对采样、监督微调，到闭环策略优化的训练顺序及各阶段可观察的失效点。</span></figcaption></figure>
+<h2 id="基础模型公司的报告给了哪些可迁移的证据"><span class="sec-num" aria-hidden="true">08</span><span class="heading-text">基础模型公司的报告给了哪些可迁移的证据？<a class="heading-anchor" href="#基础模型公司的报告给了哪些可迁移的证据" aria-label="Link to section: 基础模型公司的报告给了哪些可迁移的证据？">#</a></span></h2>
+<p>以下十二篇技术报告来自七家基础模型公司。它们回答了三个层次的问题：同一个模型能否用多种预算生成，训练能否改变它使用预算的方式，以及压缩是否会损害困难任务。机器人研究还要承担第四层检验，即实际操作与恢复。PEAR 提供了这一步的直接先例。</p>
+<h3 id="同一模型可以学会快慢两种输出"><span class="heading-text">同一模型可以学会快慢两种输出<a class="heading-anchor" href="#同一模型可以学会快慢两种输出" aria-label="Link to subsection: 同一模型可以学会快慢两种输出">#</a></span></h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>公司与报告</th>
+<th>公开结果，以及它支持的实验</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>阿里巴巴 · Qwen3</td>
+<td>§4 将思考和直接回答的训练样本融合到同一模型，并评估外部分配的思考预算。我们可先训练同一解码器输出纯动作或“判断＋动作”，固定预算曲线能给学习型停止器提供参照。<a href="https://arxiv.org/html/2505.09388v1">Qwen3 Technical Report</a></td>
+</tr>
+<tr>
+<td>Google DeepMind · Gemini 2.5</td>
+<td>Flash 的可控思考预算产生了可测的能力–计算量曲线。对机器人，除了每轮的曲线，还要测省下的时间是否转化为整回合更短或更高的成功率。<a href="https://storage.googleapis.com/deepmind-media/gemini/gemini_v2_5_report.pdf">Gemini 2.5 Technical Report</a></td>
+</tr>
+<tr>
+<td>Google DeepMind · Gemma 4</td>
+<td>第 3 节和表 11 说明指令模型如何通过格式开启或关闭思考通道。它为保持动作协议不变的模式对照提供了先例，触发时机仍需学习。<a href="https://arxiv.org/html/2607.02770v2">Gemma 4 Technical Report</a></td>
+</tr>
+<tr>
+<td>智谱 · GLM-4.5</td>
+<td>同一模型支持深思与直接回答，并评估了推理、编程与多步工具任务。机器人也可共用动作解码器，在最新观测到齐后选择预算。<a href="https://arxiv.org/html/2508.06471v1">GLM-4.5: Agentic, Reasoning, and Coding Foundation Models</a></td>
+</tr>
+</tbody></table></div>
+<h3 id="哪种训练会让推理真正变短"><span class="heading-text">哪种训练会让推理真正变短<a class="heading-anchor" href="#哪种训练会让推理真正变短" aria-label="Link to subsection: 哪种训练会让推理真正变短">#</a></span></h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>公司与报告</th>
+<th>公开结果，以及它支持的实验</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>月之暗面 · Kimi k1.5</td>
+<td>§2.4 比较最短正确样本、偏好优化等长到短训练方式。最短成功轨迹因此是我们的必要基线，尤其要测试它会不会删掉仅在抓空时才有用的条件。<a href="https://arxiv.org/html/2501.12599v1">Kimi k1.5</a></td>
+</tr>
+<tr>
+<td>NVIDIA · Llama-Nemotron</td>
+<td>通过成对的有推理与无推理样本和开关指令训练可切换模型。我们将同一状态的不同输出交给控制器，允许多条不同的位姿指令都成功。<a href="https://arxiv.org/html/2505.00949v4">Llama-Nemotron: Efficient Reasoning Models</a></td>
+</tr>
+<tr>
+<td>NVIDIA · Nemotron 3 Nano</td>
+<td>§3.1.5 描述随机移除部分样本的推理，也将一部分推理截短后接回最终答案。照此可建立随机删链 SFT 对照，再检验重新解码并执行能否筛掉误删的空间条件。<a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Nano-Technical-Report.pdf">Nemotron 3 Nano Technical Report</a></td>
+</tr>
+<tr>
+<td>DeepSeek · DeepSeek-V3.2</td>
+<td>推理与代理任务将可验证结果、长度及语言一致性纳入奖励；报告还讨论工具调用间丢失推理而导致重复推导。我们可用固定动作与新画面，测一句执行预期值不值得跨轮保留。Speciale 同时改变数据和奖励，难以单独归因于长度惩罚。<a href="https://arxiv.org/html/2512.02556v1">DeepSeek-V3.2</a></td>
+</tr>
+</tbody></table></div>
+<h3 id="怎样防止模型把困难动作也压短"><span class="heading-text">怎样防止模型把困难动作也压短<a class="heading-anchor" href="#怎样防止模型把困难动作也压短" aria-label="Link to subsection: 怎样防止模型把困难动作也压短">#</a></span></h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>公司与报告</th>
+<th>公开结果，以及它支持的实验</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>月之暗面 · Kimi K2.5</td>
+<td>硬预算训练后，即使放宽预算，模型在难题上也可能无法充分利用它。Toggle 交替采用有预算约束和宽预算的 RL。对应的机器人检验是在匹配的异常起点放开预算，观察恢复能力是否还在。<a href="https://arxiv.org/html/2602.02276v1">Kimi K2.5</a></td>
+</tr>
+<tr>
+<td>Microsoft · Phi-4-reasoning</td>
+<td>后续 RL 训练的 plus 版在数学上有所改善，同时平均使用约 1.5 倍的词元。训练目标中的成功奖励本身不足以确保节约，应测量 SFT 到 PPO 的成本变化。<a href="https://arxiv.org/html/2504.21318v1">Phi-4-reasoning Technical Report</a></td>
+</tr>
+<tr>
+<td>Microsoft · Phi-4-reasoning-vision-15B</td>
+<td>在视觉任务上，表 5、6 比较强制推理、强制直答与默认混合模式，平均值和单项排名并不总一致。图 2 同时测量生成量与延迟，为我们分开报告成功、耗时与异常子集提供了直接的多模态先例。<a href="https://arxiv.org/html/2603.03975v1">Phi-4-reasoning-vision-15B Technical Report</a></td>
+</tr>
+<tr>
+<td>NVIDIA · Nemotron 3 Ultra</td>
+<td>§3.5 先用 SFT 引入中等推理强度，在 RLVR 的部分训练提示上使用该模式并调整长度奖励。它支持检验对特定难度施加成本压力的训练条件，原报告的混合比例不能直接移植到机器人。<a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Ultra-Technical-Report.pdf">Nemotron 3 Ultra Technical Report</a></td>
+</tr>
+</tbody></table></div>
+<p>OpenAI 的 GPT‑5 系统卡还给出了系统级快慢路由的例子，Anthropic 的 Claude Opus 4.6 系统卡披露了自适应思考。它们支持预算可调的产品行为，具体的机器人 PPO 奖励是本研究的设计。针对空间课程，Qwen3-VL 的 §3.2.5 则直接给出了空间关系、可供性、行动相关问题和多来源 3D 坐标统一的训练先例；将相机系换算到机器人基座、并在执行后验收是本实验的环节。<a href="https://openai.com/index/gpt-5-system-card/">GPT‑5 System Card</a> · <a href="https://assets.claude.com/14e4fb01875d2a69f646fa5e574dea2b1c0ff7b5.pdf">Claude Opus 4.6 System Card</a> · <a href="https://arxiv.org/html/2511.21631v1#S3.SS2.SSS5">Qwen3‑VL Technical Report</a></p>
+<h2 id="预先写下怎样算失败"><span class="sec-num" aria-hidden="true">09</span><span class="heading-text">预先写下怎样算失败<a class="heading-anchor" href="#预先写下怎样算失败" aria-label="Link to section: 预先写下怎样算失败">#</a></span></h2>
+<p>主评测使用 LIBERO Spatial、Object、Goal 和 Long 的未见起点；另留出操作种类、目标置换、腕姿变化和自然异常作泛化测试。报告每套件宏平均成功率以及置信区间、每回合总输出 token、快速/慢速轮数、强制进入慢速时的同题链长、每次决策 p50/p95 耗时和整个任务用时。同步仿真中的物理时钟在等待推理时暂停，墙钟仍在走。软硬件、并发、请求排队和缓存策略要匹配。结论在配对初始状态上按任务与回合聚类估计；离线采样费和部署收益分别列账。已有 40 个配对任务的零样本批次中，固定深思成功 0/40，直接行动成功 1/40。如此接近地板的策略不足以训练可靠的预算选择器；需要先建立留出布局上能稳定完成操作的动作起点。</p>
+<p>正式测试前锁定两项验收。例如相对开发集选出的高准确率固定预算，终局成功率差的 95% 区间下界至少为 −2 个百分点、每回合总生成词元比的上界不超过 0.75；再对预先定义的匹配异常起点锁定恢复率非劣界限。先导实验给出不一致对的比例，据此定正式样本量。若只能靠牺牲恢复率达到词元目标、空间问答正确率增加却没有改善机器人动作，或 PPO 在等推理预算下不能超过 SFT，就分别撤回相应主张。真正需要留下的，是能让机械臂在下一步做得更好的那部分思考。</p>
+</article>
+</div></div></main>
+<footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../index.html">All Blogs</a><a href="../../index.html">Home</a><a href="#top">Back to top ↑</a></div></footer>
+</div>
+<a class="floating-top" href="#top" aria-label="Back to top">↑</a>
+<dialog id="figure-lightbox" class="lightbox" aria-label="Figure viewer">
+<div class="lightbox-inner">
+<div class="lightbox-bar"><div class="lightbox-top"><span class="lightbox-num"></span><div class="lightbox-actions"><button type="button" class="lightbox-zoom" aria-pressed="false" aria-label="Toggle figure zoom">Zoom 2×</button><button type="button" class="lightbox-close" aria-label="Close figure viewer">Close ×</button></div></div><div class="lightbox-caption"></div></div>
+<div class="lightbox-stage"></div>
+</div></dialog>
+<script>(function(){
+  var bar = document.querySelector(".reading-progress-bar");
+  var backBtn = document.querySelector(".floating-top");
+  var lastY = window.scrollY;
+  var ticking = false;
+
+  var headings = Array.prototype.slice.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"));
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc-rail a[href^='#']"));
+
+  function updateSpy() {
+    if (!headings.length || !tocLinks.length) return;
+    var offset = 124;
+    var current = headings[0].id;
+    for (var i = 0; i < headings.length; i++) {
+      if (headings[i].getBoundingClientRect().top <= offset) {
+        current = headings[i].id;
+      } else {
+        break;
+      }
+    }
+    if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 24) {
+      current = headings[headings.length - 1].id;
+    }
+    tocLinks.forEach(function(a) {
+      var active = a.getAttribute("href").slice(1) === current;
+      a.classList.toggle("is-active", active);
+      a.classList.remove("is-parent-active");
+      if (active) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    });
+    var activeLink = document.querySelector(".toc-rail a.is-active");
+    if (activeLink && activeLink.closest(".toc-sublist")) {
+      var parentLi = activeLink.closest(".toc-sublist").parentElement;
+      var parentLink = parentLi && parentLi.querySelector(":scope > .toc-sec-link");
+      if (parentLink) parentLink.classList.add("is-parent-active");
+    }
+  }
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function() {
+      var y = window.scrollY;
+      var doc = document.documentElement;
+      var max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      var ratio = Math.min(1, Math.max(0, y / max));
+      if (bar) bar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+      if (backBtn) {
+        var scrollingUp = y < lastY - 4;
+        var nearBottom = (window.innerHeight + y) >= doc.scrollHeight - 180;
+        if (y <= 720 || nearBottom) backBtn.classList.remove("is-visible");
+        else if (scrollingUp) backBtn.classList.add("is-visible");
+        else if (y > lastY + 12) backBtn.classList.remove("is-visible");
+      }
+      lastY = y;
+      updateSpy();
+      ticking = false;
+    });
+  }
+
+  var mathBlocks = Array.prototype.slice.call(document.querySelectorAll(".math-block"));
+  function updateMathScrollCues() {
+    mathBlocks.forEach(function(block) {
+      var sc = block.querySelector(".math-scroll");
+      if (!sc) return;
+      var overflow = sc.scrollWidth > sc.clientWidth + 2;
+      var atStart = sc.scrollLeft <= 2;
+      var atEnd = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 2;
+      block.classList.toggle("is-scrollable", overflow);
+      block.classList.toggle("is-scrolled-start", overflow && atStart);
+      block.classList.toggle("is-scrolled-end", overflow && atEnd);
+    });
+  }
+  mathBlocks.forEach(function(block) {
+    var sc = block.querySelector(".math-scroll");
+    if (sc) sc.addEventListener("scroll", updateMathScrollCues, { passive: true });
+  });
+
+  var tocMobile = document.querySelector(".toc-mobile");
+  if (tocMobile) {
+    tocMobile.querySelectorAll("a[href^='#']").forEach(function(link) {
+      link.addEventListener("click", function() {
+        tocMobile.removeAttribute("open");
+      });
+    });
+  }
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", function() {
+    onScroll();
+    updateMathScrollCues();
+  }, { passive: true });
+  window.addEventListener("beforeprint", function() {
+    document.querySelectorAll('img[loading="lazy"]').forEach(function(img) {
+      img.setAttribute("loading", "eager");
+    });
+  });
+  onScroll();
+  updateMathScrollCues();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(updateMathScrollCues);
+  }
+
+  var dialog = document.getElementById("figure-lightbox");
+  if (dialog && typeof dialog.showModal === "function") {
+    var lbStage = dialog.querySelector(".lightbox-stage");
+    var lbNum = dialog.querySelector(".lightbox-num");
+    var lbCap = dialog.querySelector(".lightbox-caption");
+    var lbZoom = dialog.querySelector(".lightbox-zoom");
+    var lbClose = dialog.querySelector(".lightbox-close");
+
+    function setZoom(zoomed) {
+      dialog.classList.toggle("is-zoomed", zoomed);
+      if (lbZoom) {
+        lbZoom.setAttribute("aria-pressed", zoomed ? "true" : "false");
+        lbZoom.textContent = zoomed ? "Fit" : "Zoom 2×";
+      }
+      if (lbStage) {
+        lbStage.scrollLeft = 0;
+        lbStage.scrollTop = 0;
+      }
+    }
+
+    function openFigure(frame) {
+      var img = frame.querySelector("img");
+      var fig = frame.closest("figure");
+      if (!img || !lbStage) return;
+      var lbImg = lbStage.querySelector("img");
+      if (!lbImg) {
+        lbImg = document.createElement("img");
+        lbImg.addEventListener("click", function() {
+          setZoom(!dialog.classList.contains("is-zoomed"));
+        });
+        lbStage.appendChild(lbImg);
+      }
+      lbImg.src = img.currentSrc || img.src;
+      lbImg.alt = img.alt || "";
+      var numEl = fig && fig.querySelector(".fig-num");
+      var capEl = fig && fig.querySelector(".fig-caption");
+      lbNum.textContent = numEl ? numEl.textContent : "";
+      lbCap.textContent = capEl ? capEl.textContent : (img.alt || "");
+      setZoom(false);
+      dialog.showModal();
+    }
+
+    document.querySelectorAll(".figure-frame").forEach(function(frame) {
+      frame.addEventListener("click", function() { openFigure(frame); });
+      frame.addEventListener("keydown", function(e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openFigure(frame);
+        }
+      });
+    });
+
+    if (lbZoom) {
+      lbZoom.addEventListener("click", function() {
+        setZoom(!dialog.classList.contains("is-zoomed"));
+      });
+    }
+    lbClose.addEventListener("click", function() { dialog.close(); });
+    dialog.addEventListener("click", function(e) {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", function() {
+      setZoom(false);
+      if (lbStage) lbStage.textContent = "";
+    });
+  }
+})();</script>
+</body></html>

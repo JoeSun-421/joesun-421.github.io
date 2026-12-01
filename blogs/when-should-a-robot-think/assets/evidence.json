@@ -1,0 +1,400 @@
+{
+  "input_export": "2026-12-01T10:27:10.258148+08:00",
+  "model_rows": {
+    "episodes": 670,
+    "median_reported_reasoning_tokens_on_text_rounds": 468,
+    "rounds": 25220,
+    "rounds_with_native_text": 11841,
+    "successful_episodes": 5,
+    "text_rounds_with_marker": {
+      "hmm": 5510,
+      "hmm_3plus": 2799,
+      "numeric_equation": 1458,
+      "numeric_equation_3plus": 778,
+      "repeated_identical_equation": 268,
+      "spatial_estimate": 4675,
+      "wait": 6904
+    },
+    "text_rounds_with_zero_controller_steps": 30,
+    "total_reported_reasoning_tokens_on_text_rounds": 15129188
+  },
+  "by_run": {
+    "easy_work40": {
+      "episodes": 40,
+      "median_reported_reasoning_tokens_on_text_rounds": 413.5,
+      "rounds": 1712,
+      "rounds_with_native_text": 1606,
+      "successful_episodes": 0,
+      "text_rounds_with_marker": {
+        "hmm": 682,
+        "hmm_3plus": 350,
+        "numeric_equation": 173,
+        "numeric_equation_3plus": 87,
+        "repeated_identical_equation": 30,
+        "spatial_estimate": 620,
+        "wait": 887
+      },
+      "text_rounds_with_zero_controller_steps": 4,
+      "total_reported_reasoning_tokens_on_text_rounds": 1851704
+    },
+    "easy_work40_fast": {
+      "episodes": 40,
+      "median_reported_reasoning_tokens_on_text_rounds": null,
+      "rounds": 1702,
+      "rounds_with_native_text": 0,
+      "successful_episodes": 1,
+      "text_rounds_with_marker": {},
+      "text_rounds_with_zero_controller_steps": 0,
+      "total_reported_reasoning_tokens_on_text_rounds": 0
+    },
+    "full40": {
+      "episodes": 80,
+      "median_reported_reasoning_tokens_on_text_rounds": 278.5,
+      "rounds": 1290,
+      "rounds_with_native_text": 604,
+      "successful_episodes": 1,
+      "text_rounds_with_marker": {
+        "hmm": 237,
+        "hmm_3plus": 124,
+        "numeric_equation": 60,
+        "numeric_equation_3plus": 38,
+        "repeated_identical_equation": 9,
+        "spatial_estimate": 219,
+        "wait": 287
+      },
+      "text_rounds_with_zero_controller_steps": 11,
+      "total_reported_reasoning_tokens_on_text_rounds": 645714
+    },
+    "libero90": {
+      "episodes": 270,
+      "median_reported_reasoning_tokens_on_text_rounds": null,
+      "rounds": 10650,
+      "rounds_with_native_text": 0,
+      "successful_episodes": 1,
+      "text_rounds_with_marker": {},
+      "text_rounds_with_zero_controller_steps": 0,
+      "total_reported_reasoning_tokens_on_text_rounds": 0
+    },
+    "long_unbounded2": {
+      "episodes": 1,
+      "median_reported_reasoning_tokens_on_text_rounds": 118,
+      "rounds": 150,
+      "rounds_with_native_text": 47,
+      "successful_episodes": 0,
+      "text_rounds_with_marker": {
+        "hmm": 17,
+        "hmm_3plus": 10,
+        "numeric_equation": 5,
+        "numeric_equation_3plus": 4,
+        "repeated_identical_equation": 1,
+        "spatial_estimate": 15,
+        "wait": 19
+      },
+      "text_rounds_with_zero_controller_steps": 0,
+      "total_reported_reasoning_tokens_on_text_rounds": 61314
+    },
+    "nextmode200": {
+      "episodes": 199,
+      "median_reported_reasoning_tokens_on_text_rounds": 501.5,
+      "rounds": 8078,
+      "rounds_with_native_text": 8004,
+      "successful_episodes": 1,
+      "text_rounds_with_marker": {
+        "hmm": 3811,
+        "hmm_3plus": 1879,
+        "numeric_equation": 978,
+        "numeric_equation_3plus": 516,
+        "repeated_identical_equation": 180,
+        "spatial_estimate": 3122,
+        "wait": 4753
+      },
+      "text_rounds_with_zero_controller_steps": 14,
+      "total_reported_reasoning_tokens_on_text_rounds": 10155701
+    },
+    "nextmode40": {
+      "episodes": 40,
+      "median_reported_reasoning_tokens_on_text_rounds": 497.0,
+      "rounds": 1638,
+      "rounds_with_native_text": 1580,
+      "successful_episodes": 1,
+      "text_rounds_with_marker": {
+        "hmm": 763,
+        "hmm_3plus": 436,
+        "numeric_equation": 242,
+        "numeric_equation_3plus": 133,
+        "repeated_identical_equation": 48,
+        "spatial_estimate": 699,
+        "wait": 958
+      },
+      "text_rounds_with_zero_controller_steps": 1,
+      "total_reported_reasoning_tokens_on_text_rounds": 2414755
+    }
+  },
+  "definitions": {
+    "denominator": "Control rounds with nonempty native_cot; matches overlap. Tokens are reported per whole turn. Markers do not measure wasted tokens.",
+    "hmm": "Case-insensitive whole word h followed by two or more m characters.",
+    "numeric_equation": "Two signed numeric operands with +, -, *, / or equivalents and a numeric result after = or approximately-equal sign.",
+    "repeated_identical_equation": "Same matched expression string occurs at least twice within a trace after normalizing whitespace and operator glyphs.",
+    "spatial_estimate": "Estimate/approximate/roughly and a spatial term within 60 characters in an English phrase (see script).",
+    "threshold_3plus": "At least three literal matches in the same control round.",
+    "wait": "Case-insensitive whole word 'wait', including literal waiting."
+  },
+  "file_sha256": {
+    "goal.jsonl": "d22609acbb6759484298d4f04221a20e656f2871b8636ac0a3794454e55cd13b",
+    "long.jsonl": "931f2cf7ff326bfcaf989121cf5b0e9fad3c0d32427e6f5742d90fa6c79eec8e",
+    "object.jsonl": "5d20cee36b2fb073e96369a4f422e9e02d9fa320ddcb1095a848202f8bd314da",
+    "pretrain.jsonl": "2012ca7be8b72d9f4c11cf3f84435bdfebff69888ae9adcbf4e86111c0dfeee5",
+    "spatial.jsonl": "9a0e70fa2fb52e6ff8edf208e21c9e46c9d3432f9b0828f389b6087d663ac1f5"
+  },
+  "scope": "All rows in this merged export except the authored ref10 demonstrations. Partial batches contribute their exported episodes. Episodes are (run_id, episode_id).",
+  "manual_cases": {
+    "full40/libero_object_t3_tr0_think/r01": {
+      "action_delta": null,
+      "control_steps": 0,
+      "controller": "invalid_json",
+      "empty_final": true,
+      "episode_success": false,
+      "finish_reason": "stop",
+      "gripper_after": {
+        "width": 7.7
+      },
+      "gripper_before": {
+        "width": 7.7
+      },
+      "markers": {
+        "hmm": true,
+        "hmm_3plus": true,
+        "numeric_equation": true,
+        "numeric_equation_3plus": true,
+        "repeated_identical_equation": false,
+        "spatial_estimate": true,
+        "wait": true
+      },
+      "parse_error": "no_json_found",
+      "reasoning_tokens": 56137,
+      "review": "Alternates object identities and the signs of camera-to-base axes, and estimates positions repeatedly. The native trace ends mid-coordinate. The final channel is empty.",
+      "task": "pick_up_the_bbq_sauce_and_place_it_in_the_basket",
+      "trace_sha256": "ac847b69a4fcbfa64ca496b1c5ecc035dcb95ac6db8590598bf671459b3dc655"
+    },
+    "nextmode40/libero_goal_t2_tr23_adaptive_b/r01": {
+      "action_delta": [
+        -3.1,
+        -3.6,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "control_steps": 6,
+      "controller": "reached",
+      "empty_final": false,
+      "episode_success": true,
+      "finish_reason": "stop",
+      "gripper_after": {
+        "width": 7.8
+      },
+      "gripper_before": {
+        "width": 7.7
+      },
+      "markers": {
+        "hmm": true,
+        "hmm_3plus": true,
+        "numeric_equation": true,
+        "numeric_equation_3plus": false,
+        "repeated_identical_equation": false,
+        "spatial_estimate": true,
+        "wait": true
+      },
+      "parse_error": null,
+      "reasoning_tokens": 3261,
+      "review": "Reconsiders wrist axes, estimates position and computes a signed displacement. This turn emits a valid action in an episode that ultimately succeeds.",
+      "task": "put_the_wine_bottle_on_top_of_the_cabinet",
+      "trace_sha256": "411fa0a6ba441b5798b07c1c3b6c8ee6570c2c6be15364a98eb159578be0a5f4"
+    },
+    "nextmode40/libero_object_t7_tr41_adaptive_b/r03": {
+      "action_delta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        3.0
+      ],
+      "control_steps": 1,
+      "controller": "reached",
+      "empty_final": false,
+      "episode_success": false,
+      "finish_reason": "stop",
+      "gripper_after": {
+        "width": 7.9
+      },
+      "gripper_before": {
+        "width": 7.9
+      },
+      "markers": {
+        "hmm": false,
+        "hmm_3plus": false,
+        "numeric_equation": false,
+        "numeric_equation_3plus": false,
+        "repeated_identical_equation": false,
+        "spatial_estimate": false,
+        "wait": false
+      },
+      "parse_error": null,
+      "reasoning_tokens": 93,
+      "review": "The text identifies a still-open gripper and intends to close it. The positive width delta commands opening under the recorded controller convention.",
+      "task": "pick_up_the_milk_and_place_it_in_the_basket",
+      "trace_sha256": "373e4441075b89175586280c143a60a9adb9be2abed1035d6ef8d4d9f3f6c136"
+    }
+  },
+  "repeat_review_selection": "Lowest six SHA-256('audit1/'+sample_id) among text rounds with a repeated numeric expression. Equations are substring matches and can occur within longer expressions. Review reads the surrounding raw text; it does not assign causal utility.",
+  "repeat_review": [
+    {
+      "controller": "reached",
+      "review": "Recomputes a wrist-height estimate while testing a hypothesized finger offset.",
+      "sample_id": "nextmode200/libero_10_t7_tr29_adaptive_b/r35"
+    },
+    {
+      "controller": "stopped",
+      "review": "Compares commanded and achieved vertical motion, alternately attributing the failure to descend to reach, elbow configuration, collision, or axis convention.",
+      "sample_id": "easy_work40/libero_10_t7_tr21_adaptive_b/r40"
+    },
+    {
+      "controller": "timeout",
+      "review": "Repeats a roll delta in a list of proposed changes; the controller subsequently times out.",
+      "sample_id": "nextmode200/libero_spatial_t6_tr26_adaptive_b/r04"
+    },
+    {
+      "controller": "stopped",
+      "review": "Fits an additive gripper-width model to past readings and observes a contradiction. The actual controller maps the sign of a width command to open or close.",
+      "sample_id": "nextmode40/libero_10_t6_tr5_adaptive_b/r16"
+    },
+    {
+      "controller": "stopped",
+      "review": "Repeats a predicted absolute position to test competing absolute-versus-delta action interpretations against a measured position after incomplete motion.",
+      "sample_id": "nextmode40/libero_object_t8_tr31_adaptive_b/r22"
+    },
+    {
+      "controller": "stopped",
+      "review": "Recalculates the return-to-start displacement before selecting an orientation adjustment.",
+      "sample_id": "nextmode200/libero_goal_t3_tr49_adaptive_b/r15"
+    }
+  ],
+  "space": {
+    "protocol": "First attempted action, all 10 LIBERO-Object full40 trial-0 tasks. Invalid action leaves the state unchanged; horizontal distance is tool to object root. Near-zero changes use a 1 cm descriptive threshold. Every recorded state_in/state_out and control step count is matched. Teacher is a privileged comparison on four overlapping tasks.",
+    "specificity_controls": "Hold all candidate objects fixed at their original positions. Compare the mean gain to the named target against the mean gain to other non-basket objects in that scene, and against applying every other task's observed tool displacement to the start. Swaps are geometric descriptive controls, not executed counterfactual policies.",
+    "scope": "The original two views match across modes on each start by archived image hashes. CPU replay uses low resolution only for physics. No new Qwen request, image counterfactual, best-first-waypoint assumption, or causal estimate of the effect of thinking.",
+    "summary_all": {
+      "think": {
+        "starts": 10,
+        "valid_actions": 8,
+        "approached_target_gt_1cm": 8,
+        "receded_from_target_gt_1cm": 0,
+        "mean_target_approach_cm": 9.873534323606497,
+        "median_target_approach_cm": 11.460256978199405,
+        "mean_initial_target_approach_cm": 9.873534323540994,
+        "mean_initial_distractor_approach_cm": 0.5778931722992358,
+        "mean_target_minus_distractor_cm": 9.295641151241758,
+        "mean_other_tasks_displacement_approach_cm": 7.771359287871904,
+        "mean_matched_minus_reassigned_cm": 2.10217503566909
+      },
+      "nothink": {
+        "starts": 10,
+        "valid_actions": 10,
+        "approached_target_gt_1cm": 4,
+        "receded_from_target_gt_1cm": 1,
+        "mean_target_approach_cm": 2.4942610615528364,
+        "median_target_approach_cm": 0.5049121329691069,
+        "mean_initial_target_approach_cm": 2.494261061534999,
+        "mean_initial_distractor_approach_cm": 0.03732213080308364,
+        "mean_target_minus_distractor_cm": 2.456938930731915,
+        "mean_other_tasks_displacement_approach_cm": 2.0640069632596276,
+        "mean_matched_minus_reassigned_cm": 0.4302540982753714
+      },
+      "teacher": {
+        "starts": 4,
+        "valid_actions": 4,
+        "approached_target_gt_1cm": 4,
+        "receded_from_target_gt_1cm": 0,
+        "mean_target_approach_cm": 22.69537812361021,
+        "median_target_approach_cm": 23.047112790952,
+        "mean_initial_target_approach_cm": 22.695378123616095,
+        "mean_initial_distractor_approach_cm": -2.9470894330528807,
+        "mean_target_minus_distractor_cm": 25.642467556668976,
+        "mean_other_tasks_displacement_approach_cm": 8.493561233055075,
+        "mean_matched_minus_reassigned_cm": 14.201816890561018
+      }
+    },
+    "summary_teacher_matched": {
+      "think": {
+        "starts": 4,
+        "valid_actions": 3,
+        "approached_target_gt_1cm": 3,
+        "receded_from_target_gt_1cm": 0,
+        "mean_target_approach_cm": 7.587098337103836,
+        "median_target_approach_cm": 9.364614287636511,
+        "mean_initial_target_approach_cm": 7.5870983371042025,
+        "mean_initial_distractor_approach_cm": 0.825392694855979,
+        "mean_target_minus_distractor_cm": 6.761705642248224,
+        "mean_other_tasks_displacement_approach_cm": 6.216340275861674,
+        "mean_matched_minus_reassigned_cm": 1.3707580612425287
+      },
+      "nothink": {
+        "starts": 4,
+        "valid_actions": 4,
+        "approached_target_gt_1cm": 1,
+        "receded_from_target_gt_1cm": 1,
+        "mean_target_approach_cm": 0.7762342168111784,
+        "median_target_approach_cm": 0.3967400786143269,
+        "mean_initial_target_approach_cm": 0.7762342168150749,
+        "mean_initial_distractor_approach_cm": -0.5559301850503121,
+        "mean_target_minus_distractor_cm": 1.3321644018653866,
+        "mean_other_tasks_displacement_approach_cm": 1.2112357230270177,
+        "mean_matched_minus_reassigned_cm": -0.4350015062119429
+      },
+      "teacher": {
+        "starts": 4,
+        "valid_actions": 4,
+        "approached_target_gt_1cm": 4,
+        "receded_from_target_gt_1cm": 0,
+        "mean_target_approach_cm": 22.69537812361021,
+        "median_target_approach_cm": 23.047112790952,
+        "mean_initial_target_approach_cm": 22.695378123616095,
+        "mean_initial_distractor_approach_cm": -2.9470894330528807,
+        "mean_target_minus_distractor_cm": 25.642467556668976,
+        "mean_other_tasks_displacement_approach_cm": 8.493561233055075,
+        "mean_matched_minus_reassigned_cm": 14.201816890561018
+      }
+    },
+    "illustrative_explicit_coordinates_from_two_selected_think_traces": [
+      {
+        "task": 1,
+        "target": "cream_cheese_1",
+        "claimed_xy_cm": [
+          55.6,
+          -6.4
+        ],
+        "true_root_xy_cm": [
+          64.60719934812363,
+          -10.264932772423524
+        ],
+        "root_xy_error_cm": 9.801395075814058
+      },
+      {
+        "task": 4,
+        "target": "ketchup_1",
+        "claimed_xy_cm": [
+          63.0,
+          -9.3
+        ],
+        "true_root_xy_cm": [
+          48.00029300134108,
+          -23.99975853602489
+        ],
+        "root_xy_error_cm": 21.001764474992427
+      }
+    ]
+  }
+}
