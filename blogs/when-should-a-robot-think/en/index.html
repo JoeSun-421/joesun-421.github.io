@@ -1,0 +1,414 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Starting from Qwen&#39;s spatial estimates and actual robot-arm commands, we use replayable LIBERO manipulation rollouts to test which reasoning can be omitted and which judgments remain useful after a missed grasp.">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:title" content="When Should a Robot Think One Step Further? — Zhaoyuan Sun">
+<meta property="og:description" content="Starting from Qwen&#39;s spatial estimates and actual robot-arm commands, we use replayable LIBERO manipulation rollouts to test which reasoning can be omitted and which judgments remain useful after a missed grasp.">
+<meta property="og:url" content="https://joesun-421.github.io/blogs/when-should-a-robot-think/en/">
+<title>When Should a Robot Think One Step Further? — Zhaoyuan Sun</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="canonical" href="https://joesun-421.github.io/blogs/when-should-a-robot-think/en/">
+<link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/when-should-a-robot-think/">
+<link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/when-should-a-robot-think/en/">
+<link rel="alternate" hreflang="x-default" href="https://joesun-421.github.io/blogs/when-should-a-robot-think/">
+<link rel="stylesheet" href="../../../assets/vendor/cormorant-garamond/font.css">
+<link rel="stylesheet" href="../../blog.css">
+<link rel="stylesheet" href="../../../assets/vendor/katex-0.19.1/katex.min.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"When Should a Robot Think One Step Further?","datePublished":"2026-12-01","dateModified":"2026-12-01","inLanguage":"en","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/when-should-a-robot-think/en/"}</script>
+</head><body class="page-post">
+<div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
+<div class="wrap">
+<header class="topbar" id="top"><a class="brand" href="../../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>
+<div class="topbar-right"><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
+<main class="post-shell">
+<header class="post-header">
+<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
+<h1>When Should a Robot Think One Step Further?</h1>
+<p class="post-lead">Starting from Qwen&#39;s spatial estimates and actual robot-arm commands, we use replayable LIBERO manipulation rollouts to test which reasoning can be omitted and which judgments remain useful after a missed grasp.</p>
+<div class="post-meta"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time><span class="meta-dot" aria-hidden="true">·</span><span>Zhaoyuan Sun</span></span><span class="meta-group"><span>21 min read</span><span class="meta-dot" aria-hidden="true">·</span><span>3 figures</span><span class="meta-dot" aria-hidden="true">·</span><span>1 equation</span></span><span class="meta-group"><a href="https://github.com/JoeSun-421/joesun-421.github.io/blob/main/blogs/when-should-a-robot-think/source.en.md">Markdown source ↗</a></span></div>
+</header>
+<div class="article-layout">
+<aside class="toc-rail" aria-label="Table of contents">
+<div class="toc-rail-inner">
+<div class="toc-title">Contents</div>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#abstract" title="Abstract"><span class="toc-num">01</span><span class="toc-label">Abstract</span></a></li><li><a class="toc-sec-link" href="#a-turn-of-reasoning-that-produced-no-action" title="A Turn of Reasoning That Produced No Action"><span class="toc-num">02</span><span class="toc-label">A Turn of Reasoning That Produced No Action</span></a><ul class="toc-sublist"><li><a href="#what-holds-up-under-counting">What Holds Up Under Counting</a></li></ul></li><li><a class="toc-sec-link" href="#grounding-spatial-understanding-in-the-same-robot-arm" title="Grounding Spatial Understanding in the Same Robot Arm"><span class="toc-num">03</span><span class="toc-label">Grounding Spatial Understanding in the Same Robot Arm</span></a></li><li><a class="toc-sec-link" href="#which-pieces-prior-work-already-covers" title="Which Pieces Prior Work Already Covers"><span class="toc-num">04</span><span class="toc-label">Which Pieces Prior Work Already Covers</span></a></li><li><a class="toc-sec-link" href="#method-hypothesis-keep-the-spatial-judgments-that-change-manipulation" title="Method Hypothesis · Keep the Spatial Judgments That Change Manipulation"><span class="toc-num">05</span><span class="toc-label">Method Hypothesis · Keep the Spatial Judgments That Change Manipulation</span></a></li><li><a class="toc-sec-link" href="#how-to-collect-data-and-run-sft" title="How to Collect Data and Run SFT"><span class="toc-num">06</span><span class="toc-label">How to Collect Data and Run SFT</span></a></li><li><a class="toc-sec-link" href="#how-to-run-closed-loop-ppo" title="How to Run Closed-Loop PPO"><span class="toc-num">07</span><span class="toc-label">How to Run Closed-Loop PPO</span></a></li><li><a class="toc-sec-link" href="#what-transferable-evidence-do-foundation-model-reports-provide" title="What Transferable Evidence Do Foundation-Model Reports Provide?"><span class="toc-num">08</span><span class="toc-label">What Transferable Evidence Do Foundation-Model Reports Provide?</span></a><ul class="toc-sublist"><li><a href="#one-model-can-learn-both-fast-and-slow-outputs">One Model Can Learn Both Fast and Slow Outputs</a></li><li><a href="#which-training-recipes-actually-shorten-reasoning">Which Training Recipes Actually Shorten Reasoning</a></li><li><a href="#how-to-keep-hard-actions-from-being-compressed-too">How to Keep Hard Actions from Being Compressed Too</a></li></ul></li><li><a class="toc-sec-link" href="#writing-down-what-counts-as-failure-in-advance" title="Writing Down What Counts as Failure in Advance"><span class="toc-num">09</span><span class="toc-label">Writing Down What Counts as Failure in Advance</span></a></li></ol></nav>
+<a class="toc-top" href="#top">↑ Back to top</a>
+</div></aside>
+<div class="article-main">
+<details class="toc-mobile">
+<summary><span>Contents</span><span class="toc-summary-meta">9 sections</span></summary>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#abstract" title="Abstract"><span class="toc-num">01</span><span class="toc-label">Abstract</span></a></li><li><a class="toc-sec-link" href="#a-turn-of-reasoning-that-produced-no-action" title="A Turn of Reasoning That Produced No Action"><span class="toc-num">02</span><span class="toc-label">A Turn of Reasoning That Produced No Action</span></a><ul class="toc-sublist"><li><a href="#what-holds-up-under-counting">What Holds Up Under Counting</a></li></ul></li><li><a class="toc-sec-link" href="#grounding-spatial-understanding-in-the-same-robot-arm" title="Grounding Spatial Understanding in the Same Robot Arm"><span class="toc-num">03</span><span class="toc-label">Grounding Spatial Understanding in the Same Robot Arm</span></a></li><li><a class="toc-sec-link" href="#which-pieces-prior-work-already-covers" title="Which Pieces Prior Work Already Covers"><span class="toc-num">04</span><span class="toc-label">Which Pieces Prior Work Already Covers</span></a></li><li><a class="toc-sec-link" href="#method-hypothesis-keep-the-spatial-judgments-that-change-manipulation" title="Method Hypothesis · Keep the Spatial Judgments That Change Manipulation"><span class="toc-num">05</span><span class="toc-label">Method Hypothesis · Keep the Spatial Judgments That Change Manipulation</span></a></li><li><a class="toc-sec-link" href="#how-to-collect-data-and-run-sft" title="How to Collect Data and Run SFT"><span class="toc-num">06</span><span class="toc-label">How to Collect Data and Run SFT</span></a></li><li><a class="toc-sec-link" href="#how-to-run-closed-loop-ppo" title="How to Run Closed-Loop PPO"><span class="toc-num">07</span><span class="toc-label">How to Run Closed-Loop PPO</span></a></li><li><a class="toc-sec-link" href="#what-transferable-evidence-do-foundation-model-reports-provide" title="What Transferable Evidence Do Foundation-Model Reports Provide?"><span class="toc-num">08</span><span class="toc-label">What Transferable Evidence Do Foundation-Model Reports Provide?</span></a><ul class="toc-sublist"><li><a href="#one-model-can-learn-both-fast-and-slow-outputs">One Model Can Learn Both Fast and Slow Outputs</a></li><li><a href="#which-training-recipes-actually-shorten-reasoning">Which Training Recipes Actually Shorten Reasoning</a></li><li><a href="#how-to-keep-hard-actions-from-being-compressed-too">How to Keep Hard Actions from Being Compressed Too</a></li></ul></li><li><a class="toc-sec-link" href="#writing-down-what-counts-as-failure-in-advance" title="Writing Down What Counts as Failure in Advance"><span class="toc-num">09</span><span class="toc-label">Writing Down What Counts as Failure in Advance</span></a></li></ol></nav>
+</details>
+<article class="prose"><h2 id="abstract"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">Abstract<a class="heading-anchor" href="#abstract" aria-label="Link to section: Abstract">#</a></span></h2>
+<p>Before grasping, a robot arm must judge which side of the gripper the target in the camera view lies on; after grasping, it must judge whether the object moves with the gripper. Both judgments can be expressed in language, yet generating longer text does not necessarily yield more accurate control. We study a concrete question: how can a single vision-language model expand into spatial reasoning when it adds value, and stop thinking as soon as the available evidence suffices to choose an action? We audit Qwen&#39;s turn-by-turn generations and actual control logs on LIBERO, observing prolonged spatial estimation that produces no action alongside counterexamples where coordinate estimation leads to task completion. Building on these observations, we propose a training recipe for robot-use agents (RUA): use calibrated multi-view manipulation data to establish correspondence between visual observations and robot base coordinates, compare execution outcomes before and after editing reasoning at the same replayable state, and use those outcome differences to supervise both compact chain-of-thought generation and reasoning-budget selection. Finally, under constraints on task success rate and fault-recovery rate, we use closed-loop policy optimization to learn when to stop thinking and act. The test is whether the robot can complete the same unseen tasks with fewer total generated tokens and shorter decision times while retaining the ability to recover from missed grasps or slips.</p>
+<h2 id="a-turn-of-reasoning-that-produced-no-action"><span class="sec-num" aria-hidden="true">02</span><span class="heading-text">A Turn of Reasoning That Produced No Action<a class="heading-anchor" href="#a-turn-of-reasoning-that-produced-no-action" aria-label="Link to section: A Turn of Reasoning That Produced No Action">#</a></span></h2>
+<p>Qwen saw the tabletop, the basket, and the bottle, knew its own end-effector pose, and received the wrist-camera feed. It first explained from the fixed camera how image left and right related to the base-frame axes, then switched back to the wrist view to re-identify the bottle. It proposed coordinate estimates, found an interpretation that seemed to reconcile with the second viewpoint, and then began checking again. When the log ended, it was still describing a pixel location. That turn generated <strong>56,137 reasoning tokens, emitted an empty final action, and caused the low-level controller to execute 0 steps</strong>.</p>
+<figure class="figure" id="fig-1"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 01: Two raw simulation views provided to Qwen at the same decision step. The model must relate targets across viewpoints to the robot arm's base frame."><img src="../assets/opening.png" alt="Two raw simulation views provided to Qwen at the same decision step. The model must relate targets across viewpoints to the robot arm's base frame." width="1440" height="1342" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 01</span><span class="fig-caption">Two raw simulation views provided to Qwen at the same decision step. The model must relate targets across viewpoints to the robot arm's base frame.</span></figcaption></figure>
+<p>Another episode separates the failure modes more cleanly. From a gripper reading of 7.9 cm, the model judged that the milk carton might not be firmly held and wrote that it should close the gripper, yet ultimately issued <strong>+3.0</strong> to the gripper. The current controller interprets positive values as opening, so the width remained 7.9 cm after execution. Here the failure can be localized to <strong>action encoding after the spatial or object-state judgment</strong>. In that same trajectory, all 50 commands were logged by the controller as reaching their targets, yet the task still failed. There are also counterexamples: in an episode that eventually succeeded, Qwen repeatedly estimated the wine bottle&#39;s position on its first turn, converted wrist-frame coordinates, and then produced an executable horizontal displacement. These three deliberately chosen examples illustrate no-action stalls, action-semantics errors, and potentially useful estimation; their prevalence is measured separately in the full audit below.</p>
+<h3 id="what-holds-up-under-counting"><span class="heading-text">What Holds Up Under Counting<a class="heading-anchor" href="#what-holds-up-under-counting" aria-label="Link to subsection: What Holds Up Under Counting">#</a></span></h3>
+<p>The audit covers eight batches of LIBERO logs exported on December 1, 2026 at 10:27 HKT. After excluding human teacher demonstrations, the seven model batches span <strong>670 episodes with at least one control record, 25,220 turns, and 11,841 turns with non-empty raw reasoning</strong>. Those turns consumed a total of 15,129,188 API-logged reasoning tokens. The table below uses turns with raw reasoning text as the denominator; categories overlap.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Markers Auditable from Raw Reasoning</th>
+<th align="right">Turns</th>
+<th align="right">Share</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Standalone &quot;Hmm&quot; appears</td>
+<td align="right">5,510</td>
+<td align="right">46.5%</td>
+</tr>
+<tr>
+<td>At least three &quot;Hmm&quot; occurrences in the same turn</td>
+<td align="right">2,799</td>
+<td align="right">23.6%</td>
+</tr>
+<tr>
+<td>Spatial estimation phrasing near spatial terms (coordinates, units, etc.)</td>
+<td align="right">4,675</td>
+<td align="right">39.5%</td>
+</tr>
+<tr>
+<td>Explicit equation with two numeric operands</td>
+<td align="right">1,458</td>
+<td align="right">12.3%</td>
+</tr>
+<tr>
+<td>At least three such equations in the same turn</td>
+<td align="right">778</td>
+<td align="right">6.6%</td>
+</tr>
+<tr>
+<td>Same numeric equation repeated within the turn</td>
+<td align="right">268</td>
+<td align="right">2.3%</td>
+</tr>
+</tbody></table></div>
+<p>Another 30 turns recorded reasoning text alongside zero low-level control steps. Pattern rules miss mental arithmetic and revisions phrased in natural language, and they also match genuinely useful sanity checks. Because the batches differ in task difficulty, routing, and execution caps, cross-batch correlation cannot be read as &quot;more thinking causes failure.&quot; These counts provide an index for sampling candidate edits. Knowing which spans can actually be omitted requires returning to the same state and observing what the robot does once they are removed.</p>
+<h2 id="grounding-spatial-understanding-in-the-same-robot-arm"><span class="sec-num" aria-hidden="true">03</span><span class="heading-text">Grounding Spatial Understanding in the Same Robot Arm<a class="heading-anchor" href="#grounding-spatial-understanding-in-the-same-robot-arm" aria-label="Link to section: Grounding Spatial Understanding in the Same Robot Arm">#</a></span></h2>
+<p>We break &quot;does Qwen have spatial understanding?&quot; into four questions that can each fail independently. <strong>Identification</strong>: can it locate the bottle named in the instruction and distinguish it from neighboring containers? <strong>Frame transformation</strong>: under the current pose, which base-frame direction corresponds to rightward in the wrist camera? <strong>Metric estimation</strong>: how many centimeters should the gripper move toward the target, and will the error cause it to miss the graspable region? <strong>State update</strong>: once the gripper reaches its target pose, did the object actually move with it? Finally, there is a separate execution question: once the model decides to close the gripper, does it emit the right sign? Looking only at terminal success makes it hard to know which step to teach.</p>
+<p>We ran a small experiment on the first official initial state of each of the ten LIBERO-Object tasks. Both modes received the same starting images; we replayed each mode&#39;s first actual command and measured how much it reduced the horizontal distance from the gripper to the target object&#39;s root center. Invalid commands counted as zero progress. We then substituted the first-step displacement from each of the other nine tasks into the current geometric layout as a control for moving toward common tabletop regions, which also reduces distance.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>First Command</th>
+<th align="right">Mean Distance Reduction to Target</th>
+<th align="right">Mean Reduction with Mismatched Task Displacements</th>
+<th align="right">Excess Reduction from Matched Pairing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reasoning enabled (10 starts, 8 valid commands)</td>
+<td align="right">9.87 cm</td>
+<td align="right">7.77 cm</td>
+<td align="right">2.10 cm</td>
+</tr>
+<tr>
+<td>Direct action (same 10 starts, 10 valid commands)</td>
+<td align="right">2.49 cm</td>
+<td align="right">2.06 cm</td>
+<td align="right">0.43 cm</td>
+</tr>
+</tbody></table></div>
+<p>The first step with reasoning reduced target distance by more than 1 cm on 8 starts. Yet mismatched displacements also produced substantial progress, and a reasonable first step may serve obstacle avoidance or framing rather than direct approach. These ten trials therefore do not prove accurate 3D localization. We separately inspected two raw logs that stated explicit target XY coordinates, using the object root center in the same base frame as reference: the position estimate for cream cheese was off by <strong>9.80 cm</strong>, and for ketchup by <strong>21.00 cm</strong>. Both examples were deliberately selected and imply no population error rate. They show why evaluation must test scale, reference frame, and object identity alongside movement direction. <a href="../assets/evidence.json">Audit data and measurement definitions</a></p>
+<p>Spatial training uses calibration and object geometry that the simulator can supply and that remain hidden at deployment. We first split train, dev, and test by object, layout, and source episode, then export synchronized fixed-camera images, wrist-camera images, end-effector poses, and action feedback from training states. Camera intrinsics and extrinsics project graspable points onto both views, and base-frame transforms yield displacements relative to the gripper; samples are checked for depth, occlusion, two-view reprojection error, and units. Object centers serve only as geometric diagnostic points; true grasp labels come from reachable grasp poses, collision checks, and execution verification. When multiple valid approach directions exist, we store the acceptable set together with its tolerances.</p>
+<p>The curriculum begins with &quot;same scene, different target&quot; and &quot;same target, different wrist pose.&quot; The former requires actions to change with the instruction; the latter requires valid base-frame directions even as pixel orientations shift. Next come relative displacement ranges and small-step execution, followed by paired examples of secure grasps, missed grasps, drops, and re-grasps. When depth or contact cannot be resolved from a single image, the training target can be a small test lift followed by reassessment. Samples whose readings, target identity, or coordinate transforms fail verification are kept only as candidates pending review. A pseudo-label generator may propose grasp points or brief rationales, while simulation execution serves as the verifier.</p>
+<h2 id="which-pieces-prior-work-already-covers"><span class="sec-num" aria-hidden="true">04</span><span class="heading-text">Which Pieces Prior Work Already Covers<a class="heading-anchor" href="#which-pieces-prior-work-already-covers" aria-label="Link to section: Which Pieces Prior Work Already Covers">#</a></span></h2>
+<p>Direct robotics precedents already exist. <strong>PEAR</strong> trains a general-purpose reasoning model with simulation rewards to output robot poses. With the same LIBERO-only weights, low reasoning effort averages about 0.86k reasoning tokens per turn with a 21.9% success rate, whereas xhigh averages about 3.23k tokens and reaches 74.4%. This gives direct evidence that transfer is feasible, while also showing that lowering budget globally can incur a steep success-rate penalty. Both runs apply uniform effort across entire episodes and cannot answer which specific turns require long reasoning. <a href="https://arxiv.org/html/2611.18562v2">PEAR, Fig. 9</a></p>
+<p><strong>OneTwoVLA</strong> already learns to reason at critical moments while following an existing plan on other steps. <strong>Gemini Robotics 1.5</strong> reports adaptive output length on embodied QA and pointing tasks and separately evaluates thinking-capable robot policies. <strong>RACE</strong> uses the change in reference-action likelihood when prior reasoning is removed to judge whether earlier reasoning supports subsequent actions. <strong>ForkCast</strong> forks from the same state to compare robotic recovery interventions. <strong>LaST-R1</strong> further brings adaptive physical latent-space reasoning into reinforcement learning. Together, they establish &quot;robots switching between fast and slow modes,&quot; &quot;state forking,&quot; and &quot;using RL to tune reasoning budget&quot; as existing methods to benchmark against. <a href="https://arxiv.org/abs/2505.11917">OneTwoVLA</a> · <a href="https://arxiv.org/html/2510.03342v3">Gemini Robotics 1.5</a> · <a href="https://arxiv.org/abs/2610.12061">RACE</a> · <a href="https://arxiv.org/abs/2610.18650">ForkCast</a> · <a href="https://arxiv.org/abs/2604.28192">LaST-R1</a></p>
+<p><strong>TRUST</strong> marks another important boundary. In its experiments, grasp-state judgment improved, yet closed-loop manipulation did not improve commensurately. <strong>ERVLA</strong> uses embodied reasoning and reasoning dropout during training so the policy can output actions directly at test time. We therefore need a strong control: a model exposed to the same spatial labels during training that always acts directly at deployment. If this control matches performance across both normal and fault states, online verbal reasoning has not demonstrated additional value. <a href="https://arxiv.org/abs/2610.00601">TRUST</a> · <a href="https://arxiv.org/abs/2606.03784">ERVLA</a></p>
+<p>Prefix stopping also has a direct precedent: StreamStop trains a stopper using agreement between the current action and the full-reasoning action. We compare it at matched budgets against &quot;success rate after actual execution from the same physical state.&quot; Another nearby direction compresses thinking directly on the same base model: the creators of ThinkingCap-Qwen3.8-27B report token savings on general tasks, though robotics comparisons must align action training data and controllers. SOLVE reduces control calls through depth queries and sparse key poses, reminding us to account separately for tokens per turn and calls per episode. <a href="https://arxiv.org/abs/2610.27981">StreamStop</a> · <a href="https://huggingface.co/bottlecapai/ThinkingCap-Qwen3.8-27B">ThinkingCap Model Card</a> · <a href="https://arxiv.org/abs/2611.34750">SOLVE</a></p>
+<h2 id="method-hypothesis-keep-the-spatial-judgments-that-change-manipulation"><span class="sec-num" aria-hidden="true">05</span><span class="heading-text">Method Hypothesis · Keep the Spatial Judgments That Change Manipulation<a class="heading-anchor" href="#method-hypothesis-keep-the-spatial-judgments-that-change-manipulation" aria-label="Link to section: Method Hypothesis · Keep the Spatial Judgments That Change Manipulation">#</a></span></h2>
+<p>Take grasping a bowl as an example. A long reasoning trace may mix three kinds of content: repeatedly converting the same pixel offset into centimeters; stating which base-frame direction to adjust given the current wrist pose; and noting a reminder to check after a test lift whether the bowl&#39;s rim rises with the gripper. The first is a candidate for deletion, the second may determine the immediate action, and the value of the third only appears once the next observation arrives. All three can contain numbers, and all three can be written tersely.</p>
+<p>At a single replayable state, we take an unfinished model reasoning trace and construct a shortened version using only inputs visible at that moment. We independently replay four branches: commit to an action immediately from the original or shortened trace, or commit after granting each the same additional thinking budget. State, image history, action output space, sampling settings, and control limits are held fixed; after the first action, the same frozen policy takes over and reads the new observations each branch actually produces. We compare official task success and recovery rate. The original and shortened traces can emit different valid commands. Shorter candidates that preserve both success metrics enter the positive pool; candidates that hurt immediate control or clearly fail to recover after continuing become hard negatives; states where all four cells fail or confidence intervals remain too wide stay &quot;undecided.&quot; Independent seeds verify candidates so we do not select short traces that succeeded by luck.</p>
+<p>A cross-turn effect cannot be identified by these four cells alone. Holding the first test-lift action and the resulting new frame fixed, we vary only what the next turn can read: a short public note (&quot;check whether the bowl moves with the gripper&quot;), an equal-length irrelevant note, or the plain action history alone. Comparisons are paired separately within secure-grasp and missed-grasp starts. Because the current evaluator places only the assistant&#39;s final output into the public history, cross-turn notes must be isolated as an explicit experimental condition with their read/write cost accounted for. This control distinguishes &quot;short reasoning changed the first command&quot; from &quot;a short note helped exploit the next frame.&quot; Two teacher trajectories have each been replayed twice from their official initial states; after the test lift, the black bowl rose by 45.1 mm and the soup can by 68.0 mm. This verifies repeatability on normal starts; fault starts still require separate verification.</p>
+<figure class="figure" id="fig-2"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 02: Paired edits at the same decision point, learning both compression and continued reasoning from branches that are actually executed."><img src="../assets/forks.png" alt="Paired edits at the same decision point, learning both compression and continued reasoning from branches that are actually executed." width="1440" height="1560" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 02</span><span class="fig-caption">Paired edits at the same decision point, learning both compression and continued reasoning from branches that are actually executed.</span></figcaption></figure>
+<p>The proposed innovation to test is <strong>filtering explicit spatial reasoning by two execution consequences</strong>: whether immediate control still holds after shortening, and whether recovery still holds when one extra reasoning step is needed. It makes testable predictions distinct from learning a budget switch, stripping filler phrases, or reproducing teacher coordinates. Across the work reviewed here, each building block has clear precedent, but we have not verified an existing equivalent experiment combining &quot;a single 7D pose policy + paired edits + physical-recovery supervision under two budgets.&quot; We will give the same forked data, parameters, and training compute to a baseline that filters short traces solely by terminal success; if its cost and recovery curves coincide with ours on held-out tests, this specialized supervision adds no value.</p>
+<h2 id="how-to-collect-data-and-run-sft"><span class="sec-num" aria-hidden="true">06</span><span class="heading-text">How to Collect Data and Run SFT<a class="heading-anchor" href="#how-to-collect-data-and-run-sft" aria-label="Link to section: How to Collect Data and Run SFT">#</a></span></h2>
+<p><strong>The sampling unit is the decision point.</strong> We sample one share uniformly from natural policy trajectories and oversample states where gripper feedback contradicts expectation, the object fails to move along, or repeated reached commands yield no progress. Inclusion probabilities are recorded so training can enrich hard examples while aggregate reporting restores natural weights. Teacher demonstrations align the interface and provide successful starting states. We also replay genuine model failures; if controlled offsets are used to synthesize missed grasps or slips, the intervention type is logged and evaluation is carried out separately on natural faults. Every frame, edit, and descendant trajectory from a given episode stays in a single split. Test scenes and future teacher trajectories never enter rewriting prompts.</p>
+<p><strong>Every sample preserves traceable inputs, actions, and outcomes.</strong> Episode, turn, and fork seed link images, pose, gripper width, raw text, 7D delta, controller feedback, target-object motion, success predicate, generated tokens, and elapsed time. The final chat-format SFT export exposes only the images, instruction, state, and history visible at deployment; exact object poses, contacts, and future outcomes stay on the supervision side. Direct-action samples carry empty explicit reasoning; short-reasoning samples carry execution-verified English manipulation judgments and actions; error-correction samples retain longer solutions where evidence genuinely supports continuing to reason. Data is stored once per source trajectory, and training views are generated via index.</p>
+<p><strong>Calibrate actions first, then learn compression.</strong> Stage one trains pointing, relative direction, reachable displacements, and gripper semantics alongside standard action decoding, reporting identification, direction, magnitude, and sign errors separately. Stage two runs supervised fine-tuning (SFT) over a mixture of direct actions, verified short-chain actions, and recovery actions requiring longer reasoning. Loss is applied only to target tokens, with reasoning-text weights normalized per decision turn so a single ten-thousand-token trace cannot crowd out large amounts of action supervision. Empty actions and sign conflicts retain failure labels and are supervised with execution-verified corrective actions. Baselines include action-only SFT, full successful long-chain SFT, shortest-successful-trajectory SFT, and reasoning dropout on the same data.</p>
+<p><strong>Next, teach the student when to stop.</strong> Freezing the generator that has already learned control, we resample &quot;act now&quot; versus &quot;continue and then act&quot; at the student&#39;s own empty prefixes and segment boundaries. The two sets of execution returns train a lightweight stopping head or are distilled into model-native continue/commit decisions. Additional thinking budget must be kept separate from final action budget, with verification that truncated traces still emit valid actions reliably. If a backend only supports per-turn effort settings, we report per-turn tiers first; intra-turn early stopping is evaluated only on backends that support exact prefix replay, controlled continuation, and same-prefix consistency checks. Extra prefill, gating calls, and retries all count toward online cost.</p>
+<h2 id="how-to-run-closed-loop-ppo"><span class="sec-num" aria-hidden="true">07</span><span class="heading-text">How to Run Closed-Loop PPO<a class="heading-anchor" href="#how-to-run-closed-loop-ppo" aria-label="Link to section: How to Run Closed-Loop PPO">#</a></span></h2>
+<p>We place the Proximal Policy Optimization (PPO) decision boundary wherever the model can hand off control. The state consists of the visible history and generated reasoning prefix; the policy chooses either to continue for another segment or to commit an action. After each commit, the robot arm executes through the same controller, and the next image and feedback enter the policy. We first freeze the action generator and optimize only the stopping policy; if budget-allocation gains prove reproducible, we apply small joint updates to both action and reasoning generation. Training initializes from the SFT policy above. Rollout collection logs behavior-policy version, old log-probabilities, budget choices, generated sequences, physical feedback, and true termination reasons. Offline teacher demonstrations stay in SFT; PPO trains on fresh rollouts collected by the current behavior policy.</p>
+<p>The goal is to lower real cost while preserving success and recovery. The development set selects operating points for each cost tier. The simplest reward assigns 1 for official task success and subtracts pre-normalized costs for all generated tokens and measured decision time; single-cost and joint-cost runs are reported separately so the same waiting time is not double-counted. Episodes where faults actually occur carry a separate recovery-success constraint. Cost coefficients start small and are adjusted gradually once hard-slice performance is satisfied; wide-budget episodes are interleaved so the policy does not collapse into &quot;always act immediately.&quot; To capture sparse successes, training can begin on completable action subtasks before testing on full tasks, with both denominators reported separately.</p>
+<div class="math-block" data-eq="1"><div class="math-viewport"><div class="math-scroll"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>J</mi><mo stretchy="false">(</mo><mi>π</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi mathvariant="double-struck">E</mi><mi>π</mi></msub><mtext> ⁣</mtext><mrow><mo fence="true">[</mo><mi>S</mi><mo>−</mo><msub><mi>λ</mi><mi>n</mi></msub><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>n</mi><mi>t</mi></msub><mo>−</mo><msub><mi>λ</mi><mi>d</mi></msub><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>d</mi><mi>t</mi></msub><mo fence="true">]</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><msub><mi>P</mi><mi>π</mi></msub><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">v</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi></mrow><mo>∣</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">h</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mtext> </mtext><mi mathvariant="normal">f</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">t</mi></mrow><mo stretchy="false">)</mo><mo>≥</mo><msub><mi>r</mi><mi>min</mi><mo>⁡</mo></msub><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">J(\pi)=\mathbb E_{\pi}\!\left[S-\lambda_n\sum_t n_t-\lambda_d\sum_t d_t\right],
+\qquad P_{\pi}(\mathrm{recover}\mid\mathrm{matched\ fault})\ge r_{\min}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0962em;">J</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:3em;vertical-align:-1.25em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size4">[</span></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">λ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.9em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.25em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">λ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.9em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.25em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size4">]</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">π</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathrm">recover</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">matched</span><span class="mspace"> </span><span class="mord mathrm">fault</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">.</span></span></span></span></span></div></div><span class="math-num" aria-hidden="true">(1)</span></div>
+<p>Here <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span></span> is terminal success, <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">n_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> includes both final actions and trial outputs, and <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">d_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> is decision latency. Because the natural failure rate under deployment shifts with the policy, the recovery constraint is first estimated from fixed fault starts while overall success rate is also reported on natural starts. The budget head uses the difference between execution return and a value baseline as its advantage. GAE can estimate delayed returns, distinguishing true termination from sampling time-limit truncation; continuation tokens or commit decisions use the PPO clipped objective with old-policy probability ratios, while a shared generator uses log-probabilities of actually sampled tokens with response masks. Dozens of low-level control steps are treated as the duration of a single action rather than mistaking each control step for a language decision. During joint updates, we log budget entropy, action validity rate, approximate KL, clip fraction, and hard-slice success rate separately, with KL regularization to the SFT reference. A privileged critic may additionally read training-scene ground truth to reduce variance without leaking ground truth to the actor, and is compared at matched budget against a critic reading only public state. <a href="https://arxiv.org/abs/1707.06347">PPO</a> · <a href="https://arxiv.org/abs/1506.02438">GAE</a></p>
+<figure class="figure" id="fig-3"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 03: Training sequence from spatial calibration, paired sampling, and supervised fine-tuning to closed-loop policy optimization, along with observable failure points at each stage."><img src="../assets/training.png" alt="Training sequence from spatial calibration, paired sampling, and supervised fine-tuning to closed-loop policy optimization, along with observable failure points at each stage." width="1440" height="1602" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 03</span><span class="fig-caption">Training sequence from spatial calibration, paired sampling, and supervised fine-tuning to closed-loop policy optimization, along with observable failure points at each stage.</span></figcaption></figure>
+<h2 id="what-transferable-evidence-do-foundation-model-reports-provide"><span class="sec-num" aria-hidden="true">08</span><span class="heading-text">What Transferable Evidence Do Foundation-Model Reports Provide?<a class="heading-anchor" href="#what-transferable-evidence-do-foundation-model-reports-provide" aria-label="Link to section: What Transferable Evidence Do Foundation-Model Reports Provide?">#</a></span></h2>
+<p>The twelve technical reports below come from seven foundation-model labs. They address three levels of questions: whether a single model can generate under multiple budgets, whether training can reshape how it spends budget, and whether compression harms hard tasks. Robotics research adds a fourth test: physical manipulation and recovery. PEAR provides the direct precedent for that step.</p>
+<h3 id="one-model-can-learn-both-fast-and-slow-outputs"><span class="heading-text">One Model Can Learn Both Fast and Slow Outputs<a class="heading-anchor" href="#one-model-can-learn-both-fast-and-slow-outputs" aria-label="Link to subsection: One Model Can Learn Both Fast and Slow Outputs">#</a></span></h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Company &amp; Report</th>
+<th>Published Result and the Experiment It Supports</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Alibaba · Qwen3</td>
+<td>§4 merges thinking and direct-answer training samples into one model and evaluates externally assigned thinking budgets. We can first train one decoder to output pure actions or &quot;judgment + action,&quot; using fixed-budget curves as a reference for a learned stopper. <a href="https://arxiv.org/html/2505.09388v1">Qwen3 Technical Report</a></td>
+</tr>
+<tr>
+<td>Google DeepMind · Gemini 2.5</td>
+<td>Flash&#39;s controllable thinking budget yields a measurable capability–compute curve. For robotics, beyond per-turn curves, we must test whether saved time translates into shorter episodes or higher success rates. <a href="https://storage.googleapis.com/deepmind-media/gemini/gemini_v2_5_report.pdf">Gemini 2.5 Technical Report</a></td>
+</tr>
+<tr>
+<td>Google DeepMind · Gemma 4</td>
+<td>Section 3 and Table 11 show how an instruction-tuned model toggles its thinking channel via formatting. This provides precedent for mode controls that keep the action protocol fixed; when to trigger thinking still has to be learned. <a href="https://arxiv.org/html/2607.02770v2">Gemma 4 Technical Report</a></td>
+</tr>
+<tr>
+<td>Zhipu · GLM-4.5</td>
+<td>A single model supports deep thinking and direct answering across reasoning, coding, and multi-step tool tasks. A robot policy can likewise share an action decoder and select its budget once the latest observation arrives. <a href="https://arxiv.org/html/2508.06471v1">GLM-4.5: Agentic, Reasoning, and Coding Foundation Models</a></td>
+</tr>
+</tbody></table></div>
+<h3 id="which-training-recipes-actually-shorten-reasoning"><span class="heading-text">Which Training Recipes Actually Shorten Reasoning<a class="heading-anchor" href="#which-training-recipes-actually-shorten-reasoning" aria-label="Link to subsection: Which Training Recipes Actually Shorten Reasoning">#</a></span></h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Company &amp; Report</th>
+<th>Published Result and the Experiment It Supports</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Moonshot AI · Kimi k1.5</td>
+<td>§2.4 compares long-to-short training methods such as shortest-correct sampling and preference optimization. Shortest successful trajectories are therefore an essential baseline—especially to test whether they strip conditions needed only after a missed grasp. <a href="https://arxiv.org/html/2501.12599v1">Kimi k1.5</a></td>
+</tr>
+<tr>
+<td>NVIDIA · Llama-Nemotron</td>
+<td>Trains a toggleable model using paired reasoning and non-reasoning samples with switch instructions. We pass different outputs from the same state to the controller, allowing multiple distinct pose commands to succeed. <a href="https://arxiv.org/html/2505.00949v4">Llama-Nemotron: Efficient Reasoning Models</a></td>
+</tr>
+<tr>
+<td>NVIDIA · Nemotron 3 Nano</td>
+<td>§3.1.5 describes randomly dropping reasoning on a subset of samples and truncating other traces before resuming to the final answer. This motivates a random-drop SFT control to test whether re-decoding and executing filters out mistakenly removed spatial conditions. <a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Nano-Technical-Report.pdf">Nemotron 3 Nano Technical Report</a></td>
+</tr>
+<tr>
+<td>DeepSeek · DeepSeek-V3.2</td>
+<td>Reasoning and agent tasks combine verifiable outcomes, length, and language consistency in the reward; the report also notes that dropping reasoning between tool calls causes redundant re-derivation. Holding an action and next frame fixed, we can test whether keeping a one-sentence execution expectation across turns pays off. Speciale changes both data and reward simultaneously, making attribution to length penalties alone difficult. <a href="https://arxiv.org/html/2512.02556v1">DeepSeek-V3.2</a></td>
+</tr>
+</tbody></table></div>
+<h3 id="how-to-keep-hard-actions-from-being-compressed-too"><span class="heading-text">How to Keep Hard Actions from Being Compressed Too<a class="heading-anchor" href="#how-to-keep-hard-actions-from-being-compressed-too" aria-label="Link to subsection: How to Keep Hard Actions from Being Compressed Too">#</a></span></h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Company &amp; Report</th>
+<th>Published Result and the Experiment It Supports</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Moonshot AI · Kimi K2.5</td>
+<td>After hard-budget training, a model may fail to use extra budget effectively on hard problems even when constraints are relaxed. Toggle alternates between budget-constrained and wide-budget RL. The corresponding robotics test is to lift the budget on matched fault starts and check whether recovery capability remains intact. <a href="https://arxiv.org/html/2602.02276v1">Kimi K2.5</a></td>
+</tr>
+<tr>
+<td>Microsoft · Phi-4-reasoning</td>
+<td>The RL-trained plus variant improves on math while using roughly 1.5x as many tokens on average. Success reward alone in the training objective does not guarantee efficiency, so cost shifts from SFT to PPO must be measured explicitly. <a href="https://arxiv.org/html/2504.21318v1">Phi-4-reasoning Technical Report</a></td>
+</tr>
+<tr>
+<td>Microsoft · Phi-4-reasoning-vision-15B</td>
+<td>On vision tasks, Tables 5 and 6 compare forced reasoning, forced direct answering, and default hybrid mode; aggregate averages and per-task rankings do not always agree. Figure 2 measures both token volume and latency, giving a direct multimodal precedent for reporting success, latency, and fault subsets separately. <a href="https://arxiv.org/html/2603.03975v1">Phi-4-reasoning-vision-15B Technical Report</a></td>
+</tr>
+<tr>
+<td>NVIDIA · Nemotron 3 Ultra</td>
+<td>§3.5 introduces medium reasoning effort via SFT, then applies it to a subset of RLVR training prompts alongside adjusted length rewards. This supports testing cost pressure targeted at specific difficulty tiers, though the report&#39;s mixing ratios cannot be transplanted directly to robotics. <a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Ultra-Technical-Report.pdf">Nemotron 3 Ultra Technical Report</a></td>
+</tr>
+</tbody></table></div>
+<p>OpenAI&#39;s GPT‑5 System Card also provides an example of system-level fast/slow routing, and Anthropic&#39;s Claude Opus 4.6 System Card discloses adaptive thinking. They substantiate adjustable-budget product behavior, whereas the specific robotics PPO reward is our own design. For the spatial curriculum, §3.2.5 of Qwen3-VL directly provides training precedent on spatial relations, affordances, action-related questions, and unifying 3D coordinates across sources; transforming camera frames into the robot base frame and verifying through execution are the additions tested here. <a href="https://openai.com/index/gpt-5-system-card/">GPT‑5 System Card</a> · <a href="https://assets.claude.com/14e4fb01875d2a69f646fa5e574dea2b1c0ff7b5.pdf">Claude Opus 4.6 System Card</a> · <a href="https://arxiv.org/html/2511.21631v1#S3.SS2.SSS5">Qwen3‑VL Technical Report</a></p>
+<h2 id="writing-down-what-counts-as-failure-in-advance"><span class="sec-num" aria-hidden="true">09</span><span class="heading-text">Writing Down What Counts as Failure in Advance<a class="heading-anchor" href="#writing-down-what-counts-as-failure-in-advance" aria-label="Link to section: Writing Down What Counts as Failure in Advance">#</a></span></h2>
+<p>The main evaluation uses unseen initial states from LIBERO Spatial, Object, Goal, and Long, alongside held-out tests for manipulation skill types, target swaps, wrist-pose variations, and natural faults. We report per-suite macro-average success rates with confidence intervals, total output tokens per episode, fast/slow turn counts, chain length on the same items when forced into slow mode, p50/p95 per-decision latency, and end-to-end task completion time. In synchronous simulation, the physics clock pauses while waiting for inference, whereas wall-clock time keeps running. Hardware, software, concurrency, request queuing, and caching policies must be matched. Conclusions are estimated on paired initial states clustered by task and episode, with offline sampling costs and deployment gains accounted for separately. In an existing zero-shot batch of 40 paired tasks, fixed deep thinking succeeded on 0/40 and direct action on 1/40. A policy that close to the floor cannot train a reliable budget selector; we must first establish an action baseline that reliably completes manipulation on held-out layouts.</p>
+<p>Two acceptance criteria are locked before formal testing. For example, relative to the high-accuracy fixed budget chosen on the development set, the lower bound of the 95% confidence interval on the terminal success-rate difference must be at least −2 percentage points, and the upper bound on the per-episode total generated-token ratio must not exceed 0.75; in addition, a non-inferiority margin on recovery rate is locked for predefined matched fault starts. Pilot runs provide the discordant-pair rate used to size the formal evaluation. If the token target can only be met by sacrificing recovery rate, if higher spatial-QA accuracy fails to improve robot actions, or if PPO fails to outperform SFT at matched reasoning budgets, we withdraw the corresponding claim. What truly deserves to remain is the thinking that makes the robot arm do better on its next step.</p>
+</article>
+</div></div></main>
+<footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../../en/index.html">All Blogs</a><a href="../../../index.html">Home</a><a href="#top">Back to top ↑</a></div></footer>
+</div>
+<a class="floating-top" href="#top" aria-label="Back to top">↑</a>
+<dialog id="figure-lightbox" class="lightbox" aria-label="Figure viewer">
+<div class="lightbox-inner">
+<div class="lightbox-bar"><div class="lightbox-top"><span class="lightbox-num"></span><div class="lightbox-actions"><button type="button" class="lightbox-zoom" aria-pressed="false" aria-label="Toggle figure zoom">Zoom 2×</button><button type="button" class="lightbox-close" aria-label="Close figure viewer">Close ×</button></div></div><div class="lightbox-caption"></div></div>
+<div class="lightbox-stage"></div>
+</div></dialog>
+<script>(function(){
+  var bar = document.querySelector(".reading-progress-bar");
+  var backBtn = document.querySelector(".floating-top");
+  var lastY = window.scrollY;
+  var ticking = false;
+
+  var headings = Array.prototype.slice.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"));
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc-rail a[href^='#']"));
+
+  function updateSpy() {
+    if (!headings.length || !tocLinks.length) return;
+    var offset = 124;
+    var current = headings[0].id;
+    for (var i = 0; i < headings.length; i++) {
+      if (headings[i].getBoundingClientRect().top <= offset) {
+        current = headings[i].id;
+      } else {
+        break;
+      }
+    }
+    if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 24) {
+      current = headings[headings.length - 1].id;
+    }
+    tocLinks.forEach(function(a) {
+      var active = a.getAttribute("href").slice(1) === current;
+      a.classList.toggle("is-active", active);
+      a.classList.remove("is-parent-active");
+      if (active) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    });
+    var activeLink = document.querySelector(".toc-rail a.is-active");
+    if (activeLink && activeLink.closest(".toc-sublist")) {
+      var parentLi = activeLink.closest(".toc-sublist").parentElement;
+      var parentLink = parentLi && parentLi.querySelector(":scope > .toc-sec-link");
+      if (parentLink) parentLink.classList.add("is-parent-active");
+    }
+  }
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function() {
+      var y = window.scrollY;
+      var doc = document.documentElement;
+      var max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      var ratio = Math.min(1, Math.max(0, y / max));
+      if (bar) bar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+      if (backBtn) {
+        var scrollingUp = y < lastY - 4;
+        var nearBottom = (window.innerHeight + y) >= doc.scrollHeight - 180;
+        if (y <= 720 || nearBottom) backBtn.classList.remove("is-visible");
+        else if (scrollingUp) backBtn.classList.add("is-visible");
+        else if (y > lastY + 12) backBtn.classList.remove("is-visible");
+      }
+      lastY = y;
+      updateSpy();
+      ticking = false;
+    });
+  }
+
+  var mathBlocks = Array.prototype.slice.call(document.querySelectorAll(".math-block"));
+  function updateMathScrollCues() {
+    mathBlocks.forEach(function(block) {
+      var sc = block.querySelector(".math-scroll");
+      if (!sc) return;
+      var overflow = sc.scrollWidth > sc.clientWidth + 2;
+      var atStart = sc.scrollLeft <= 2;
+      var atEnd = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 2;
+      block.classList.toggle("is-scrollable", overflow);
+      block.classList.toggle("is-scrolled-start", overflow && atStart);
+      block.classList.toggle("is-scrolled-end", overflow && atEnd);
+    });
+  }
+  mathBlocks.forEach(function(block) {
+    var sc = block.querySelector(".math-scroll");
+    if (sc) sc.addEventListener("scroll", updateMathScrollCues, { passive: true });
+  });
+
+  var tocMobile = document.querySelector(".toc-mobile");
+  if (tocMobile) {
+    tocMobile.querySelectorAll("a[href^='#']").forEach(function(link) {
+      link.addEventListener("click", function() {
+        tocMobile.removeAttribute("open");
+      });
+    });
+  }
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", function() {
+    onScroll();
+    updateMathScrollCues();
+  }, { passive: true });
+  window.addEventListener("beforeprint", function() {
+    document.querySelectorAll('img[loading="lazy"]').forEach(function(img) {
+      img.setAttribute("loading", "eager");
+    });
+  });
+  onScroll();
+  updateMathScrollCues();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(updateMathScrollCues);
+  }
+
+  var dialog = document.getElementById("figure-lightbox");
+  if (dialog && typeof dialog.showModal === "function") {
+    var lbStage = dialog.querySelector(".lightbox-stage");
+    var lbNum = dialog.querySelector(".lightbox-num");
+    var lbCap = dialog.querySelector(".lightbox-caption");
+    var lbZoom = dialog.querySelector(".lightbox-zoom");
+    var lbClose = dialog.querySelector(".lightbox-close");
+    var zoomText = "Zoom 2×";
+    var fitText = "Fit";
+
+    function setZoom(zoomed) {
+      dialog.classList.toggle("is-zoomed", zoomed);
+      if (lbZoom) {
+        lbZoom.setAttribute("aria-pressed", zoomed ? "true" : "false");
+        lbZoom.textContent = zoomed ? fitText : zoomText;
+      }
+      if (lbStage) {
+        lbStage.scrollLeft = 0;
+        lbStage.scrollTop = 0;
+      }
+    }
+
+    function openFigure(frame) {
+      var img = frame.querySelector("img");
+      var fig = frame.closest("figure");
+      if (!img || !lbStage) return;
+      var lbImg = lbStage.querySelector("img");
+      if (!lbImg) {
+        lbImg = document.createElement("img");
+        lbImg.addEventListener("click", function() {
+          setZoom(!dialog.classList.contains("is-zoomed"));
+        });
+        lbStage.appendChild(lbImg);
+      }
+      lbImg.src = img.currentSrc || img.src;
+      lbImg.alt = img.alt || "";
+      var numEl = fig && fig.querySelector(".fig-num");
+      var capEl = fig && fig.querySelector(".fig-caption");
+      lbNum.textContent = numEl ? numEl.textContent : "";
+      lbCap.textContent = capEl ? capEl.textContent : (img.alt || "");
+      setZoom(false);
+      dialog.showModal();
+    }
+
+    document.querySelectorAll(".figure-frame").forEach(function(frame) {
+      frame.addEventListener("click", function() { openFigure(frame); });
+      frame.addEventListener("keydown", function(e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openFigure(frame);
+        }
+      });
+    });
+
+    if (lbZoom) {
+      lbZoom.addEventListener("click", function() {
+        setZoom(!dialog.classList.contains("is-zoomed"));
+      });
+    }
+    lbClose.addEventListener("click", function() { dialog.close(); });
+    dialog.addEventListener("click", function(e) {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", function() {
+      setZoom(false);
+      if (lbStage) lbStage.textContent = "";
+    });
+  }
+})();</script>
+<script>(function(){
+  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link){
+    link.addEventListener("click", function(){
+      try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
+    });
+  });
+})();</script>
+</body></html>

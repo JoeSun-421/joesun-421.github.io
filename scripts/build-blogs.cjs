@@ -10,6 +10,57 @@ const posts = JSON.parse(fs.readFileSync(path.join(root, "blogs/posts.json"), "u
 const escape = value => String(value).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+const UI = {
+  zh: {
+    htmlLang: "zh-CN",
+    ogLocale: "zh_CN",
+    ogLocaleAlt: "en_US",
+    indexTitle: "Blogs — Zhaoyuan Sun",
+    indexDesc: "关于模型、推理、学习与机器人执行的系统性研究笔记。",
+    indexEyebrow: "Notes on models, learning, and robotics",
+    indexLead: "关于模型、学习与机器人执行的系统性研究笔记。",
+    postEyebrow: "Research notes · Adaptive reasoning",
+    tocTitle: "目录",
+    tocAria: "文章目录",
+    backToTop: "返回顶部",
+    allBlogs: "全部文章",
+    readMore: "阅读全文",
+    sections: n => n + " 节",
+    minRead: n => "约 " + n + " 分钟阅读",
+    figures: n => n + " 张图",
+    equations: n => n + " 个公式",
+    sourceLabel: "Markdown 源码 ↗",
+    zoomLabel: "放大 2×",
+    fitLabel: "适配",
+    closeLabel: "关闭 ×",
+    langAria: "切换语言"
+  },
+  en: {
+    htmlLang: "en",
+    ogLocale: "en_US",
+    ogLocaleAlt: "zh_CN",
+    indexTitle: "Blogs — Zhaoyuan Sun",
+    indexDesc: "Technical notes on reasoning, learning, and robot agents.",
+    indexEyebrow: "Notes on models, learning, and robotics",
+    indexLead: "Technical notes on models, learning, and robotic execution.",
+    postEyebrow: "Research notes · Adaptive reasoning",
+    tocTitle: "Contents",
+    tocAria: "Table of contents",
+    backToTop: "Back to top",
+    allBlogs: "All Blogs",
+    readMore: "Read essay",
+    sections: n => n + " sections",
+    minRead: n => n + " min read",
+    figures: n => n + (n === 1 ? " figure" : " figures"),
+    equations: n => n + (n === 1 ? " equation" : " equations"),
+    sourceLabel: "Markdown source ↗",
+    zoomLabel: "Zoom 2×",
+    fitLabel: "Fit",
+    closeLabel: "Close ×",
+    langAria: "Language switch"
+  }
+};
+
 function readImageDimensions(filePath) {
   try {
     const fd = fs.openSync(filePath, "r");
@@ -33,7 +84,24 @@ const FAVICON = "data:image/svg+xml," + encodeURIComponent(
   'fill="#ffffff" font-family="Georgia,serif" font-size="30" font-style="italic">ZS.</text></svg>'
 );
 
-const ARTICLE_SCRIPT = `(function(){
+const LANG_SWITCH_SCRIPT = `(function(){
+  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link){
+    link.addEventListener("click", function(){
+      try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
+    });
+  });
+})();`;
+
+const INDEX_PREF_REDIRECT_SCRIPT = `(function(){
+  try {
+    if (localStorage.getItem("blog_lang") === "en" && !/[?&]lang=zh\\b/.test(location.search)) {
+      location.replace("en/index.html" + location.hash);
+    }
+  } catch (_) {}
+})();`;
+
+function buildArticleScript(ui) {
+  return `(function(){
   var bar = document.querySelector(".reading-progress-bar");
   var backBtn = document.querySelector(".floating-top");
   var lastY = window.scrollY;
@@ -143,12 +211,14 @@ const ARTICLE_SCRIPT = `(function(){
     var lbCap = dialog.querySelector(".lightbox-caption");
     var lbZoom = dialog.querySelector(".lightbox-zoom");
     var lbClose = dialog.querySelector(".lightbox-close");
+    var zoomText = ${JSON.stringify(ui.zoomLabel)};
+    var fitText = ${JSON.stringify(ui.fitLabel)};
 
     function setZoom(zoomed) {
       dialog.classList.toggle("is-zoomed", zoomed);
       if (lbZoom) {
         lbZoom.setAttribute("aria-pressed", zoomed ? "true" : "false");
-        lbZoom.textContent = zoomed ? "Fit" : "Zoom 2×";
+        lbZoom.textContent = zoomed ? fitText : zoomText;
       }
       if (lbStage) {
         lbStage.scrollLeft = 0;
@@ -203,24 +273,48 @@ const ARTICLE_SCRIPT = `(function(){
     });
   }
 })();`;
+}
 
 function frame(title, description, canonical, body, opts) {
-  const { isArticle, isIndex, structured } = opts || {};
-  const rootPrefix = isArticle ? "../../" : "../";
-  const blogsIndex = isArticle ? "../index.html" : "index.html";
-  const blogCss = isArticle ? "../blog.css" : "blog.css";
+  const {
+    isArticle,
+    isIndex,
+    lang = "zh",
+    rootPrefix,
+    blogsIndex,
+    blogCss,
+    zhHref,
+    enHref,
+    altZh,
+    altEn,
+    structured
+  } = opts || {};
+  const ui = UI[lang];
+  const langSwitchHtml =
+    '<div class="lang-switch" role="group" aria-label="' + escape(ui.langAria) + '">' +
+      '<a href="' + zhHref + '" data-lang="zh"' + (lang === "zh" ? ' class="is-active" aria-current="true"' : "") + '>中文</a>' +
+      '<span class="lang-sep" aria-hidden="true">/</span>' +
+      '<a href="' + enHref + '" data-lang="en"' + (lang === "en" ? ' class="is-active" aria-current="true"' : "") + '>EN</a>' +
+    "</div>";
+
   return [
-    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
+    '<!doctype html><html lang="' + ui.htmlLang + '"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     '<meta name="theme-color" content="#ffffff">',
     '<meta name="description" content="' + escape(description) + '">',
     '<meta property="og:type" content="' + (isArticle ? "article" : "website") + '">',
+    '<meta property="og:locale" content="' + ui.ogLocale + '">',
+    '<meta property="og:locale:alternate" content="' + ui.ogLocaleAlt + '">',
     '<meta property="og:title" content="' + escape(title) + '">',
     '<meta property="og:description" content="' + escape(description) + '">',
     '<meta property="og:url" content="' + canonical + '">',
     '<title>' + escape(title) + '</title>',
     '<link rel="icon" type="image/svg+xml" href="' + FAVICON + '">',
     '<link rel="canonical" href="' + canonical + '">',
+    altZh ? '<link rel="alternate" hreflang="zh-CN" href="' + altZh + '">' : "",
+    altEn ? '<link rel="alternate" hreflang="en" href="' + altEn + '">' : "",
+    altZh ? '<link rel="alternate" hreflang="x-default" href="' + altZh + '">' : "",
+    isIndex && lang === "zh" ? "<script>" + INDEX_PREF_REDIRECT_SCRIPT + "</script>" : "",
     '<link rel="stylesheet" href="' + rootPrefix + 'assets/vendor/cormorant-garamond/font.css">',
     '<link rel="stylesheet" href="' + blogCss + '">',
     isArticle ? '<link rel="stylesheet" href="' + rootPrefix + 'assets/vendor/katex-0.19.1/katex.min.css">' : "",
@@ -230,34 +324,38 @@ function frame(title, description, canonical, body, opts) {
     isArticle ? '<div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>' : "",
     '<div class="wrap">',
     '<header class="topbar" id="top"><a class="brand" href="' + rootPrefix + 'index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>',
-    '<nav class="nav" aria-label="Main navigation">' +
-      '<a href="' + rootPrefix + 'index.html">Home</a>' +
-      '<a href="' + blogsIndex + '"' + (isIndex ? ' aria-current="page"' : (isArticle ? ' class="is-section"' : "")) + '>Blogs</a>' +
-      '<a href="' + rootPrefix + 'ideas.html">Ideas</a>' +
-    '</nav></header>',
+    '<div class="topbar-right">' +
+      '<nav class="nav" aria-label="Main navigation">' +
+        '<a href="' + rootPrefix + 'index.html">Home</a>' +
+        '<a href="' + blogsIndex + '"' + (isIndex ? ' aria-current="page"' : (isArticle ? ' class="is-section"' : "")) + '>Blogs</a>' +
+        '<a href="' + rootPrefix + 'ideas.html">Ideas</a>' +
+      "</nav>" +
+      langSwitchHtml +
+    "</div></header>",
     body,
     '<footer class="site-footer">' +
       '<span class="footer-copy">© 2026 Zhaoyuan Sun</span>' +
       '<div class="footer-links">' +
         (isIndex
-          ? '<a href="' + rootPrefix + 'index.html">Home</a><a href="' + rootPrefix + 'ideas.html">Ideas</a><a href="#top">Back to top ↑</a>'
-          : '<a href="' + blogsIndex + '">All Blogs</a><a href="' + rootPrefix + 'index.html">Home</a><a href="#top">Back to top ↑</a>') +
-      '</div>' +
-    '</footer>',
+          ? '<a href="' + rootPrefix + 'index.html">Home</a><a href="' + rootPrefix + 'ideas.html">Ideas</a><a href="#top">' + escape(ui.backToTop) + ' ↑</a>'
+          : '<a href="' + blogsIndex + '">' + escape(ui.allBlogs) + '</a><a href="' + rootPrefix + 'index.html">Home</a><a href="#top">' + escape(ui.backToTop) + ' ↑</a>') +
+      "</div>" +
+    "</footer>",
     "</div>",
     isArticle ? [
-      '<a class="floating-top" href="#top" aria-label="Back to top">↑</a>',
+      '<a class="floating-top" href="#top" aria-label="' + escape(ui.backToTop) + '">↑</a>',
       '<dialog id="figure-lightbox" class="lightbox" aria-label="Figure viewer">',
       '<div class="lightbox-inner">',
       '<div class="lightbox-bar"><div class="lightbox-top"><span class="lightbox-num"></span>' +
         '<div class="lightbox-actions">' +
-        '<button type="button" class="lightbox-zoom" aria-pressed="false" aria-label="Toggle figure zoom">Zoom 2×</button>' +
-        '<button type="button" class="lightbox-close" aria-label="Close figure viewer">Close ×</button>' +
+        '<button type="button" class="lightbox-zoom" aria-pressed="false" aria-label="Toggle figure zoom">' + escape(ui.zoomLabel) + '</button>' +
+        '<button type="button" class="lightbox-close" aria-label="Close figure viewer">' + escape(ui.closeLabel) + '</button>' +
         '</div></div><div class="lightbox-caption"></div></div>',
       '<div class="lightbox-stage"></div>',
       '</div></dialog>',
-      '<script>' + ARTICLE_SCRIPT + '</script>'
+      "<script>" + buildArticleScript(ui) + "</script>"
     ].join("\n") : "",
+    "<script>" + LANG_SWITCH_SCRIPT + "</script>",
     "</body></html>"
   ].filter(Boolean).join("\n");
 }
@@ -274,7 +372,13 @@ function estimateReadingMinutes(markdown) {
   return Math.max(1, Math.round(cjk / 320 + latin / 200));
 }
 
-function compileMarkdown(source, postDir) {
+function rewriteAssetUrl(url, assetPrefix) {
+  if (!assetPrefix) return url;
+  if (/^(?:[a-z]+:|\/\/|#|\/)/i.test(url)) return url;
+  return assetPrefix + url;
+}
+
+function compileMarkdown(source, postDir, assetPrefix) {
   const readingMinutes = estimateReadingMinutes(source);
   let text = source.replace(/^---\n[\s\S]*?\n---\n/, "").trimStart().replace(/^# [^\n]+\n/, "");
   const formulae = [];
@@ -328,15 +432,23 @@ function compileMarkdown(source, postDir) {
     const num = String(figureCount).padStart(2, "0");
     const dims = !/^https?:\/\//.test(src) ? readImageDimensions(path.resolve(postDir, src)) : null;
     const dimAttrs = dims ? ' width="' + dims.width + '" height="' + dims.height + '"' : "";
+    const resolvedSrc = rewriteAssetUrl(src, assetPrefix);
     return [
       '<figure class="figure" id="fig-' + figureCount + '">',
       '<div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure ' + num + (alt ? ": " + alt : "") + '">',
-      '<img src="' + src + '" alt="' + alt + '"' + dimAttrs + ' loading="lazy" decoding="async">',
+      '<img src="' + resolvedSrc + '" alt="' + alt + '"' + dimAttrs + ' loading="lazy" decoding="async">',
       "</div>",
       alt ? '<figcaption><span class="fig-num">Fig. ' + num + '</span><span class="fig-caption">' + alt + "</span></figcaption>" : "",
       "</figure>"
     ].filter(Boolean).join("");
   });
+
+  // Rewrite any remaining relative asset hrefs (e.g. assets/evidence.json) for nested language subpaths
+  if (assetPrefix) {
+    html = html.replace(/(<a\b[^>]*\bhref=")([^"]+)(")/g, (_, pre, href, post) =>
+      pre + rewriteAssetUrl(href, assetPrefix) + post
+    );
+  }
 
   // Style standalone bold sub-topic lead-in paragraphs (e.g., **Inference-Time Exit**)
   html = html.replace(/<p><strong>([^<]+)<\/strong><\/p>/g, '<p class="subtopic-lead"><strong>$1</strong></p>');
@@ -394,12 +506,13 @@ function compileMarkdown(source, postDir) {
   html = html.replace(/(<h3\b[^>]*>[\s\S]*?<\/h3>\s*)<p><em>((?:(?!<\/em><\/p>)[\s\S])*)<\/em><\/p>/g, '$1<p class="paper-meta">$2</p>');
 
   // Wrap References block cleanly for dedicated academic citation typography
-  const refMarker = '<h2 id="references">';
-  const refIndex = html.indexOf(refMarker);
-  if (refIndex !== -1) {
+  const refMatch = html.match(/<h2 id="(references|参考文献)">/);
+  if (refMatch) {
+    const refIndex = refMatch.index;
+    const refId = refMatch[1];
     html =
       html.slice(0, refIndex) +
-      '<section class="references-section" aria-labelledby="references">' +
+      '<section class="references-section" aria-labelledby="' + refId + '">' +
       html.slice(refIndex) +
       "</section>";
   }
@@ -430,110 +543,179 @@ function renderTocList(outline) {
   }).join("") + "</ol>";
 }
 
-const reports = [];
-const postStats = new Map();
+function buildArticlePage(post, lang, dir, sourceFilename) {
+  const ui = UI[lang];
+  const isEn = lang === "en";
+  const source = fs.readFileSync(path.join(dir, sourceFilename), "utf8");
+  const assetPrefix = isEn ? "../" : "";
+  const compiled = compileMarkdown(source, dir, assetPrefix);
 
-for (const post of posts) {
-  const dir = path.join(root, "blogs", post.slug);
-  const source = fs.readFileSync(path.join(dir, "source.md"), "utf8");
-  const compiled = compileMarkdown(source, dir);
-  postStats.set(post.slug, compiled);
-
-  const canonical = site + "/blogs/" + post.slug + "/";
+  const title = isEn ? (post.title_en || post.title) : post.title;
+  const summary = isEn ? (post.summary_en || post.summary) : post.summary;
+  const altZh = site + "/blogs/" + post.slug + "/";
+  const altEn = site + "/blogs/" + post.slug + "/en/";
+  const canonical = isEn ? altEn : altZh;
   const tocMarkup = renderTocList(compiled.outline);
 
-  const statsParts = [compiled.readingMinutes + " min read"];
-  if (compiled.figureCount) statsParts.push(compiled.figureCount + " figures");
-  if (compiled.displayMath) statsParts.push(compiled.displayMath + " equations");
+  const statsParts = [ui.minRead(compiled.readingMinutes)];
+  if (compiled.figureCount) statsParts.push(ui.figures(compiled.figureCount));
+  if (compiled.displayMath) statsParts.push(ui.equations(compiled.displayMath));
 
   const metaGroups = [
     '<span class="meta-group"><time datetime="' + post.date + '">' + post.date + '</time><span class="meta-dot" aria-hidden="true">·</span><span>Zhaoyuan Sun</span></span>',
-    '<span class="meta-group">' + statsParts.map(s => "<span>" + s + "</span>").join('<span class="meta-dot" aria-hidden="true">·</span>') + "</span>",
-    '<span class="meta-group"><a href="https://github.com/JoeSun-421/joesun-421.github.io/blob/main/blogs/' + post.slug + '/source.md">Markdown source ↗</a></span>'
+    '<span class="meta-group">' + statsParts.map(s => "<span>" + escape(s) + "</span>").join('<span class="meta-dot" aria-hidden="true">·</span>') + "</span>",
+    '<span class="meta-group"><a href="https://github.com/JoeSun-421/joesun-421.github.io/blob/main/blogs/' + post.slug + "/" + sourceFilename + '">' + escape(ui.sourceLabel) + "</a></span>"
   ].join("");
 
   const body = [
     '<main class="post-shell">',
     '<header class="post-header">',
-    '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>',
-    "<h1>" + escape(post.title) + "</h1>",
-    post.summary ? '<p class="post-lead">' + escape(post.summary) + "</p>" : "",
+    '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.postEyebrow) + "</div>",
+    "<h1>" + escape(title) + "</h1>",
+    summary ? '<p class="post-lead">' + escape(summary) + "</p>" : "",
     '<div class="post-meta">' + metaGroups + "</div>",
     "</header>",
     '<div class="article-layout">',
-    '<aside class="toc-rail" aria-label="Table of contents">',
+    '<aside class="toc-rail" aria-label="' + escape(ui.tocAria) + '">',
     '<div class="toc-rail-inner">',
-    '<div class="toc-title">Contents</div>',
+    '<div class="toc-title">' + escape(ui.tocTitle) + "</div>",
     '<nav class="toc-nav">' + tocMarkup + "</nav>",
-    '<a class="toc-top" href="#top">↑ Back to top</a>',
+    '<a class="toc-top" href="#top">↑ ' + escape(ui.backToTop) + "</a>",
     "</div></aside>",
     '<div class="article-main">',
     '<details class="toc-mobile">',
-    '<summary><span>Contents</span><span class="toc-summary-meta">' + compiled.outline.length + " sections</span></summary>",
+    "<summary><span>" + escape(ui.tocTitle) + '</span><span class="toc-summary-meta">' + escape(ui.sections(compiled.outline.length)) + "</span></summary>",
     '<nav class="toc-nav">' + tocMarkup + "</nav>",
     "</details>",
     '<article class="prose">' + compiled.html + "</article>",
     "</div></div></main>"
   ].filter(Boolean).join("\n");
 
-  fs.writeFileSync(path.join(dir, "index.html"), frame(
-    post.title + " — Zhaoyuan Sun",
-    post.summary,
+  const outDir = isEn ? path.join(dir, "en") : dir;
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, "index.html"), frame(
+    title + " — Zhaoyuan Sun",
+    summary,
     canonical,
     body,
     {
       isArticle: true,
       isIndex: false,
+      lang,
+      rootPrefix: isEn ? "../../../" : "../../",
+      blogsIndex: isEn ? "../../en/index.html" : "../index.html",
+      blogCss: isEn ? "../../blog.css" : "../blog.css",
+      zhHref: isEn ? "../index.html" : "index.html",
+      enHref: isEn ? "index.html" : "en/index.html",
+      altZh,
+      altEn,
       structured: {
-        "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title,
-        datePublished: post.published, dateModified: post.updated, inLanguage: "zh-CN",
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: title,
+        datePublished: post.published,
+        dateModified: post.updated,
+        inLanguage: ui.htmlLang,
         author: { "@type": "Person", name: "Zhaoyuan Sun", url: site },
         mainEntityOfPage: canonical
       }
     }
   ));
 
+  return compiled;
+}
+
+function buildIndexPage(lang, statsByLang) {
+  const ui = UI[lang];
+  const isEn = lang === "en";
+  const entries = posts.map(post => {
+    const st = statsByLang.get(post.slug);
+    const title = isEn ? (post.title_en || post.title) : post.title;
+    const summary = isEn ? (post.summary_en || post.summary) : post.summary;
+    const href = isEn ? "../" + post.slug + "/en/index.html" : post.slug + "/index.html";
+    const idxRows = [];
+    if (st) idxRows.push('<span class="post-item-stats">' + escape(ui.minRead(st.readingMinutes)) + "</span>");
+    const countParts = [];
+    if (st && st.figureCount) countParts.push(ui.figures(st.figureCount));
+    if (st && st.displayMath) countParts.push(ui.equations(st.displayMath));
+    if (countParts.length) idxRows.push('<span class="post-item-stats">' + escape(countParts.join(" · ")) + "</span>");
+    const subMeta = idxRows.join("");
+    return [
+      '<li class="post-item">',
+      '<a class="post-card" href="' + href + '">',
+      '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time>" + subMeta + "</div>",
+      '<div class="post-item-body">',
+      "<h2>" + escape(title) + "</h2>",
+      "<p>" + escape(summary) + "</p>",
+      '<span class="post-read-more">' + escape(ui.readMore) + ' <span aria-hidden="true">→</span></span>',
+      "</div></a></li>"
+    ].join("\n");
+  }).join("\n");
+
+  const outDir = isEn ? path.join(root, "blogs/en") : path.join(root, "blogs");
+  fs.mkdirSync(outDir, { recursive: true });
+  const altZh = site + "/blogs/";
+  const altEn = site + "/blogs/en/";
+  fs.writeFileSync(path.join(outDir, "index.html"), frame(
+    ui.indexTitle,
+    ui.indexDesc,
+    isEn ? altEn : altZh,
+    '<main class="index-shell"><header class="index-header">' +
+    '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.indexEyebrow) + "</div>" +
+    "<h1>Blogs</h1>" +
+    "<p>" + escape(ui.indexLead) + "</p></header>" +
+    '<ol class="post-list">' + entries + "</ol></main>",
+    {
+      isArticle: false,
+      isIndex: true,
+      lang,
+      rootPrefix: isEn ? "../../" : "../",
+      blogsIndex: "index.html",
+      blogCss: isEn ? "../blog.css" : "blog.css",
+      zhHref: isEn ? "../index.html" : "index.html",
+      enHref: isEn ? "index.html" : "en/index.html",
+      altZh,
+      altEn
+    }
+  ));
+}
+
+const reports = [];
+const zhStats = new Map();
+const enStats = new Map();
+
+for (const post of posts) {
+  const dir = path.join(root, "blogs", post.slug);
+  const zhCompiled = buildArticlePage(post, "zh", dir, "source.md");
+  zhStats.set(post.slug, zhCompiled);
+
+  const enSourcePath = path.join(dir, "source.en.md");
+  let enCompiled = null;
+  if (fs.existsSync(enSourcePath)) {
+    enCompiled = buildArticlePage(post, "en", dir, "source.en.md");
+    enStats.set(post.slug, enCompiled);
+  }
+
   reports.push({
     slug: post.slug,
-    math: compiled.math,
-    displayMath: compiled.displayMath,
-    figures: compiled.figureCount,
-    papers: compiled.paperCount,
-    readingMinutes: compiled.readingMinutes
+    zh: {
+      math: zhCompiled.math,
+      displayMath: zhCompiled.displayMath,
+      figures: zhCompiled.figureCount,
+      papers: zhCompiled.paperCount,
+      readingMinutes: zhCompiled.readingMinutes
+    },
+    en: enCompiled ? {
+      math: enCompiled.math,
+      displayMath: enCompiled.displayMath,
+      figures: enCompiled.figureCount,
+      papers: enCompiled.paperCount,
+      readingMinutes: enCompiled.readingMinutes
+    } : null
   });
 }
 
-const entries = posts.map(post => {
-  const st = postStats.get(post.slug);
-  const idxRows = [];
-  if (st) idxRows.push('<span class="post-item-stats">' + st.readingMinutes + " min read</span>");
-  const countParts = [];
-  if (st && st.figureCount) countParts.push(st.figureCount + " figures");
-  if (st && st.displayMath) countParts.push(st.displayMath + " equations");
-  if (countParts.length) idxRows.push('<span class="post-item-stats">' + countParts.join(" · ") + "</span>");
-  const subMeta = idxRows.join("");
-  return [
-    '<li class="post-item">',
-    '<a class="post-card" href="' + post.slug + '/index.html">',
-    '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time>" + subMeta + "</div>",
-    '<div class="post-item-body">',
-    "<h2>" + escape(post.title) + "</h2>",
-    "<p>" + escape(post.summary) + "</p>",
-    '<span class="post-read-more">Read essay <span aria-hidden="true">→</span></span>',
-    "</div></a></li>"
-  ].join("\n");
-}).join("\n");
+buildIndexPage("zh", zhStats);
+buildIndexPage("en", enStats);
 
-fs.writeFileSync(path.join(root, "blogs/index.html"), frame(
-  "Blogs — Zhaoyuan Sun",
-  "Technical notes on reasoning, learning, and robot agents.",
-  site + "/blogs/",
-  '<main class="index-shell"><header class="index-header">' +
-  '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div>' +
-  "<h1>Blogs</h1>" +
-  "<p>关于模型、学习与机器人执行的系统性研究笔记。</p></header>" +
-  '<ol class="post-list">' + entries + "</ol></main>",
-  { isArticle: false, isIndex: true }
-));
-
-console.log(JSON.stringify(reports));
+console.log(JSON.stringify(reports, null, 2));

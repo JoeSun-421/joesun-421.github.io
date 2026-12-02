@@ -53,6 +53,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html[lang="en"] body {
+  line-height: 1.78;
+  letter-spacing: 0.004em;
+}
+
 ::selection {
   background: var(--selection-bg);
   color: var(--selection-fg);
@@ -111,9 +116,10 @@ button:focus-visible,
 /* Navigation masthead */
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 20px;
+  gap: 12px 20px;
   padding-block: 30px 22px;
   border-bottom: 1px solid var(--border);
 }
@@ -131,6 +137,13 @@ button:focus-visible,
 
 .brand:hover {
   opacity: 0.65;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 20px;
 }
 
 .nav {
@@ -159,6 +172,41 @@ button:focus-visible,
 .nav a.is-section {
   color: var(--ink);
   border-bottom-color: var(--ink);
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding-left: 20px;
+  border-left: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+}
+
+.lang-switch a {
+  color: var(--muted);
+  text-decoration: none;
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid transparent;
+}
+
+.lang-switch a:hover {
+  color: var(--ink);
+  border-bottom-color: var(--border-strong);
+}
+
+.lang-switch a.is-active,
+.lang-switch a[aria-current="true"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+
+.lang-sep {
+  color: var(--border-strong);
+  user-select: none;
 }
 
 /* Shared eyebrow & metadata */
@@ -725,10 +773,12 @@ button:focus-visible,
 .prose pre {
   margin: 1.6em 0;
   padding: 18px 22px;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 2.5px solid var(--ink);
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   font-size: 13.5px;
   line-height: 1.72;
 }
@@ -1392,14 +1442,25 @@ button:focus-visible,
 
   .topbar {
     padding-block: 22px 18px;
+    gap: 10px 14px;
   }
 
   .brand {
-    font-size: 28px;
+    font-size: 26px;
+  }
+
+  .topbar-right {
+    gap: 12px;
   }
 
   .nav {
-    gap: 18px;
+    gap: 14px;
+    font-size: 11px;
+  }
+
+  .lang-switch {
+    padding-left: 10px;
+    gap: 5px;
     font-size: 11px;
   }
 

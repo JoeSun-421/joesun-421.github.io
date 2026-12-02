@@ -3,12 +3,17 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="description" content="从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。">
 <meta property="og:type" content="article">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="机器人什么时候值得多想一步？ — Zhaoyuan Sun">
 <meta property="og:description" content="从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/when-should-a-robot-think/">
 <title>机器人什么时候值得多想一步？ — Zhaoyuan Sun</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/when-should-a-robot-think/">
+<link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/when-should-a-robot-think/">
+<link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/when-should-a-robot-think/en/">
+<link rel="alternate" hreflang="x-default" href="https://joesun-421.github.io/blogs/when-should-a-robot-think/">
 <link rel="stylesheet" href="../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../blog.css">
 <link rel="stylesheet" href="../../assets/vendor/katex-0.19.1/katex.min.css">
@@ -17,24 +22,24 @@
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
 <header class="topbar" id="top"><a class="brand" href="../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>
-<nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a></nav></header>
+<div class="topbar-right"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
 <main class="post-shell">
 <header class="post-header">
 <div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
 <h1>机器人什么时候值得多想一步？</h1>
 <p class="post-lead">从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。</p>
-<div class="post-meta"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time><span class="meta-dot" aria-hidden="true">·</span><span>Zhaoyuan Sun</span></span><span class="meta-group"><span>21 min read</span><span class="meta-dot" aria-hidden="true">·</span><span>3 figures</span><span class="meta-dot" aria-hidden="true">·</span><span>1 equations</span></span><span class="meta-group"><a href="https://github.com/JoeSun-421/joesun-421.github.io/blob/main/blogs/when-should-a-robot-think/source.md">Markdown source ↗</a></span></div>
+<div class="post-meta"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time><span class="meta-dot" aria-hidden="true">·</span><span>Zhaoyuan Sun</span></span><span class="meta-group"><span>约 21 分钟阅读</span><span class="meta-dot" aria-hidden="true">·</span><span>3 张图</span><span class="meta-dot" aria-hidden="true">·</span><span>1 个公式</span></span><span class="meta-group"><a href="https://github.com/JoeSun-421/joesun-421.github.io/blob/main/blogs/when-should-a-robot-think/source.md">Markdown 源码 ↗</a></span></div>
 </header>
 <div class="article-layout">
-<aside class="toc-rail" aria-label="Table of contents">
+<aside class="toc-rail" aria-label="文章目录">
 <div class="toc-rail-inner">
-<div class="toc-title">Contents</div>
+<div class="toc-title">目录</div>
 <nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#一轮没有产生动作的推理" title="一轮没有产生动作的推理"><span class="toc-num">02</span><span class="toc-label">一轮没有产生动作的推理</span></a><ul class="toc-sublist"><li><a href="#哪些现象经得起计数">哪些现象经得起计数</a></li></ul></li><li><a class="toc-sec-link" href="#空间理解要落在同一台机械臂上" title="空间理解要落在同一台机械臂上"><span class="toc-num">03</span><span class="toc-label">空间理解要落在同一台机械臂上</span></a></li><li><a class="toc-sec-link" href="#哪些环节前人已经做到了" title="哪些环节前人已经做到了"><span class="toc-num">04</span><span class="toc-label">哪些环节前人已经做到了</span></a></li><li><a class="toc-sec-link" href="#方法假设-保留能够改变操作的空间判断" title="方法假设 · 保留能够改变操作的空间判断"><span class="toc-num">05</span><span class="toc-label">方法假设 · 保留能够改变操作的空间判断</span></a></li><li><a class="toc-sec-link" href="#怎样采数据怎样做-sft" title="怎样采数据，怎样做 SFT"><span class="toc-num">06</span><span class="toc-label">怎样采数据，怎样做 SFT</span></a></li><li><a class="toc-sec-link" href="#怎样做闭环-ppo" title="怎样做闭环 PPO"><span class="toc-num">07</span><span class="toc-label">怎样做闭环 PPO</span></a></li><li><a class="toc-sec-link" href="#基础模型公司的报告给了哪些可迁移的证据" title="基础模型公司的报告给了哪些可迁移的证据？"><span class="toc-num">08</span><span class="toc-label">基础模型公司的报告给了哪些可迁移的证据？</span></a><ul class="toc-sublist"><li><a href="#同一模型可以学会快慢两种输出">同一模型可以学会快慢两种输出</a></li><li><a href="#哪种训练会让推理真正变短">哪种训练会让推理真正变短</a></li><li><a href="#怎样防止模型把困难动作也压短">怎样防止模型把困难动作也压短</a></li></ul></li><li><a class="toc-sec-link" href="#预先写下怎样算失败" title="预先写下怎样算失败"><span class="toc-num">09</span><span class="toc-label">预先写下怎样算失败</span></a></li></ol></nav>
-<a class="toc-top" href="#top">↑ Back to top</a>
+<a class="toc-top" href="#top">↑ 返回顶部</a>
 </div></aside>
 <div class="article-main">
 <details class="toc-mobile">
-<summary><span>Contents</span><span class="toc-summary-meta">9 sections</span></summary>
+<summary><span>目录</span><span class="toc-summary-meta">9 节</span></summary>
 <nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#一轮没有产生动作的推理" title="一轮没有产生动作的推理"><span class="toc-num">02</span><span class="toc-label">一轮没有产生动作的推理</span></a><ul class="toc-sublist"><li><a href="#哪些现象经得起计数">哪些现象经得起计数</a></li></ul></li><li><a class="toc-sec-link" href="#空间理解要落在同一台机械臂上" title="空间理解要落在同一台机械臂上"><span class="toc-num">03</span><span class="toc-label">空间理解要落在同一台机械臂上</span></a></li><li><a class="toc-sec-link" href="#哪些环节前人已经做到了" title="哪些环节前人已经做到了"><span class="toc-num">04</span><span class="toc-label">哪些环节前人已经做到了</span></a></li><li><a class="toc-sec-link" href="#方法假设-保留能够改变操作的空间判断" title="方法假设 · 保留能够改变操作的空间判断"><span class="toc-num">05</span><span class="toc-label">方法假设 · 保留能够改变操作的空间判断</span></a></li><li><a class="toc-sec-link" href="#怎样采数据怎样做-sft" title="怎样采数据，怎样做 SFT"><span class="toc-num">06</span><span class="toc-label">怎样采数据，怎样做 SFT</span></a></li><li><a class="toc-sec-link" href="#怎样做闭环-ppo" title="怎样做闭环 PPO"><span class="toc-num">07</span><span class="toc-label">怎样做闭环 PPO</span></a></li><li><a class="toc-sec-link" href="#基础模型公司的报告给了哪些可迁移的证据" title="基础模型公司的报告给了哪些可迁移的证据？"><span class="toc-num">08</span><span class="toc-label">基础模型公司的报告给了哪些可迁移的证据？</span></a><ul class="toc-sublist"><li><a href="#同一模型可以学会快慢两种输出">同一模型可以学会快慢两种输出</a></li><li><a href="#哪种训练会让推理真正变短">哪种训练会让推理真正变短</a></li><li><a href="#怎样防止模型把困难动作也压短">怎样防止模型把困难动作也压短</a></li></ul></li><li><a class="toc-sec-link" href="#预先写下怎样算失败" title="预先写下怎样算失败"><span class="toc-num">09</span><span class="toc-label">预先写下怎样算失败</span></a></li></ol></nav>
 </details>
 <article class="prose"><h2 id="摘要"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">摘要<a class="heading-anchor" href="#摘要" aria-label="Link to section: 摘要">#</a></span></h2>
@@ -219,12 +224,12 @@
 <p>正式测试前锁定两项验收。例如相对开发集选出的高准确率固定预算，终局成功率差的 95% 区间下界至少为 −2 个百分点、每回合总生成词元比的上界不超过 0.75；再对预先定义的匹配异常起点锁定恢复率非劣界限。先导实验给出不一致对的比例，据此定正式样本量。若只能靠牺牲恢复率达到词元目标、空间问答正确率增加却没有改善机器人动作，或 PPO 在等推理预算下不能超过 SFT，就分别撤回相应主张。真正需要留下的，是能让机械臂在下一步做得更好的那部分思考。</p>
 </article>
 </div></div></main>
-<footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../index.html">All Blogs</a><a href="../../index.html">Home</a><a href="#top">Back to top ↑</a></div></footer>
+<footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../index.html">全部文章</a><a href="../../index.html">Home</a><a href="#top">返回顶部 ↑</a></div></footer>
 </div>
-<a class="floating-top" href="#top" aria-label="Back to top">↑</a>
+<a class="floating-top" href="#top" aria-label="返回顶部">↑</a>
 <dialog id="figure-lightbox" class="lightbox" aria-label="Figure viewer">
 <div class="lightbox-inner">
-<div class="lightbox-bar"><div class="lightbox-top"><span class="lightbox-num"></span><div class="lightbox-actions"><button type="button" class="lightbox-zoom" aria-pressed="false" aria-label="Toggle figure zoom">Zoom 2×</button><button type="button" class="lightbox-close" aria-label="Close figure viewer">Close ×</button></div></div><div class="lightbox-caption"></div></div>
+<div class="lightbox-bar"><div class="lightbox-top"><span class="lightbox-num"></span><div class="lightbox-actions"><button type="button" class="lightbox-zoom" aria-pressed="false" aria-label="Toggle figure zoom">放大 2×</button><button type="button" class="lightbox-close" aria-label="Close figure viewer">关闭 ×</button></div></div><div class="lightbox-caption"></div></div>
 <div class="lightbox-stage"></div>
 </div></dialog>
 <script>(function(){
@@ -337,12 +342,14 @@
     var lbCap = dialog.querySelector(".lightbox-caption");
     var lbZoom = dialog.querySelector(".lightbox-zoom");
     var lbClose = dialog.querySelector(".lightbox-close");
+    var zoomText = "放大 2×";
+    var fitText = "适配";
 
     function setZoom(zoomed) {
       dialog.classList.toggle("is-zoomed", zoomed);
       if (lbZoom) {
         lbZoom.setAttribute("aria-pressed", zoomed ? "true" : "false");
-        lbZoom.textContent = zoomed ? "Fit" : "Zoom 2×";
+        lbZoom.textContent = zoomed ? fitText : zoomText;
       }
       if (lbStage) {
         lbStage.scrollLeft = 0;
@@ -396,5 +403,12 @@
       if (lbStage) lbStage.textContent = "";
     });
   }
+})();</script>
+<script>(function(){
+  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link){
+    link.addEventListener("click", function(){
+      try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
+    });
+  });
 })();</script>
 </body></html>

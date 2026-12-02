@@ -1,34 +1,52 @@
 [
   {
+    "slug": "cot-audit-zeroshot-to-pointing",
+    "title": "705 局零样本 LIBERO 思维链审计：控制、浪费与真正成功的 CoT",
+    "title_en": "Auditing 705 Zero-Shot LIBERO Traces: Control, Waste, and Genuine CoT",
+    "date": "2026-12-02",
+    "published": "2026-12-02",
+    "updated": "2026-12-02",
+    "summary": "对 705 局 Qwen3.8-27B 零样本 LIBERO 轨迹（26,164 轮、1,530 万推理 token）与 48 个接力分支的全量 CoT 审计：拆解 LLM 文本控制机械臂的 JSON 闭环、18.8% 长尾轮次吞噬 68.2% 算力的浪费结构、3 次非典型推碰与 2 次真正抓放成功的 CoT 特征，以及转向图像指点接口与闭环 PPO 的下一步方案。",
+    "summary_en": "A full CoT audit of 705 zero-shot Qwen3.8-27B LIBERO rollouts (26,164 rounds, 15.30M reasoning tokens) and 48 handover branches: detailing the JSON closed-loop control protocol, heavy-tail compute waste (18.8% of rounds burning 68.2% of tokens), forensic comparison of 3 non-grasp hits vs. 2 genuine pick-and-place recoveries, and the pivot to an image-pointing interface and on-policy PPO."
+  },
+  {
     "slug": "execution-grounded-reasoning-budget",
     "title": "让机器人只在值得的地方思考：用执行结果训练推理预算",
+    "title_en": "Think Where It Matters: Training Reasoning Budgets from Execution Outcomes",
     "date": "2026-12-01",
     "published": "2026-12-01",
     "updated": "2026-12-01",
-    "summary": "机器人使用智能体每一步都在长篇思考。我们在仿真里恢复同一个决策、用不同推理预算各执行一次，测出思考对物理结果的作用；用图像指点接口让决策少且可核验，再用 PPO 直接训练小模型自己的预算标签。实验按一张 L20 的预算设计。"
+    "summary": "机器人使用智能体每一步都在长篇思考。我们在仿真里恢复同一个决策、用不同推理预算各执行一次，测出思考对物理结果的作用；用图像指点接口让决策少且可核验，再用 PPO 直接训练小模型自己的预算标签。实验按一张 L20 的预算设计。",
+    "summary_en": "Robot-use agents write long chains of thought at every step. By restoring the same decision state in simulation and executing distinct reasoning budgets, we measure the physical value of thinking, pair it with an image-pointing interface for few checkable decisions, and train a small policy's own budget tags with PPO on a single L20 GPU."
   },
   {
     "slug": "when-should-a-robot-think",
     "title": "机器人什么时候值得多想一步？",
+    "title_en": "When Should a Robot Think One Step Further?",
     "date": "2026-12-01",
     "published": "2026-12-01",
     "updated": "2026-12-01",
-    "summary": "从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。"
+    "summary": "从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。",
+    "summary_en": "Starting from Qwen's spatial estimates and actual robot-arm commands, we use replayable LIBERO manipulation rollouts to test which reasoning can be omitted and which judgments remain useful after a missed grasp."
   },
   {
     "slug": "frontier-adaptive-reasoning-robot-use",
     "title": "Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe",
+    "title_en": "Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe",
     "date": "2026-11-29",
     "published": "2026-11-29",
     "updated": "2026-11-29",
-    "summary": "机器人在定位目标、修正位姿和从失败中恢复时，需要的推理深度各不相同。何时值得多想一步，取决于它能否提高任务成功率，以及会增加多少执行时间。"
+    "summary": "机器人在定位目标、修正位姿和从失败中恢复时，需要的推理深度各不相同。何时值得多想一步，取决于它能否提高任务成功率，以及会增加多少执行时间。",
+    "summary_en": "Robots require different depths of reasoning when localizing targets, refining poses, and recovering from failures. Whether an extra step of thinking is worth the cost depends on whether it improves task success rate and how much execution time it adds."
   },
   {
     "slug": "dynamic-reasoning-robot-use",
     "title": "Towards Efficient Closed-Loop Agents via Hybrid Reasoning",
+    "title_en": "Towards Efficient Closed-Loop Agents via Hybrid Reasoning",
     "date": "2026-11-27",
     "published": "2026-11-25",
     "updated": "2026-11-28",
-    "summary": "当推理型 LLM 与 VLM 走进具身机器人闭环（RUA），长链思考带来的延迟开销迅速成为瓶颈。本文聚焦一个核心问题：LLM、VLM 与桌面 CUA 领域的高效混合推理方法能否迁移到 RUA？围绕五条代表性路线，逐篇拆解 RACE、R-4B、STEPWISE、Ada-R1 与 DR-BOLT 的问题建模与核心机制。"
+    "summary": "当推理型 LLM 与 VLM 走进具身机器人闭环（RUA），长链思考带来的延迟开销迅速成为瓶颈。本文聚焦一个核心问题：LLM、VLM 与桌面 CUA 领域的高效混合推理方法能否迁移到 RUA？围绕五条代表性路线，逐篇拆解 RACE、R-4B、STEPWISE、Ada-R1 与 DR-BOLT 的问题建模与核心机制。",
+    "summary_en": "When reasoning LLMs and VLMs enter closed-loop embodied robotics (RUA), the latency overhead of long-chain thinking quickly becomes a bottleneck. This post focuses on one central question: can efficient hybrid-reasoning methods from LLMs, VLMs, and desktop CUAs transfer to RUA? Organizing five representative lines of work, we dissect the problem formulations and core mechanisms of RACE, R-4B, STEPWISE, Ada-R1, and DR-BOLT."
   }
 ]
