@@ -44,25 +44,25 @@ li+li { margin-top:.5rem; }
 @media print { :root { --paper:#fff; } article { break-inside:avoid; } }
 </style></head>
 <body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
-<nav aria-label="日报导航"><a href="2026-12-01/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
+<nav aria-label="日报导航"><a href="2026-12-02/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
 <header>
-<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-01">2026-12-01</time> · 北京时间 · AI / ROBOTICS</p></header>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-02">2026-12-02</time> · 北京时间 · AI / ROBOTICS</p></header>
 <section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:02，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
 <section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
-<div class="timeline reading"><article class="entry"><p class="topic">语言指令遵循 / 反事实评测</p>
-<div class="entry-head"><h3>When Vision Overrides Language: Evaluating and Mitigating Counterfactual Failures in VLAs</h3>
-<time class="meta" datetime="2026-11-04">2026-11-04</time></div><p class="meta">UNC Chapel Hill · CoRL 2026 主会论文 · 仿真与实机</p>
-<p><strong>方法与结果</strong>　LIBERO-CF 在相同场景布局下换成其他可行指令，检验策略是否仍执行熟悉任务。CAG 用有语言与无语言分支的动作差强化指令影响。表 3 中，π0.5 的平均正确目标 grounding 从 30.8% 提至 TF-CAG 的 40.5%、VA-CAG 的 46.3%；完整成功率从 13.2% 提至 16.8%、21.7%。这揭示了语言定位改善与动作完成仍是两个问题。</p>
-<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单，日期为 arXiv v3。TF-CAG 不需额外训练，VA-CAG 则需要另训视觉分支，两者不能混称完全免训练。双分支增加计算开销；即使采用 VA-CAG，所测反事实任务平均成功率仍仅 21.7%。动作引导也无法创造底座缺失的感知或控制技能，结果不代表开放环境或执行中临时改指令的可靠性。</p>
-<p><a href="https://arxiv.org/html/2602.17659v3">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">实机自我改进 / 自动研究流程 · 回顾</p>
-<div class="entry-head"><h3>ENPIRE: Agentic Robot Policy Self-Improvement in the Real World</h3>
-<time class="meta" datetime="2026-06-18">2026-06-18</time></div><p class="meta">NVIDIA / CMU / UC Berkeley · CoRL 2026 主会论文 · 仿真与实机</p>
-<p><strong>方法与结果</strong>　ENPIRE 把自动复位、结果验证、策略训练和实机 rollout 接给编码 agent，使其根据执行日志调整代码与训练配方。PushT 仿真中，Claude Code 与 Codex 约两小时达到 95% 成功率；对应实机实验更困难，三种 agent 中两种未能解决任务。论文另展示插针中的 BC/RL 配方探索、机器人集群并行，以及把经验文档带到 GPU 插入任务的流程。</p>
-<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。环境、安全约束、复位与验证器仍需依据人类反馈构建；仿真成绩不能移作实机成绩。扩大集群时机器人利用率下降、token 成本超线性增长，不能只看墙钟加速。经验转移与策略优化不等于已经证明严格递归自我改进，仍需匹配总预算、重置学习器和未见任务的迁移证据。</p>
-<p><a href="https://arxiv.org/html/2606.19980v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">AI agents / 发现、验证与交付</p>
-<div class="entry-head"><h3>Finding and fixing an 18-year-old vulnerability in server firmware</h3>
-<time class="meta" datetime="2026-11-30">2026-11-30</time></div><p class="meta">Anthropic Frontier Red Team · 官方研究博客 · 固件代码审查与实验验证</p>
-<p><strong>方法与结果</strong>　内部研究模型协助审查 EDK II 网络代码，找到存在于 2008 年代码中的缺陷。团队在受控实验环境复现并确认代码执行，核验模型提出的补丁；维护者于 10 月 15 日合并了修订版本。Google 团队也独立发现该问题。这个案例的价值是把代码发现、实验验证和上游修补连成可检查的交付链。</p>
-<p><strong>证据范围</strong>　这是单个案例及未公开模型的结果，没有匹配人工时间或成本的对照，不能推断普遍效率提升。报告确认的是参考固件和测试环境中的结果，并非所有设备都被验证受影响；上游合并也不等于设备已更新，厂商适配和分发仍可能耗时数月。人工验证与协调是流程的重要组成部分。</p>
-<p><a href="https://www.anthropic.com/research/server-firmware-vulnerability">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.anthropic.com/research/server-firmware-vulnerability">实验室官方来源</a></p></article></div></section>
+<div class="timeline reading"><article class="entry"><p class="topic">AI agents / 文献证据与可追溯数据</p>
+<div class="entry-head"><h3>Accurate scientific data curation and citation verification with Google Antigravity</h3>
+<time class="meta" datetime="2026-12-01">2026-12-01</time></div><p class="meta">Google DeepMind · 官方研究博客 · 文献抽取与引用核验评测</p>
+<p><strong>方法与结果</strong>　Dataset Curator 将字段值连到原文页码、表格或补充材料位置，Citation Checker 则分开检查引用是否存在、是否支持所述主张。12 个专家整理基准、1,036 篇论文中，Carbon 的字段抽取平均 F1 为 0.65，Neon 为 0.63；主张核验子任务报告 Carbon 精确率 95.1%、召回率 76.2%。值得借鉴的是把可追溯原文放进 agent 交付流程。</p>
+<p><strong>证据范围</strong>　字段抽取与主张核验是不同评测，不能合并理解为端到端论文审查准确率。F1 仍远未达到完全可靠，且可获取的开放全文、补充材料和领域判断限制覆盖范围。报告按篇 API 成本排除 harness 定价；高精确率也不代表没有漏检，用户仍需回到证据检查细微归因。</p>
+<p><a href="https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/">实验室官方来源</a></p></article><article class="entry"><p class="topic">机器人奖励 / 进度与成功评测 · 回顾</p>
+<div class="entry-head"><h3>TOPReward: Token Probabilities as Hidden Zero-Shot Rewards for Robotics</h3>
+<time class="meta" datetime="2026-02-22">2026-02-22</time></div><p class="meta">University of Washington / Allen Institute for AI 等 · CoRL 2026 主会论文 · 实机轨迹与策略微调</p>
+<p><strong>方法与结果</strong>　TOPReward 不让 VLM 生成进度百分比，而读取任务完成问句中肯定 token 的概率，用轨迹前缀构建进度信号。Qwen3-VL-8B 在 ManiRewardBench 的 113 项任务、497 条成功轨迹上平均 VOC 为 0.947，在 OXE 上为 0.857；论文另用成功检测和六项 SO-100 任务的加权行为克隆检验下游用途。</p>
+<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单。VOC 衡量时间次序与预测值的秩相关，不是成功率；论文发现失败轨迹也可有很高 VOC。逐轨迹归一化的进度不能直接跨轨迹比较，细小物体和精确对齐还受底座视觉能力限制，chat template 也会显著改变结果。免训练奖励提取不等于下游策略无需数据或训练。</p>
+<p><a href="https://arxiv.org/html/2602.19313v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">长任务 / 部署数据回收与策略改进 · 回顾</p>
+<div class="entry-head"><h3>MobiAgent: Dual-Loop Recursive Policy Self-Improvement for Long-Horizon Mobile Manipulation</h3>
+<time class="meta" datetime="2026-10-02">2026-10-02</time></div><p class="meta">香港大学 / Astribot / 南方科技大学 · CoRL 2026 主会论文 · 仿真与实机</p>
+<p><strong>方法与结果</strong>　MobiAgent 内环用 VLM 规划、技能执行和视觉反思进行重规划，外环分割并筛选成功 rollout，再更新技能策略。Astribot S1 的四个长任务从每任务 100 条示范起步，后续每轮每任务回收约 20 条轨迹；两次更新后平均成功率由 32.5% 升至 57.5%。这把执行恢复与部署后训练放进了同一流程。</p>
+<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。该提升包含新增部署数据，不能归因于学习算法本身变得更强；严格递归自我改进仍需重置学习器、未见任务和匹配总预算的对照。评测覆盖四项实机任务，每项每轮十次；技能扩展可能干扰旧行为，视觉 critic 的误判和遮挡也会造成后续执行错误。</p>
+<p><a href="https://arxiv.org/html/2610.03476v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article></div></section>
 </main></body></html>
