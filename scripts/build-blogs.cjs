@@ -557,15 +557,7 @@ function buildArticlePage(post, lang, dir, sourceFilename) {
   const canonical = isEn ? altEn : altZh;
   const tocMarkup = renderTocList(compiled.outline);
 
-  const statsParts = [ui.minRead(compiled.readingMinutes)];
-  if (compiled.figureCount) statsParts.push(ui.figures(compiled.figureCount));
-  if (compiled.displayMath) statsParts.push(ui.equations(compiled.displayMath));
-
-  const metaGroups = [
-    '<span class="meta-group"><time datetime="' + post.date + '">' + post.date + '</time><span class="meta-dot" aria-hidden="true">·</span><span>Zhaoyuan Sun</span></span>',
-    '<span class="meta-group">' + statsParts.map(s => "<span>" + escape(s) + "</span>").join('<span class="meta-dot" aria-hidden="true">·</span>') + "</span>",
-    '<span class="meta-group"><a href="https://github.com/JoeSun-421/joesun-421.github.io/blob/main/blogs/' + post.slug + "/" + sourceFilename + '">' + escape(ui.sourceLabel) + "</a></span>"
-  ].join("");
+  const metaGroups = '<span class="meta-group"><time datetime="' + post.date + '">' + post.date + '</time></span>';
 
   const body = [
     '<main class="post-shell">',
@@ -629,21 +621,13 @@ function buildIndexPage(lang, statsByLang) {
   const ui = UI[lang];
   const isEn = lang === "en";
   const entries = posts.map(post => {
-    const st = statsByLang.get(post.slug);
     const title = isEn ? (post.title_en || post.title) : post.title;
     const summary = isEn ? (post.summary_en || post.summary) : post.summary;
     const href = isEn ? "../" + post.slug + "/en/index.html" : post.slug + "/index.html";
-    const idxRows = [];
-    if (st) idxRows.push('<span class="post-item-stats">' + escape(ui.minRead(st.readingMinutes)) + "</span>");
-    const countParts = [];
-    if (st && st.figureCount) countParts.push(ui.figures(st.figureCount));
-    if (st && st.displayMath) countParts.push(ui.equations(st.displayMath));
-    if (countParts.length) idxRows.push('<span class="post-item-stats">' + escape(countParts.join(" · ")) + "</span>");
-    const subMeta = idxRows.join("");
     return [
       '<li class="post-item">',
       '<a class="post-card" href="' + href + '">',
-      '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time>" + subMeta + "</div>",
+      '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time></div>",
       '<div class="post-item-body">',
       "<h2>" + escape(title) + "</h2>",
       "<p>" + escape(summary) + "</p>",

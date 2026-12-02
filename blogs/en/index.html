@@ -22,7 +22,7 @@
 <div class="topbar-right"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
 <main class="index-shell"><header class="index-header"><div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div><h1>Blogs</h1><p>Technical notes on models, learning, and robotic execution.</p></header><ol class="post-list"><li class="post-item">
 <a class="post-card" href="../cot-audit-zeroshot-to-pointing/en/index.html">
-<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time><span class="post-item-stats">9 min read</span><span class="post-item-stats">4 figures · 1 equation</span></div>
+<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time></div>
 <div class="post-item-body">
 <h2>Reading 705 Robot Traces: How LLMs Control an Arm, Waste Tokens, and Succeed</h2>
 <p>Reading through 705 zero-shot Qwen3.8-27B runs on LIBERO (15.30M reasoning tokens): how the LLM controls the arm via JSON, why compute gets burned on coordinate math and stalls, 3 lucky/brute-force hits vs. 2 genuine pick-and-place recoveries, and why we are pivoting to a pointing interface.</p>
@@ -30,7 +30,7 @@
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="../execution-grounded-reasoning-budget/en/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">12 min read</span><span class="post-item-stats">2 figures · 1 equation</span></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time></div>
 <div class="post-item-body">
 <h2>Think Where It Matters: Training Reasoning Budgets from Execution Outcomes</h2>
 <p>Robot-use agents write long chains of thought at every step. By restoring the same decision state in simulation and executing distinct reasoning budgets, we measure the physical value of thinking, pair it with an image-pointing interface for few checkable decisions, and train a small policy&#39;s own budget tags with PPO on a single L20 GPU.</p>
@@ -38,7 +38,7 @@
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="../when-should-a-robot-think/en/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">21 min read</span><span class="post-item-stats">3 figures · 1 equation</span></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time></div>
 <div class="post-item-body">
 <h2>When Should a Robot Think One Step Further?</h2>
 <p>Starting from Qwen&#39;s spatial estimates and actual robot-arm commands, we use replayable LIBERO manipulation rollouts to test which reasoning can be omitted and which judgments remain useful after a missed grasp.</p>
@@ -46,7 +46,7 @@
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="../frontier-adaptive-reasoning-robot-use/en/index.html">
-<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time><span class="post-item-stats">19 min read</span><span class="post-item-stats">7 figures · 2 equations</span></div>
+<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time></div>
 <div class="post-item-body">
 <h2>Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</h2>
 <p>Robots require different depths of reasoning when localizing targets, refining poses, and recovering from failures. Whether an extra step of thinking is worth the cost depends on whether it improves task success rate and how much execution time it adds.</p>
@@ -54,7 +54,7 @@
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="../dynamic-reasoning-robot-use/en/index.html">
-<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time><span class="post-item-stats">14 min read</span><span class="post-item-stats">7 figures · 10 equations</span></div>
+<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time></div>
 <div class="post-item-body">
 <h2>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h2>
 <p>When reasoning LLMs and VLMs enter closed-loop embodied robotics (RUA), the latency overhead of long-chain thinking quickly becomes a bottleneck. This post focuses on one central question: can efficient hybrid-reasoning methods from LLMs, VLMs, and desktop CUAs transfer to RUA? Organizing five representative lines of work, we dissect the problem formulations and core mechanisms of RACE, R-4B, STEPWISE, Ada-R1, and DR-BOLT.</p>

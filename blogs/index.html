@@ -29,7 +29,7 @@
 <div class="topbar-right"><nav class="nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
 <main class="index-shell"><header class="index-header"><div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div><h1>Blogs</h1><p>关于模型、学习与机器人执行的系统性研究笔记。</p></header><ol class="post-list"><li class="post-item">
 <a class="post-card" href="cot-audit-zeroshot-to-pointing/index.html">
-<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time><span class="post-item-stats">约 10 分钟阅读</span><span class="post-item-stats">4 张图 · 1 个公式</span></div>
+<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time></div>
 <div class="post-item-body">
 <h2>读完 705 局机械臂思维链：控制、浪费与真正成功的 CoT</h2>
 <p>把 Qwen3.8-27B 在 LIBERO 上跑的 705 局零样本轨迹和 1,530 万推理 token 真正读了一遍：看清 LLM 怎么写 JSON 控制机械臂、算力为什么浪费在心算坐标系与卡死上、5 次成功里 3 次碰巧与 2 次真抓真放的区别，以及接下来怎么改用指点接口并训练小模型。</p>
@@ -37,7 +37,7 @@
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="execution-grounded-reasoning-budget/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">约 13 分钟阅读</span><span class="post-item-stats">2 张图 · 1 个公式</span></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time></div>
 <div class="post-item-body">
 <h2>让机器人只在值得的地方思考：用执行结果训练推理预算</h2>
 <p>机器人使用智能体每一步都在长篇思考。我们在仿真里恢复同一个决策、用不同推理预算各执行一次，测出思考对物理结果的作用；用图像指点接口让决策少且可核验，再用 PPO 直接训练小模型自己的预算标签。实验按一张 L20 的预算设计。</p>
@@ -45,7 +45,7 @@
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="when-should-a-robot-think/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">约 21 分钟阅读</span><span class="post-item-stats">3 张图 · 1 个公式</span></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time></div>
 <div class="post-item-body">
 <h2>机器人什么时候值得多想一步？</h2>
 <p>从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。</p>
@@ -53,7 +53,7 @@
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="frontier-adaptive-reasoning-robot-use/index.html">
-<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time><span class="post-item-stats">约 18 分钟阅读</span><span class="post-item-stats">7 张图 · 2 个公式</span></div>
+<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time></div>
 <div class="post-item-body">
 <h2>Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</h2>
 <p>机器人在定位目标、修正位姿和从失败中恢复时，需要的推理深度各不相同。何时值得多想一步，取决于它能否提高任务成功率，以及会增加多少执行时间。</p>
@@ -61,7 +61,7 @@
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="dynamic-reasoning-robot-use/index.html">
-<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time><span class="post-item-stats">约 14 分钟阅读</span><span class="post-item-stats">7 张图 · 10 个公式</span></div>
+<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time></div>
 <div class="post-item-body">
 <h2>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h2>
 <p>当推理型 LLM 与 VLM 走进具身机器人闭环（RUA），长链思考带来的延迟开销迅速成为瓶颈。本文聚焦一个核心问题：LLM、VLM 与桌面 CUA 领域的高效混合推理方法能否迁移到 RUA？围绕五条代表性路线，逐篇拆解 RACE、R-4B、STEPWISE、Ada-R1 与 DR-BOLT 的问题建模与核心机制。</p>
