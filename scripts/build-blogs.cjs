@@ -564,7 +564,6 @@ function buildArticlePage(post, lang, dir, sourceFilename) {
     '<header class="post-header">',
     '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.postEyebrow) + "</div>",
     "<h1>" + escape(title) + "</h1>",
-    summary ? '<p class="post-lead">' + escape(summary) + "</p>" : "",
     '<div class="post-meta">' + metaGroups + "</div>",
     "</header>",
     '<div class="article-layout">',
