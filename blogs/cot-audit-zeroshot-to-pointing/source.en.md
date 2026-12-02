@@ -2,142 +2,177 @@
 
 ## TL;DR
 
-To see how an untrained reasoning model behaves when controlling a robot arm directly through text, we evaluated zero-shot Qwen3.8-27B in LIBERO using structured JSON commands. Centering on **LIBERO-40** (40 standard tasks across four suites), we ran **399 episodes** (14,420 decision rounds, 15.07M reasoning tokens, **4 wins / 1.00%**), alongside 270 LIBERO-90 `nothink` episodes (1 win) and 36 exploratory checks in the Appendix—totaling **705 zero-shot episodes, 26,164 rounds, 15.30M reasoning tokens, and 5 wins (0.71%)**.
+Across the **40 tasks** in LIBERO-Spatial, Object, Goal and Long, we collected **399 episodes with model decisions, including 4 official successes (1.00%)**. Within that set, an 80-episode matched-start baseline compared Qwen3.8-27B without robot-specific fine-tuning under two modes. With thinking enabled, it succeeded on **0/40** tasks and generated **645,714 native reasoning tokens**. With thinking disabled, it succeeded on **1/40**. Across 33 paired pick-and-place tasks, the arm came closer to the target with thinking enabled in 26 pairs. That improvement in a geometric proxy produced no successful pick-and-place episodes in this batch.
 
-Reading through these chain-of-thought (CoT) traces reveals three clear issues:
-- **Most runs never reach the object**: In **88.4%** of episodes, the gripper never comes within 5 cm of the target. Enabling thinking reliably improves movement direction (median closest approach tightens from 23.1 cm to 16.5 cm), yet still falls short of the 8 cm finger span needed to grasp.
-- **Compute drains into coordinate arithmetic and stalls**: **98.4%** of reasoning tokens are spent converting camera views into robot base axes; the longest **18.8%** of thinking rounds eat **68.2%** of all tokens; **45.3%** occur on stalled turns; and adaptive routing locks onto slow mode **96.4%** of the time.
-- **Useful thinking looks nothing like stalled churn**: Of the 5 wins, the 3 `nothink` successes were accidental contact or verbatim repeated pushing. Both genuine pick-and-place completions relied on thinking for error diagnosis, grasp checks, and active probing—while staying concise on routine steps.
+Including additional initial states and exploratory runs brings the total to **705 episodes with recorded model decisions, 26,164 turns, 15,299,060 native reasoning tokens and 5 official successes**. The turn-by-turn records reveal several specific failure modes. The model repeatedly revised uncalibrated coordinate estimates, issued an open command after deciding to close the gripper, and held the arm still long after mistakenly declaring a task complete. A few successful grasps show a sequence worth learning: **inspect the gripper and object, lift to test the grasp, then adjust using the new image**. Testing whether a shorter chain of thought (CoT) preserves that ability to correct mistakes requires executing alternative actions from the same state.
 
-## 1. Experimental Setup: LIBERO-40 Evaluation and LLM Control
+## How the model controls the arm through text
 
-### 1.1 What We Evaluated
+At the start of each turn, the model receives two 512 × 512 images. A fixed camera shows the tabletop layout, and a wrist camera shows the area around the gripper. It also receives the task instruction, current end-effector pose, gripper width and previous final responses. The conversation history accumulates the explanations and JSON from those final responses. Earlier native reasoning stays outside that history.
 
-Our main experiments focus on **LIBERO-40**, a standard benchmark of 40 tabletop manipulation tasks grouped into four 10-task suites covering spatial relations, object recognition, diverse goals, and long-horizon sequences. Using the same low-level controller throughout, we compared Qwen3.8-27B under three modes:
-- **`nothink`**: Thinking disabled; outputs the status line and action JSON directly.
-- **`think`**: Native thinking enabled on every turn for paired comparison against `nothink`.
-- **`adaptive_b`**: The model chooses whether the next turn should run in `fast` (no thinking) or `slow` (thinking) mode, paired with automatic escalation guards after controller stalls and grasps.
-
-Beyond LIBERO-40, we ran a 270-episode `nothink` sweep on **LIBERO-90** (90 tasks × 3 trials) to verify the broader zero-shot floor. Custom exploratory checks—short-distance simplified scenes, expert handover trials, a 150-round diagnostic, and our attempt to elicit expert-trajectory CoT from Claude Opus 5.5—are separated into the Appendix.
-
-### 1.2 How the LLM Controls the Robot Arm
-
-Control stays fully LLM-native with no separate continuous action head. Each closed-loop decision round runs in four steps:
-
-1. **Dual-view observation and state**: MuJoCo renders two 512×512 RGB frames—a fixed third-person view showing tabletop layout and a wrist camera showing close-range geometry near the fingers—alongside the task instruction, current arm pose, gripper width, and short replies from previous turns (past native CoT is omitted to keep context bounded).
-2. **Reasoning and JSON output**: On thinking rounds, the model generates native CoT first, followed by a brief status line and one JSON action block.
-3. **Smooth low-level execution**: A parser passes the 7-D relative command to MuJoCo's Operational Space Controller (OSC), which executes smoothly over dozens of velocity-capped physics steps until returning one of five outcomes: `reached`, `stopped` (collision or joint limit), `timeout`, `budget` (episode step limit hit), or `done` (task solved).
-4. **Feedback loop**: Updated camera images, robot state, and controller status return to the model for the next turn.
-
-### 1.3 JSON Output Pattern
-
-Qwen3.8-27B drives the arm through **7-D relative pose deltas** (centimetres for translation and gripper width, radians for rotation). Below is an actual output from round 28 of a successful salad-dressing pick-and-place (`nextmode200`):
+The model's output is parsed and passed to a pose controller. This is the actual action from turn 28 of the successful salad-dressing-bottle episode. It asks the gripper to close at its current pose.
 
 ```json
 {
-  "arm": { "x": 0.0, "y": 0.0, "z": 0.0, "roll": 0.0, "pitch": 0.0, "yaw": 0.0 },
-  "gripper": { "width": -6.5 },
+  "arm": {
+    "x": 0.0, "y": 0.0, "z": 0.0,
+    "roll": 0.0, "pitch": 0.0, "yaw": 0.0
+  },
+  "gripper": {"width": -6.5},
   "next_mode": "slow"
 }
 ```
 
-Two rules govern this output: all six `arm` fields are **deltas relative to the current pose**, not absolute targets; and `gripper.width` acts by sign—**negative values close the gripper, positive values open it, and `0.0` holds**. `next_mode` is used only in `adaptive_b` to pick the next turn's mode.
+Translations are increments in centimeters in the robot base frame. Rotations are increments in radians relative to the current readings. The **sign** of the gripper field determines its action. A negative value closes the gripper, a positive value opens it, and zero holds its current state. Thus `-6.5` issues a close command. The width the fingers actually reach depends on contact and the controller's execution. In `adaptive_b`, `next_mode` requests `fast` or `slow` for the following turn. The runtime can override that request after events such as a stall or a post-grasp check.
 
-![Qwen3.8-27B's closed-loop JSON control pipeline on LIBERO and its three reasoning modes.](assets/control-loop-comparison.png)
+The pose controller uses low-level operational space control (OSC) to track the target over a series of physics steps. It returns `reached`, `stopped`, `timeout`, `budget` or `done`. A `stopped` result records a motion stall. Diagnosing its physical cause, such as a collision or a joint limit, requires further evidence. A parse failure is recorded as `invalid_json`. The model then receives the latest images and measured pose.
 
-## 2. Data Volume, Task Composition, and Success Rates
+![The control sequence for one turn. The model selects an action, the pose controller tracks the target, and the simulator independently checks task completion. This is the pose interface used in the zero-shot experiments.](assets/control-loop-comparison.png)
 
-### 2.1 Experiment Batches and Scale
+The scope of `reached` matters when reading a trace. It confirms that the requested pose was reached. Whether the fingers grasped the intended object, whether the object moved with the arm, and whether placement succeeded all require further observation.
 
-Across standard LIBERO, we ran 5 LIBERO-40 batches (399 episodes) and 1 LIBERO-90 scale check (270 episodes). All zero-shot runs were deterministically replayed in MuJoCo without model calls to verify outcomes:
+## The main experiment covers 40 tasks across four suites
 
-| Batch | Scope | Mode | Episodes | Rounds | Thinking Rounds | Reasoning Tokens | Wins | Success Rate |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `full40` | LIBERO-40 (40 paired tasks, temp=0) | `think` + `nothink` | 80 | 1,290 | 604 | 645,714 | 1 | 1.25% |
-| `nextmode40` | LIBERO-40 (40 tasks, random trials) | `adaptive_b` | 40 | 1,638 | 1,580 | 2,414,755 | 1 | 2.50% |
-| `nextmode200` | LIBERO-40 (40 tasks × 5 trials) | `adaptive_b` | 199\* | 8,078 | 8,004 | 10,155,701 | 1 | 0.50% |
-| `easy_work40` | Easier LIBERO-40 subset (Goal 25 / Obj 8 / Long 7) | `adaptive_b` | 40 | 1,712 | 1,606 | 1,851,704 | 0 | 0.00% |
-| `easy_work40_fast` | Matched 40-episode control | `nothink` | 40 | 1,702 | 0 | 0 | 1 | 2.50% |
-| **LIBERO-40 Subtotal** | **4 suites × 10 tasks** | **Mixed** | **399** | **14,420** | **11,794** | **15,067,874** | **4** | **1.00%** |
-| `libero90` | LIBERO-90 (90 tasks × 3 trials) | `nothink` | 270 | 10,650 | 0 | 0 | 1 | 0.37% |
-| **Standard LIBERO Total** | **LIBERO-40 + LIBERO-90** | **Mixed** | **669** | **25,070** | **11,794** | **15,067,874** | **5** | **0.75%** |
+The 40 tasks come from four suites of 10 tasks each. For every task, `full40` ran both modes from official initial state 0 at temperature 0, producing 40 matched episode pairs. `think` enables native reasoning, and `nothink` disables that channel. Both use the same pose interface and low-level control-step limit.
 
-> \*`nextmode200` had 1 additional gate-stopped episode with zero rounds. Including the 36 exploratory runs in the Appendix (`easy_custom` 35 + `long_unbounded2` 1) brings the full zero-shot pool to **705 episodes, 26,164 rounds, 11,976 thinking rounds, 15,299,060 reasoning tokens, and 5 wins (0.71%)**.
+| Suite | Task type | Tasks | Main-study episodes | Official successes | Success rate |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Spatial | Select a target by its relation to a reference object, such as the black bowl next to the plate | 10 | 80 | 0 | 0% |
+| Object | Grasp an object by identity, such as putting a specified bottle in a basket | 10 | 95 | 1 | 1.05% |
+| Goal | Achieve a goal state, such as turning on the stove or putting an object on the cabinet | 10 | 130 | 3 | 2.31% |
+| Long (LIBERO-10) | Complete multiple subgoals, such as turning on the stove and positioning the moka pot | 10 | 94 | 0 | 0% |
+| **Total** | **Same 40 tasks across batches and modes** | **40** | **399** | **4** | **1.00%** |
 
-### 2.2 Breakdown of LIBERO-40 Task Types
+These episodes come from five batches using fixed modes, adaptive routing and selected easier official starts. The 399-episode result reflects this sampling mix. The 80-episode `full40` subset supplies the matched-start mode comparison.
 
-Splitting the 399 LIBERO-40 runs across the four task suites highlights how each category behaves and terminates:
 
-| Task Type | Suite & Size | What It Tests & Representative Tasks | Episodes | Rounds | Reasoning Tokens | Wins | Dominant Terminations |
-| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| **Spatial** | `libero_spatial` (10 tasks) | Relative placement among look-alike bowls (e.g., bowl between plate and ramekin → plate) | 80 | 2,384 | 3.23M | 0 (0.0%) | Step budget exhausted (75) |
-| **Object** | `libero_object` (10 tasks) | Identifying varied items on a cluttered table (salad dressing, soup, ketchup → basket) | 95 | 3,459 | 2.97M | 1 (1.1%) | Step budget (45), round cap (37) |
-| **Goal** | `libero_goal` (10 tasks) | Diverse interactions: turn on stove, open drawer, wine bottle onto cabinet, bowl onto stove | 130 | 4,731 | 4.28M | 3 (2.3%) | Step budget (60), round cap (44) |
-| **Long** | `libero_10` (10 tasks) | Multi-step sequences (put two items in basket, turn on stove then place moka pot) | 94 | 3,846 | 4.59M | 0 (0.0%) | Round cap (49), controller blocked (28) |
+| `full40` mode | Model decision turns | Native reasoning tokens | All generated tokens, including final responses | Success rate |
+| --- | ---: | ---: | ---: | ---: |
+| `think` | 604 | 645,714 | 696,643 | 0% |
+| `nothink` | 686 | 0 | 79,158 | 2.5% |
 
-![Left: episode volume, wins, and reasoning tokens across LIBERO batches and the four LIBERO-40 task suites. Right: physical replay funnel across all 705 zero-shot runs and paired full40 closest-approach comparison.](assets/experiment-scale-and-funnel.png)
+On the same 40-task set, we ran 40 additional starts in `nextmode40`, 40 tasks × 5 starts in `nextmode200`, and two batches of 40 selected easier official starts. Those last two batches use adaptive routing and thinking disabled, respectively. Starts and execution limits vary across batches, whose identities are retained below.
 
-Looking past the sub-1% win rate via deterministic replay gives a clearer view of physical progress:
-- **Most runs stall before grasping**: In **623 of 705 runs (88.4%)**, the gripper never comes within 5 cm of the target; only 37 runs (5.2%) achieve finger contact or a grasp, and just 9 (1.3%) lift the object by at least 3 cm.
-- **Thinking improves approach direction, not precision**: Across 33 paired pick-and-place tasks in `full40`, `think` achieves a median closest approach of **16.5 cm** versus **23.1 cm** for `nothink`, getting at least 1 cm closer in **26 pairs versus 6** ($p = 0.0005$). Because the gripper opens only 8 cm wide, however, a 16.5 cm miss still closes on empty air.
+| Additional batch on the same task set | Episodes with decisions / planned | Decision turns | Native reasoning tokens | Official successes |
+| --- | ---: | ---: | ---: | ---: |
+| `nextmode40` | 40/40 | 1,638 | 2,414,755 | 1/40 |
+| `nextmode200` | 199/200 | 8,078 | 10,155,701 | 1/199 |
+| `easy_work40` | 40/40 | 1,712 | 1,851,704 | 0/40 |
+| `easy_work40_fast` | 40/40 | 1,702 | 0 | 1/40 |
 
-## 3. CoT Analysis
+One `nextmode200` episode ended at the service admission gate before the model generated a decision. The CoT analyses therefore count the 199 episodes with decisions out of the planned 200. The two 40-episode batches of easier official starts are included in the main study. The appendix covers LIBERO-90, custom near-distance ladder scenes and phase-handover experiments. The accompanying data include the aggregate statistics and source hashes. [Statistics snapshot](assets/evidence.json)
 
-### 3.1 Where Reasoning Compute Is Wasted
+### Getting closer can still end in failure
 
-Across all 11,976 turns containing native CoT (98.5% from LIBERO-40), trace length is heavily skewed: the median is **467 tokens** and the mean is **1,278**, while the longest **18.8%** of turns (>2,000 tokens) consume **68.2%** of total reasoning compute, peaking at **56,137 tokens** in one round.
+Among the 33 `full40` pick-and-place pairs, thinking reduced the closest distance reached during the episode by at least 1 cm in 26 pairs. It increased that distance by at least 1 cm in 6 pairs. The remaining 1 pair differed by less than 1 cm. The median paired difference was **−9.42 cm**. The distance runs from the end-effector tool point to the target object's root position in the simulator.
 
-![Left: share of thinking rounds vs. share of reasoning tokens by length bucket. Right: token share covered by recurring CoT patterns, plus adaptive lock-in and absolute-roll counts.](assets/cot-waste-heavy-tail.png)
+![The upper panel shows full40 successes by suite, with 10 trials behind each bar. The lower panel compares closest distances across 33 pick-and-place pairs sharing an initial state. Target proximity and task completion are measured separately.](assets/experiment-scale-and-funnel.png)
 
-Four patterns absorb most of this budget:
+Tool-to-root distance is a useful diagnostic, but the intended grasp point can be some distance from the object's root. In the successful wine-bottle episode below, for example, that distance was still about 14.6 cm when both fingers were in contact with the bottle. There are 623 episodes in the lowest progress bin, pooled across different task types. Of the 705 episodes, only 605 had a pick-and-place target. Stove and drawer tasks also use different contact criteria. In the individual cases below, we use finger contact, object motion and the official task predicate to interpret execution.
 
-1. **Mental coordinate conversion**: **90.5%** of thinking turns (**98.4%** of tokens, ~15.05M) deliberate how third-person and wrist views map onto robot base `x/y/z` axes and centimetre scales. In the worst case (`full40` BBQ sauce, round 1), the model spends **56,137 tokens** checking object identity and axis signs, breaks off mid-coordinate with empty final output, and executes **0 steps**. Across all runs, **32 thinking turns** produced zero motion (134.5k tokens).
-2. **Hesitation and re-checking loops**: Turns containing `"Wait"` cover **95.0%** of all reasoning tokens; turns with three or more `"Hmm"` markers (23.6% of turns) consume **73.4%**; and 269 turns repeat the exact same numerical equation at least twice within a single trace.
-3. **Deliberating after controller stalls**: **8,405 of 26,164 turns (32.1%)** end with `stopped`, absorbing **45.3%** (6.93M tokens) of all thinking. In one `nextmode200` run stuck at 55.5 cm height, the model spent **24,828 tokens** questioning what the $z$ axis meant before issuing another move that stalled after 7 steps.
-4. **Adaptive mode locks onto slow thinking**: Across 11,578 `adaptive_b` turns, Qwen requested `"next_mode": "slow"` **96.4%** of the time (only 3.5% `fast`), rising to **97.1%** effective slow rounds after escalation guards. Under ongoing spatial uncertainty, an untrained model rarely switches to fast mode.
+## Where the chain of thought spends tokens repeatedly
 
-### 3.2 Why Most Runs Fail
+The distribution includes the exploratory runs in the appendix and covers **11,976 turns with nonempty native reasoning**. The median was **467 tokens**, the 95th percentile was **5,422**, and the longest turn reached **56,137**. Just **984 turns (8.2%) used at least 4,096 tokens and accounted for 44.5% of all native reasoning tokens**.
 
-Beyond running out of physics steps or rounds, three recurring errors dominate the traces:
+![Top, the share of reasoning turns and native reasoning tokens in each length range. Bottom, text markers that can be inspected within individual turns. Categories can overlap, and marker counts do not directly measure how many tokens could be removed.](assets/cot-waste-heavy-tail.png)
 
-- **Large anchor drift and absolute-angle mistakes**: Geometric reasoning often sounds coherent while starting from a badly shifted coordinate estimate. In two traces stating explicit XY targets, estimates missed ground truth by **9.8 cm** (cream cheese) and **21.0 cm** (ketchup), leaving subsequent turns refining empty tabletop space. Meanwhile, **817 turns** pasted the observed absolute wrist roll ($\approx \pm 3.14\text{ rad}$) into a relative delta field, twisting the gripper sideways.
-- **CoT intent contradicted by JSON signs**: On round 3 of the `nextmode40` milk carton run, the CoT clearly states, *"Width is still 7.9 (open). Let me close it."*—yet the JSON outputs `"width": 3.0`, which commands opening and leaves the fingers stuck at 7.9 cm. As shown in the Appendix handover trials, similar unintended releases persist even when gripper signs are stated explicitly.
-- **Repeated stalls on cluttered or multi-step tasks**: On `Long` (`libero_10`), nearly 30% of episodes (28/94) ended due to repeated controller blocking, while `Spatial` spent 75/80 episodes exhausting its step budget on small exploratory moves among identical bowls.
+Of those 11,976 turns, 5,580 contained “Hmm,” and 2,829 contained it at least three times. In 4,736 turns, the model used estimation language near spatial terms. In 269, it repeated the same numerical equation. These markers help locate passages for inspection. A `Wait` can signal that the model found a counterexample, and a repeated calculation might check a new pose. To decide whether the computation was dispensable, we need to know whether it changed a judgment that affected the action.
 
-### 3.3 How All 5 Successes Happened
+### Arithmetic can continue long after a spatial estimate becomes uncertain
 
-Inspecting every round of the 5 zero-shot wins separates them sharply into two groups:
+On the first turn of the `full40` barbecue-sauce-bottle task, the model repeatedly checked the object's identity, wrist orientation and image scale. It generated **56,137 reasoning tokens** before stopping in the middle of a coordinate description. Its final response was empty, and the controller received no executable action. The recorded finish reason was `stop`. The record does not establish that a configured hard length limit caused the failure.
 
-| Winning Episode | Task | Mode | Turns | Reasoning Tokens | What Actually Happened |
-| --- | --- | --- | ---: | ---: | --- |
-| `full40` / `goal t7 tr0` | Turn on stove | `nothink` | 4 | 0 | **Accidental contact**: tried to press the burner, never mentioned the knob, bumped it while descending |
-| `easy_work40_fast` / `goal t7 tr49` | Turn on stove | `nothink` | 13 | 0 | **Contact trial-and-error**: spotted the black dial and toggled yaw across 8 stalled turns until it clicked |
-| `libero90` / `t0 tr7` | Close top drawer | `nothink` | 22 | 0 | **Repeated pushing**: emitted verbatim `[5, 15, 0, ...]` for 18 consecutive stalled turns until it shut |
-| `nextmode200` / `object t2 tr49` | Salad dressing into basket | `adaptive_b` | 32 | 10,142 | **Complete pick-and-place**: fixed offset and grasp height across 7 misses, held the bulb, placed it in basket |
-| `nextmode40` / `goal t2 tr23` | Wine bottle onto cabinet | `adaptive_b` | 28 | 26,323 | **Complete pick-and-place**: ran a single-axis probe for wrist X-axis sign, grasped the body, cleared the shelf |
+Two other chains of thought explicitly estimated target XY coordinates. The cream-cheese estimate was **9.80 cm** from the object's root position in the base frame. The ketchup estimate was off by **21.00 cm**. We selected these two cases for their explicit numerical estimates. They illustrate how subsequent arithmetic can remain internally consistent even when the initial projection from image to coordinates is already substantially wrong.
 
-All 3 `nothink` wins came from single-contact bumps or repetitive pushing with zero grasping; **both genuine multi-stage pick-and-place wins occurred only with thinking enabled**.
+### The model decides to close the gripper, then sends an open command
 
-### 3.4 What Genuine Successful CoT Looks Like
+On turn 3 of the `nextmode40` milk-carton episode, the model read a width of 7.9 cm and wrote:
 
-Comparing the two genuine pick-and-place wins side-by-side with a failed trial on the exact same salad-dressing task (`nextmode200 · object t2 tr4`: 32 rounds, 30 stalls, 95,090 tokens) highlights three defining traits:
+> Width is still 7.9 (open). Let me close it.
 
-![Per-round reasoning token profiles for the two genuine wins (A, B) versus a failed trial on the exact same salad-dressing task (C). Successful runs stay calm (29–86 tokens) on routine steps and spike only during grounding and recovery; the failed run burns thousands of tokens across stalled turns.](assets/success-vs-failure-token-profile.png)
+The final command contained `gripper.width: 3.0`. The positive sign kept the gripper open, and its width remained 7.9 cm. Across this episode the model used **108,116 reasoning tokens**. All 50 commands returned `reached`, and the task still failed. The error lay in translating a stated intention into a signed control field. The extended reasoning in this episode left it unresolved.
 
-1. **Effort rises for hard steps and stays brief on routine ones**: Although the two wins totaled 10,142 and 26,323 tokens, their medians were only **159** and **108 tokens**. Routine close and lift checks often took **29–86 tokens**—for instance, round 28 of the salad-dressing run used just 62 tokens:
-   > *"The wrist view now shows the gripper is low and the wide glass bulb of the bottle is right between the two open fingers... Now close the gripper to grasp the bulb firmly."*
-   Long bursts clustered strictly around initial localization, diagnosing repeated misses, and obstacle avoidance. By contrast, the same-task failure (Track C) had a median of **2,576 tokens** with 17 turns over 2,000 tokens and never converged.
-2. **Closed-loop grasp verification before transport**: Neither win jumped straight into moving after closing. When finger width dropped to `0.1–0.4 cm` and the bottle stayed on the table, the model recognized an empty grasp and reopened; transport began only after fingers held at **`3.4 cm`** (salad dressing) and **`1.5 cm`** (wine bottle) through a 12 cm test lift confirmed visually.
-3. **Hypothesis revision and active single-axis probing**: After repeated slips on the dressing bottle's narrow neck, the model corrected `+3 cm` forward on round 16 and lowered another 7 cm on round 27 to grab the wider bulb. On round 20 of the wine-bottle run, unable to tell from earlier combined moves whether the wrist view's vertical axis mapped to $+x$ or $-x$, it designed a clean single-axis test:
-   > *"Let me just do a clean test: from current (x=42, y=-3.5), move x by +3 only, open gripper, inspect... If bottle moves down (toward fingers) → correct direction is +x... I'll just pick +3 and observe. Decisive."*
-   Once axis direction was settled, it picked up the bottle and finished the task four turns later.
+### An early belief in success can sustain a long run of empty actions
 
-Even in these two best runs, however, Qwen still needed 28–32 rounds (7–17 minutes), spending most of its effort translating camera images into 7-D pose deltas.
+The 150-turn moka-pot diagnostic in the appendix illustrates another source of cost. Starting at turn 46, the model issued all-zero actions for **105 consecutive turns**, repeatedly stating that the stove was on and the pot was in place. A deterministic replay found both official goal conditions false at the end.
 
-## Appendix: Exploratory Tests and the Opus 5.5 CoT Attempt
+Across this loop, the reported input lengths summed to **7,812,644 tokens**. The model generated **14,283 tokens**, including just **950 native reasoning tokens**. Summing the input length for each request counts the growing history repeatedly. The actual compute depends on caching. Here, completion judgment and continued interaction both mattered. The model's text treated the task as finished while the system remained in a state with no progress.
 
-Alongside the standard LIBERO-40 and LIBERO-90 runs above, we carried out three supplementary exploratory checks:
+The final-response channel also contributes to cost. Of 14,186 calls with thinking disabled across the corpus, **8,279 turns (58.4%)** still contained at least 20 English words before the first JSON object. Across all thinking-disabled calls, the model generated 1,554,574 completion tokens. A zero native-reasoning-token count describes only one output field.
 
-- **A.1 Short-distance scenes and extended round cap (`easy_custom`, `long_unbounded2`)**: To test whether failures stemmed from tabletop clutter or tight step limits, we built simplified scenes placing the bowl just 6 cm from the plate (30 `nothink` + 5 `think` episodes) and still saw **0/35 successes**. Raising a long-horizon episode cap to 150 rounds (`long_unbounded2`) likewise ended in drift and exhaustion—showing the bottleneck is zero-shot 3D localization rather than horizon length.
-- **A.2 Expert intermediate handover checks (`hand32`, `grip16`)**: To isolate post-grasp control, a scripted expert lifted the bowl first (`lifted`) and handed control to Qwen3.8-27B for 4 turns. In `hand32`, thinking branches recognized the held bowl and moved toward the plate, yet issued `+1.0` or `+1.2` width changes that **dropped 4 of 4 bowls**. Even after making the gripper sign rule explicit (`grip16`), thinking branches still dropped **6 of 8** while doubling average reasoning length to 12k–14k tokens.
-- **A.3 Attempting to elicit expert-trajectory CoT from Claude Opus 5.5**: While exploring ways to collect concise reasoning traces, we also tried asking Claude Opus 5.5 to write CoT rationales for privileged expert trajectories in simulation (as well as run brief interactive trials). Due to model behavior and output constraints, Opus 5.5 was reluctant to produce full, natural step-by-step CoT: in practice, it only generated brief, templated summaries (for instance, ~35-word notes per step across 100 expert episodes derived from projected coordinates without inspecting raw frames, and only 5 turns in live interactive testing). Those outputs therefore serve at most as formatting references rather than natural closed-loop CoT data.
+### The executed schedule still favours slow mode
+
+In the adaptive batches, thinking was enabled on 11,239 of 11,578 turns (97.1%). The executed mode depends on both the previous request and rules for stalls or post-grasp checks. The observed schedule spends little time in the fast channel. Assessing its value requires evaluating model requests and runtime overrides separately.
+
+## What the five successes show
+
+All five official successes were reproduced in recorded physics replays. In every case the goal predicate was false at the start. The episodes cover different kinds of manipulation, and the mode labels alone cannot identify the contribution of reasoning.
+
+| Episode | Task / mode | Turns | Native reasoning tokens | Interpretation supported by replay and final frame |
+| --- | --- | ---: | ---: | --- |
+| `full40 · Goal 7 · trial 0` | Turn on the stove / `nothink` | 4 | 0 | After approaching the stove area and moving down, `turnon` became true. The text described pressing the stovetop. Reliable knob manipulation remains unverified. |
+| `nextmode40 · Goal 2 · trial 23` | Move wine bottle to cabinet top / `adaptive_b` | 28 | 26,323 | Following grasp, lift and transport, `on` became true. The gripper still held the bottle at termination. |
+| `nextmode200 · Object 2 · trial 49` | Put salad-dressing bottle in basket / `adaptive_b` | 32 | 10,142 | Grasp, test lift, transport and release. At termination neither finger contacted the bottle, and `in basket` was true. |
+| `easy_work40_fast · Goal 7 · trial 49` | Turn on the stove / `nothink` | 13 | 0 | The text identified the knob. The agent continued trying to make contact after a stall, and `turnon` eventually became true. |
+| `libero90 · task 0 · trial 7` | Close the top drawer / `nothink` | 22 | 0 | After repeated pushes toward the drawer, `close` became true. |
+
+The first stove success is consistent with activation through contact. Repeated trials would establish whether the model could reproduce precise knob manipulation. In the drawer episode, the commands matched the instruction to push the drawer closed, and the official predicate was satisfied. These five observations alone cannot establish that every thinking-disabled success was accidental or that the two multistage successes depended on thinking.
+
+### Salad-dressing bottle: use the next action to check the preceding judgment
+
+On turn 28, the model judged that the wide part of the bottle lay between the fingers and chose to close the gripper. Its native reasoning on turn 29 used 67 tokens and included this passage:
+
+> This looks like a real grasp this time — the fingers are around the widest part of the bottle. Let me lift to verify.
+
+After the test lift, replay showed both fingers in contact with the bottle and a **12.07 cm** rise in object height. Turns 30 and 31 used **365 and 121 tokens**, respectively, to transport the bottle and adjust its position. On turn 32, the model used **809 tokens** to decide to release it. The bottle ended inside the basket, with an XY distance to the target of roughly **2 cm**. Here the agent used a new observation to verify the grasp before continuing. Executing shorter-reasoning and direct-action alternatives from the same state would help identify which parts of the verbal reasoning contributed to that outcome.
+
+### Wine bottle: a real correction, with a qualification at the endpoint
+
+On turn 20, the model proposed a small movement along a single axis to see how the wrist image changed. Replay showed a two-finger grasp on turn 24. The test lift on turn 25 raised the object **11.94 cm**. The controller returned `stopped` on turn 27. On turn 28, the model reconsidered the coordinates and the wooden shelf's position. A small horizontal move combined with a descent then satisfied the official `on cabinet` predicate.
+
+At termination the gripper width was **1.7 cm** and both fingers still contacted the wine bottle. The final action kept the gripper closed. Confirming stable placement would require releasing the bottle and checking its position after it had settled.
+
+![Native reasoning tokens per turn in the two multistage episodes that satisfied the official goal. Markers show the turns when the grasp, test lift and final predicate were recorded. The alternation between long and short turns is observed behavior. Whether the long chains are worth retaining requires a separate controlled comparison.](assets/success-vs-failure-token-profile.png)
+
+![Top, the final frame of the wine-bottle episode, with the bottle still in the gripper. Bottom, the final frame of the salad-dressing-bottle episode, with the bottle released into the basket. Both episodes satisfied their official goal predicates, with different release states.](assets/placement-check.png)
+
+## What to test next
+
+The records point to three connected questions.
+
+**Spatial grounding and action execution.** Evaluate target identity, direction, scale, coordinate transforms and gripper semantics separately. An interface that accepts an image point and a discrete gripper action can delegate depth back-projection and numerical gripper conversion to the executor. This would let us evaluate the model's choice of point and action sequence. Gains from changing the interface should be reported separately from spatial competence learned by the model.
+
+**Feedback and training data.** Assign auditable state labels to sustained lack of progress, mistaken completion claims, missed grasps and gripper releases. Before supervised fine-tuning (SFT), check whether the model input supports the historical facts in each explanation and verify that the overlay respects the task split. The scripted expert currently assigns budget labels by task stage. These demonstrations provide a starting point for learning action format and execution. Long and short explanations attached to the same recorded action still need physical counterfactuals to establish the value of reasoning.
+
+**Learning a budget policy.** Start with a policy that has a stable baseline success rate. From the same state, independently generate and execute actions under different reasoning budgets. Use task success, recovery, all generated tokens and decision time to select a training operating point. This would support an evaluation of SFT and closed-loop PPO. The present records do not yet measure post-training savings or success rates. The current yoti plan uses Qwen3.5-2B/4B students on GPU 0 to validate the training procedure, with the 27B service as a zero-shot reference.
+
+## Appendix: additional experiments and counting conventions
+
+The corpus totals below cover model episodes with at least one recorded decision. Task selection, starting states, control limits and routing differ by batch, so each row retains its own denominator.
+
+| Batch | Experiment | Model episodes | Decision turns | Native reasoning tokens | Official successes |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `full40` | 40 tasks across four suites × two fixed modes, matched starts | 80 | 1,290 | 645,714 | 1 |
+| `nextmode40` | Same 40 tasks, one additional start per task, adaptive routing | 40 | 1,638 | 2,414,755 | 1 |
+| `nextmode200` | Same 40 tasks × five starts, one episode stopped at the admission gate | 199 | 8,078 | 10,155,701 | 1 |
+| `easy_work40` | 40 easier official task starts, adaptive routing | 40 | 1,712 | 1,851,704 | 0 |
+| `easy_work40_fast` | Same easier starts, thinking disabled | 40 | 1,702 | 0 | 1 |
+| `libero90` | 90 LIBERO-90 tasks × three starts, thinking disabled | 270 | 10,650 | 0 | 1 |
+| `easy_custom` | Custom bowl-and-plate scenes with progressively varied distances, thinking disabled | 30 | 809 | 0 | 0 |
+| `easy_custom_think` | Five starts from the distance series, thinking enabled | 5 | 135 | 169,872 | 0 |
+| `long_unbounded2` | Long-horizon moka-pot task, 150-turn diagnostic | 1 | 150 | 61,314 | 0 |
+| **Total** | **Episodes with recorded model decisions** | **705** | **26,164** | **15,299,060** | **5** |
+
+`hand32` and `grip16` add 48 task-stage handover branches, counted separately. `hand32` tested four scenes, four handover stages and two modes, with 1 success in 32 branches. For `grip16`, the prompt added an explanation of the gripper sign at the lifted and above-target handover stages. It recorded 0 successes in 16 branches. In the `hand32` thinking group that took over after the lift, the model dropped the object in 4/4 trials. With the added explanation, the corresponding group dropped it in 3/4. These small groups and differing configurations warrant further tests of action semantics. They leave the effectiveness of other prompts open.
+
+The zero-shot success rate excludes the 10 authored `ref10` episodes and 200 pointing-interface expert demonstrations. Of the expert episodes, 174 succeeded. The 700 rows in `opus100` rewrite 100 successful episodes from that set. Counting those as 100 additional independent successes would count the same executions twice.
+
+### How the expert trajectories were rewritten
+
+The `opus100` manifest credits the current session's Claude Opus 5.5 as author and records that the process used no model API calls or frame-by-frame image inspection. A generation script filled fixed text templates with simulated object projections and gripper readings. The files document the provenance of training explanations written after execution. They provide no evidence about the author's internal reasoning or willingness to produce any particular form of CoT.
+
+The rewrite also has a temporal grounding problem. Explanations at the transport stage reuse an earlier gripper reading taken after closure. In 92 of 100 episodes it differs from the current reading. Some templates explicitly refer to that earlier event, while others leave its time unclear; the current model input omits the historical value in both cases. Task filtering has a separate reproducible issue. An overlay call configured to load only task 9 still returns all 700 rows, including 623 from other tasks. Both issues should be addressed before evaluating the cold start.
+
+A separate interactive teacher trial retained five action records and was saved as incomplete. That short trace documents how far the attempt progressed.
+
+The accompanying materials provide the figure data, statistical definitions and original sample identifiers. Cumulative input counts include history repeated across requests. Keyword categories overlap, so their percentages do not directly establish achievable savings. The current data identify judgments and interface behavior that need attention. Paired executions will measure the control benefits of compressed reasoning. [Data and provenance](assets/evidence.json) · [Figure notes](assets/SOURCES.md)

@@ -6,8 +6,8 @@
     "date": "2026-12-02",
     "published": "2026-12-02",
     "updated": "2026-12-02",
-    "summary": "以 LIBERO-40（399 局）为主、结合 LIBERO-90 与 1,530 万推理 token 的逐轮梳理，观察 Qwen3.8-27B 控制机械臂的方式、四类任务表现、算力浪费与失败原因，拆解全部 5 次成功案例，并在附录中记录补充探索与让 Opus 5.5 编写专家轨迹 CoT 的尝试。",
-    "summary_en": "An empirical audit centered on LIBERO-40 (399 episodes) alongside LIBERO-90 and 15.30M reasoning tokens: examining how Qwen3.8-27B controls the arm via JSON, suite-level performance, token waste, failure causes, all 5 wins, plus exploratory checks and an appendix on attempting to elicit expert-trajectory CoT from Claude Opus 5.5."
+    "summary": "以 LIBERO 四套件 40 任务的 399 局测试为主，单列 80 局同起点配对基线，梳理 Qwen3.8-27B 的文本控制、CoT 开销与成功过程，并在附录汇总扩展探索和专家数据。",
+    "summary_en": "An audit centered on 399 episodes across four LIBERO suites, with an 80-episode matched-start baseline, examining text control, reasoning cost and successful actions. Exploratory runs and expert data appear in the appendix."
   },
   {
     "slug": "execution-grounded-reasoning-budget",
