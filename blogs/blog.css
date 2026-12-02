@@ -23,9 +23,9 @@
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
   --mono: "SF Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
 
-  --measure: 680px;
-  --rail: 230px;
-  --container: 1040px;
+  --measure: 780px;
+  --rail: 224px;
+  --container: 1160px;
 }
 
 *, *::before, *::after {
@@ -837,7 +837,7 @@ button:focus-visible,
   position: relative;
   background: var(--bg);
   border: 1px solid var(--border);
-  padding: 14px;
+  padding: 10px;
   cursor: zoom-in;
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
@@ -902,6 +902,49 @@ button:focus-visible,
   color: var(--ink);
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* Embedded rollout video figures */
+.video-figure {
+  margin: 2rem 0 2.35rem;
+}
+
+.video-frame {
+  background: #0f172a;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.06);
+}
+
+.video-frame video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #0f172a;
+}
+
+.video-figure figcaption {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13px;
+  line-height: 1.65;
+  letter-spacing: 0.008em;
+  color: var(--secondary);
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+  margin: 2rem 0 2.35rem;
+}
+
+.video-grid .video-figure {
+  margin: 0;
 }
 
 /* Mathematics (Pinned KaTeX 0.19.1) */

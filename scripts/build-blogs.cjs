@@ -442,10 +442,16 @@ function compileMarkdown(source, postDir, assetPrefix) {
     ].filter(Boolean).join("");
   });
 
-  // Rewrite any remaining relative asset hrefs (e.g. assets/evidence.json) for nested language subpaths
+  // Rewrite any remaining relative asset hrefs / video src & poster attrs for nested language subpaths
   if (assetPrefix) {
     html = html.replace(/(<a\b[^>]*\bhref=")([^"]+)(")/g, (_, pre, href, post) =>
       pre + rewriteAssetUrl(href, assetPrefix) + post
+    );
+    html = html.replace(/(<(?:video|source)\b[^>]*\bsrc=")([^"]+)(")/g, (_, pre, src, post) =>
+      pre + rewriteAssetUrl(src, assetPrefix) + post
+    );
+    html = html.replace(/(<video\b[^>]*\bposter=")([^"]+)(")/g, (_, pre, poster, post) =>
+      pre + rewriteAssetUrl(poster, assetPrefix) + post
     );
   }
 

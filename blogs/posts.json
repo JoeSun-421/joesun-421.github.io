@@ -6,8 +6,8 @@
     "date": "2026-12-02",
     "published": "2026-12-02",
     "updated": "2026-12-02",
-    "summary": "以 LIBERO 四套件 40 任务的 399 局测试为主，单列 80 局同起点配对基线，梳理 Qwen3.8-27B 的文本控制、CoT 开销与成功过程，并在附录汇总扩展探索和专家数据。",
-    "summary_en": "An audit centered on 399 episodes across four LIBERO suites, with an 80-episode matched-start baseline, examining text control, reasoning cost and successful actions. Exploratory runs and expert data appear in the appendix."
+    "summary": "以 LIBERO-40（399 局）为主、结合 80 局同起点配对基线与 1,530 万推理 token，分析 Qwen3.8-27B 的文本控制、自设自适应模式、算力浪费与失败原因，附仿真重放视频拆解 5 次成功与同任务失败对照，并在附录说明补充探索与 Opus 5.5 尝试。",
+    "summary_en": "An audit centered on 399 LIBERO-40 episodes, an 80-episode matched-start baseline, and 15.30M reasoning tokens: examining Qwen3.8-27B's JSON control, our custom adaptive routing mode, token waste, failure causes, and MuJoCo replay videos contrasting wins against failures, plus exploratory probes and an Opus 5.5 appendix."
   },
   {
     "slug": "execution-grounded-reasoning-budget",
