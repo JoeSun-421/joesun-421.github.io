@@ -124,28 +124,6 @@ button:focus-visible,
   border-bottom: 1px solid var(--border);
 }
 
-.brand {
-  color: var(--ink);
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: 600;
-  font-size: 32px;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  text-decoration: none;
-}
-
-.brand:hover {
-  opacity: 0.65;
-}
-
-.topbar-right {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
 .nav {
   display: flex;
   flex-wrap: wrap;
@@ -178,8 +156,6 @@ button:focus-visible,
   display: inline-flex;
   align-items: baseline;
   gap: 7px;
-  padding-left: 20px;
-  border-left: 1px solid var(--border);
   font-family: var(--mono);
   font-size: 11.5px;
   letter-spacing: 0.05em;
@@ -1445,21 +1421,12 @@ button:focus-visible,
     gap: 10px 14px;
   }
 
-  .brand {
-    font-size: 26px;
-  }
-
-  .topbar-right {
-    gap: 12px;
-  }
-
   .nav {
     gap: 14px;
     font-size: 11px;
   }
 
   .lang-switch {
-    padding-left: 10px;
     gap: 5px;
     font-size: 11px;
   }

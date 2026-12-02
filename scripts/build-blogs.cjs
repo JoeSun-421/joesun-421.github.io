@@ -323,15 +323,14 @@ function frame(title, description, canonical, body, opts) {
     '</head><body class="' + (isArticle ? "page-post" : "page-index") + '">',
     isArticle ? '<div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>' : "",
     '<div class="wrap">',
-    '<header class="topbar" id="top"><a class="brand" href="' + rootPrefix + 'index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>',
-    '<div class="topbar-right">' +
+    '<header class="topbar" id="top">' +
       '<nav class="nav" aria-label="Main navigation">' +
         '<a href="' + rootPrefix + 'index.html">Home</a>' +
         '<a href="' + blogsIndex + '"' + (isIndex ? ' aria-current="page"' : (isArticle ? ' class="is-section"' : "")) + '>Blogs</a>' +
         '<a href="' + rootPrefix + 'ideas.html">Ideas</a>' +
       "</nav>" +
       langSwitchHtml +
-    "</div></header>",
+    "</header>",
     body,
     '<footer class="site-footer">' +
       '<span class="footer-copy">© 2026 Zhaoyuan Sun</span>' +
