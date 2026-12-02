@@ -1,13 +1,13 @@
 [
   {
     "slug": "cot-audit-zeroshot-to-pointing",
-    "title": "705 局零样本 LIBERO 思维链审计：控制、浪费与真正成功的 CoT",
-    "title_en": "Auditing 705 Zero-Shot LIBERO Traces: Control, Waste, and Genuine CoT",
+    "title": "读完 705 局机械臂思维链：控制、浪费与真正成功的 CoT",
+    "title_en": "Reading 705 Robot Traces: How LLMs Control an Arm, Waste Tokens, and Succeed",
     "date": "2026-12-02",
     "published": "2026-12-02",
     "updated": "2026-12-02",
-    "summary": "对 705 局 Qwen3.8-27B 零样本 LIBERO 轨迹（26,164 轮、1,530 万推理 token）与 48 个接力分支的全量 CoT 审计：拆解 LLM 文本控制机械臂的 JSON 闭环、18.8% 长尾轮次吞噬 68.2% 算力的浪费结构、3 次非典型推碰与 2 次真正抓放成功的 CoT 特征，以及转向图像指点接口与闭环 PPO 的下一步方案。",
-    "summary_en": "A full CoT audit of 705 zero-shot Qwen3.8-27B LIBERO rollouts (26,164 rounds, 15.30M reasoning tokens) and 48 handover branches: detailing the JSON closed-loop control protocol, heavy-tail compute waste (18.8% of rounds burning 68.2% of tokens), forensic comparison of 3 non-grasp hits vs. 2 genuine pick-and-place recoveries, and the pivot to an image-pointing interface and on-policy PPO."
+    "summary": "把 Qwen3.8-27B 在 LIBERO 上跑的 705 局零样本轨迹和 1,530 万推理 token 真正读了一遍：看清 LLM 怎么写 JSON 控制机械臂、算力为什么浪费在心算坐标系与卡死上、5 次成功里 3 次碰巧与 2 次真抓真放的区别，以及接下来怎么改用指点接口并训练小模型。",
+    "summary_en": "Reading through 705 zero-shot Qwen3.8-27B runs on LIBERO (15.30M reasoning tokens): how the LLM controls the arm via JSON, why compute gets burned on coordinate math and stalls, 3 lucky/brute-force hits vs. 2 genuine pick-and-place recoveries, and why we are pivoting to a pointing interface."
   },
   {
     "slug": "execution-grounded-reasoning-budget",
