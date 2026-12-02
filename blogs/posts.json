@@ -1,13 +1,13 @@
 [
   {
     "slug": "cot-audit-zeroshot-to-pointing",
-    "title": "读完 705 局机械臂思维链：控制、浪费与真正成功的 CoT",
-    "title_en": "Reading 705 Robot Traces: How LLMs Control an Arm, Waste Tokens, and Succeed",
+    "title": "Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察",
+    "title_en": "Observations on Qwen3.8-27B's Chain of Thought in LIBERO Simulation",
     "date": "2026-12-02",
     "published": "2026-12-02",
     "updated": "2026-12-02",
-    "summary": "把 Qwen3.8-27B 在 LIBERO 上跑的 705 局零样本轨迹和 1,530 万推理 token 真正读了一遍：看清 LLM 怎么写 JSON 控制机械臂、算力为什么浪费在心算坐标系与卡死上、5 次成功里 3 次碰巧与 2 次真抓真放的区别，以及接下来怎么改用指点接口并训练小模型。",
-    "summary_en": "Reading through 705 zero-shot Qwen3.8-27B runs on LIBERO (15.30M reasoning tokens): how the LLM controls the arm via JSON, why compute gets burned on coordinate math and stalls, 3 lucky/brute-force hits vs. 2 genuine pick-and-place recoveries, and why we are pivoting to a pointing interface."
+    "summary": "以 LIBERO-40（399 局）为主、结合 LIBERO-90 与 1,530 万推理 token 的逐轮梳理，观察 Qwen3.8-27B 控制机械臂的方式、四类任务表现、算力浪费与失败原因，拆解全部 5 次成功案例，并在附录中记录补充探索与让 Opus 5.5 编写专家轨迹 CoT 的尝试。",
+    "summary_en": "An empirical audit centered on LIBERO-40 (399 episodes) alongside LIBERO-90 and 15.30M reasoning tokens: examining how Qwen3.8-27B controls the arm via JSON, suite-level performance, token waste, failure causes, all 5 wins, plus exploratory checks and an appendix on attempting to elicit expert-trajectory CoT from Claude Opus 5.5."
   },
   {
     "slug": "execution-grounded-reasoning-budget",

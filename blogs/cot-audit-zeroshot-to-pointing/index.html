@@ -1,14 +1,14 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="把 Qwen3.8-27B 在 LIBERO 上跑的 705 局零样本轨迹和 1,530 万推理 token 真正读了一遍：看清 LLM 怎么写 JSON 控制机械臂、算力为什么浪费在心算坐标系与卡死上、5 次成功里 3 次碰巧与 2 次真抓真放的区别，以及接下来怎么改用指点接口并训练小模型。">
+<meta name="description" content="以 LIBERO-40（399 局）为主、结合 LIBERO-90 与 1,530 万推理 token 的逐轮梳理，观察 Qwen3.8-27B 控制机械臂的方式、四类任务表现、算力浪费与失败原因，拆解全部 5 次成功案例，并在附录中记录补充探索与让 Opus 5.5 编写专家轨迹 CoT 的尝试。">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:title" content="读完 705 局机械臂思维链：控制、浪费与真正成功的 CoT — Zhaoyuan Sun">
-<meta property="og:description" content="把 Qwen3.8-27B 在 LIBERO 上跑的 705 局零样本轨迹和 1,530 万推理 token 真正读了一遍：看清 LLM 怎么写 JSON 控制机械臂、算力为什么浪费在心算坐标系与卡死上、5 次成功里 3 次碰巧与 2 次真抓真放的区别，以及接下来怎么改用指点接口并训练小模型。">
+<meta property="og:title" content="Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察 — Zhaoyuan Sun">
+<meta property="og:description" content="以 LIBERO-40（399 局）为主、结合 LIBERO-90 与 1,530 万推理 token 的逐轮梳理，观察 Qwen3.8-27B 控制机械臂的方式、四类任务表现、算力浪费与失败原因，拆解全部 5 次成功案例，并在附录中记录补充探索与让 Opus 5.5 编写专家轨迹 CoT 的尝试。">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/">
-<title>读完 705 局机械臂思维链：控制、浪费与真正成功的 CoT — Zhaoyuan Sun</title>
+<title>Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察 — Zhaoyuan Sun</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/">
 <link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/">
@@ -17,80 +17,84 @@
 <link rel="stylesheet" href="../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../blog.css">
 <link rel="stylesheet" href="../../assets/vendor/katex-0.19.1/katex.min.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"读完 705 局机械臂思维链：控制、浪费与真正成功的 CoT","datePublished":"2026-12-02","dateModified":"2026-12-02","inLanguage":"zh-CN","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察","datePublished":"2026-12-02","dateModified":"2026-12-02","inLanguage":"zh-CN","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/"}</script>
 </head><body class="page-post">
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
-<header class="topbar" id="top"><a class="brand" href="../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>
-<div class="topbar-right"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
+<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></header>
 <main class="post-shell">
 <header class="post-header">
 <div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
-<h1>读完 705 局机械臂思维链：控制、浪费与真正成功的 CoT</h1>
+<h1>Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察</h1>
 <div class="post-meta"><span class="meta-group"><time datetime="2026-12-02">2026-12-02</time></span></div>
 </header>
 <div class="article-layout">
 <aside class="toc-rail" aria-label="文章目录">
 <div class="toc-rail-inner">
 <div class="toc-title">目录</div>
-<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#一llm-怎么控制机械臂" title="一、LLM 怎么控制机械臂"><span class="toc-num">02</span><span class="toc-label">一、LLM 怎么控制机械臂</span></a><ul class="toc-sublist"><li><a href="#json-输出格式">JSON 输出格式</a></li></ul></li><li><a class="toc-sec-link" href="#二实验规模与成功率" title="二、实验规模与成功率"><span class="toc-num">03</span><span class="toc-label">二、实验规模与成功率</span></a></li><li><a class="toc-sec-link" href="#三读完-cot-看到了什么" title="三、读完 CoT 看到了什么"><span class="toc-num">04</span><span class="toc-label">三、读完 CoT 看到了什么</span></a><ul class="toc-sublist"><li><a href="#31-1530-万-token-浪费在哪">3.1 1,530 万 token 浪费在哪？</a></li><li><a href="#32-为什么总是失败">3.2 为什么总是失败？</a></li><li><a href="#33-5-次成功的真相3-次碰巧硬推2-次真抓真放">3.3 5 次成功的真相：3 次碰巧/硬推，2 次真抓真放</a></li><li><a href="#34-真正成功的-cot-长什么样">3.4 真正成功的 CoT 长什么样？</a></li></ul></li><li><a class="toc-sec-link" href="#四目前的问题与下一步" title="四、目前的问题与下一步"><span class="toc-num">05</span><span class="toc-label">四、目前的问题与下一步</span></a></li></ol></nav>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#tldr" title="TL;DR"><span class="toc-num">01</span><span class="toc-label">TL;DR</span></a></li><li><a class="toc-sec-link" href="#一实验设计libero-40-评测与-llm-控制流程" title="一、实验设计：LIBERO-40 评测与 LLM 控制流程"><span class="toc-num">02</span><span class="toc-label">一、实验设计：LIBERO-40 评测与 LLM 控制流程</span></a><ul class="toc-sublist"><li><a href="#11-我们做了什么实验">1.1 我们做了什么实验</a></li><li><a href="#12-llm-如何控制机械臂">1.2 LLM 如何控制机械臂</a></li><li><a href="#13-输出格式示例">1.3 输出格式示例</a></li></ul></li><li><a class="toc-sec-link" href="#二实验数据任务构成与成功率" title="二、实验数据、任务构成与成功率"><span class="toc-num">03</span><span class="toc-label">二、实验数据、任务构成与成功率</span></a><ul class="toc-sublist"><li><a href="#21-实验批次与采集规模">2.1 实验批次与采集规模</a></li><li><a href="#22-libero-40-的四类任务构成与表现">2.2 LIBERO-40 的四类任务构成与表现</a></li></ul></li><li><a class="toc-sec-link" href="#三cot-观察与分析" title="三、CoT 观察与分析"><span class="toc-num">04</span><span class="toc-label">三、CoT 观察与分析</span></a><ul class="toc-sublist"><li><a href="#31-推理开销都浪费在哪里">3.1 推理开销都浪费在哪里</a></li><li><a href="#32-为什么大多数尝试会失败">3.2 为什么大多数尝试会失败</a></li><li><a href="#33-全部-5-次成功分别是怎么发生的">3.3 全部 5 次成功分别是怎么发生的</a></li><li><a href="#34-如果不是误触真正成功的-cot-长什么样">3.4 如果不是误触，真正成功的 CoT 长什么样</a></li></ul></li><li><a class="toc-sec-link" href="#附录补充探索实验与-opus-55-尝试" title="附录：补充探索实验与 Opus 5.5 尝试"><span class="toc-num">05</span><span class="toc-label">附录：补充探索实验与 Opus 5.5 尝试</span></a></li></ol></nav>
 <a class="toc-top" href="#top">↑ 返回顶部</a>
 </div></aside>
 <div class="article-main">
 <details class="toc-mobile">
 <summary><span>目录</span><span class="toc-summary-meta">5 节</span></summary>
-<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#一llm-怎么控制机械臂" title="一、LLM 怎么控制机械臂"><span class="toc-num">02</span><span class="toc-label">一、LLM 怎么控制机械臂</span></a><ul class="toc-sublist"><li><a href="#json-输出格式">JSON 输出格式</a></li></ul></li><li><a class="toc-sec-link" href="#二实验规模与成功率" title="二、实验规模与成功率"><span class="toc-num">03</span><span class="toc-label">二、实验规模与成功率</span></a></li><li><a class="toc-sec-link" href="#三读完-cot-看到了什么" title="三、读完 CoT 看到了什么"><span class="toc-num">04</span><span class="toc-label">三、读完 CoT 看到了什么</span></a><ul class="toc-sublist"><li><a href="#31-1530-万-token-浪费在哪">3.1 1,530 万 token 浪费在哪？</a></li><li><a href="#32-为什么总是失败">3.2 为什么总是失败？</a></li><li><a href="#33-5-次成功的真相3-次碰巧硬推2-次真抓真放">3.3 5 次成功的真相：3 次碰巧/硬推，2 次真抓真放</a></li><li><a href="#34-真正成功的-cot-长什么样">3.4 真正成功的 CoT 长什么样？</a></li></ul></li><li><a class="toc-sec-link" href="#四目前的问题与下一步" title="四、目前的问题与下一步"><span class="toc-num">05</span><span class="toc-label">四、目前的问题与下一步</span></a></li></ol></nav>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#tldr" title="TL;DR"><span class="toc-num">01</span><span class="toc-label">TL;DR</span></a></li><li><a class="toc-sec-link" href="#一实验设计libero-40-评测与-llm-控制流程" title="一、实验设计：LIBERO-40 评测与 LLM 控制流程"><span class="toc-num">02</span><span class="toc-label">一、实验设计：LIBERO-40 评测与 LLM 控制流程</span></a><ul class="toc-sublist"><li><a href="#11-我们做了什么实验">1.1 我们做了什么实验</a></li><li><a href="#12-llm-如何控制机械臂">1.2 LLM 如何控制机械臂</a></li><li><a href="#13-输出格式示例">1.3 输出格式示例</a></li></ul></li><li><a class="toc-sec-link" href="#二实验数据任务构成与成功率" title="二、实验数据、任务构成与成功率"><span class="toc-num">03</span><span class="toc-label">二、实验数据、任务构成与成功率</span></a><ul class="toc-sublist"><li><a href="#21-实验批次与采集规模">2.1 实验批次与采集规模</a></li><li><a href="#22-libero-40-的四类任务构成与表现">2.2 LIBERO-40 的四类任务构成与表现</a></li></ul></li><li><a class="toc-sec-link" href="#三cot-观察与分析" title="三、CoT 观察与分析"><span class="toc-num">04</span><span class="toc-label">三、CoT 观察与分析</span></a><ul class="toc-sublist"><li><a href="#31-推理开销都浪费在哪里">3.1 推理开销都浪费在哪里</a></li><li><a href="#32-为什么大多数尝试会失败">3.2 为什么大多数尝试会失败</a></li><li><a href="#33-全部-5-次成功分别是怎么发生的">3.3 全部 5 次成功分别是怎么发生的</a></li><li><a href="#34-如果不是误触真正成功的-cot-长什么样">3.4 如果不是误触，真正成功的 CoT 长什么样</a></li></ul></li><li><a class="toc-sec-link" href="#附录补充探索实验与-opus-55-尝试" title="附录：补充探索实验与 Opus 5.5 尝试"><span class="toc-num">05</span><span class="toc-label">附录：补充探索实验与 Opus 5.5 尝试</span></a></li></ol></nav>
 </details>
-<article class="prose"><h2 id="摘要"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">摘要<a class="heading-anchor" href="#摘要" aria-label="Link to section: 摘要">#</a></span></h2>
-<p>我们让 Qwen3.8-27B 在不做微调的情况下，直接看图写 JSON 控制 LIBERO 机械臂，跑了 705 局、26,164 轮，攒下 1,530 万个思维链（CoT）token。结果只有 5 局成功（0.71%），88.4% 的局里机械臂连目标 5 cm 以内都没够到。把这些 CoT 读了一遍之后，这篇笔记梳理四件事：模型怎么靠 JSON 控制机械臂、我们采了多少数据、算力浪费和失败到底出在哪（以及仅有的两次真抓真放是怎么做到的），还有我们接下来为什么改用「指点」接口来训练小模型。</p>
-<h2 id="一llm-怎么控制机械臂"><span class="sec-num" aria-hidden="true">02</span><span class="heading-text">一、LLM 怎么控制机械臂<a class="heading-anchor" href="#一llm-怎么控制机械臂" aria-label="Link to section: 一、LLM 怎么控制机械臂">#</a></span></h2>
-<p>我们没用单独的动作头，而是让视觉语言模型直接读写文本，像操作电脑一样控制机械臂。每一轮做四步：</p>
+<article class="prose"><h2 id="tldr"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">TL;DR<a class="heading-anchor" href="#tldr" aria-label="Link to section: TL;DR">#</a></span></h2>
+<p>为了观察通用推理模型直接控制机械臂时的真实表现，我们让未经机器人微调的 Qwen3.8-27B 在 LIBERO 仿真环境中直接输出 JSON 指令，以 <strong>LIBERO-40</strong>（四类共 40 个标准任务）为主完成了 <strong>399 局</strong>零样本评测（14,420 轮决策、1,507 万推理 token，成功 4 局，成功率 <strong>1.00%</strong>），并补充了 270 局 LIBERO-90 基线（成功 1 局）以及附录中的 36 局探索实验——零样本总计 <strong>705 局、26,164 轮、1,530 万推理 token，仅成功 5 局（0.71%）</strong>。</p>
+<p>逐轮阅读这批思维链（CoT）后，发现的问题非常集中：</p>
+<ul>
+<li><strong>绝大多数回合根本没接近物体</strong>：88.4% 的回合里，机械臂从未进入目标物体 5 cm 范围内。开启思考确实能帮模型找对大方向（最近距离中位数从 23.1 cm 缩到 16.5 cm），但离夹爪 8 cm 的可抓取范围仍差一截。</li>
+<li><strong>算力几乎全耗在坐标系心算与卡死空转上</strong>：98.4% 的推理 token 都在反复推算相机画面与机械臂基座轴向的对应关系；最长的 18.8% 轮次吃掉了 68.2% 的推理量；控制器卡死后继续长考占了 45.3%；自适应模式更是有 96.4% 的时候把自己锁死在慢思考里。</li>
+<li><strong>真正有效的思考和盲目空转完全不同</strong>：全部 5 次成功里，3 次不思考的只是碰巧误触或机械重复推合；仅有 2 次完整的多阶段抓放全部来自开启思考后的主动排查、闭环验证与单轴试探，而且常规动作上极其克制。</li>
+</ul>
+<h2 id="一实验设计libero-40-评测与-llm-控制流程"><span class="sec-num" aria-hidden="true">02</span><span class="heading-text">一、实验设计：LIBERO-40 评测与 LLM 控制流程<a class="heading-anchor" href="#一实验设计libero-40-评测与-llm-控制流程" aria-label="Link to section: 一、实验设计：LIBERO-40 评测与 LLM 控制流程">#</a></span></h2>
+<h3 id="11-我们做了什么实验"><span class="heading-text">1.1 我们做了什么实验<a class="heading-anchor" href="#11-我们做了什么实验" aria-label="Link to subsection: 1.1 我们做了什么实验">#</a></span></h3>
+<p>本次主实验围绕 <strong>LIBERO-40</strong> 展开。这套基准包含四个标准任务套件、每套件 10 个任务（共 40 个桌面操作任务），覆盖空间关系区分、物体识别、多样目标交互和长程组合操作。我们在同一套底层控制器下，对比了 Qwen3.8-27B 的三种运行模式：</p>
+<ul>
+<li><strong><code>nothink</code></strong>：关闭思考，直接输出动作 JSON；</li>
+<li><strong><code>think</code></strong>：每一轮固定开启原生思考，用于与 <code>nothink</code> 配对对照；</li>
+<li><strong><code>adaptive_b</code></strong>：让模型在每轮输出里自己指定下一轮走 <code>fast</code>（不思考）还是 <code>slow</code>（思考），并配以碰撞卡死和抓后核验的自动升级保护。</li>
+</ul>
+<p>在 LIBERO-40 之外，我们还跑了一批 270 局的 <strong>LIBERO-90</strong> <code>nothink</code> 测试，用来确认更大任务集合上的零样本基线。至于我们自己设计的近距离简化场景、专家中间状态接力对照、超长回合诊断，以及尝试用 Claude Opus 5.5 为专家轨迹补写 CoT 的工作，均放在文末附录中单独说明。</p>
+<h3 id="12-llm-如何控制机械臂"><span class="heading-text">1.2 LLM 如何控制机械臂<a class="heading-anchor" href="#12-llm-如何控制机械臂" aria-label="Link to subsection: 1.2 LLM 如何控制机械臂">#</a></span></h3>
+<p>实验采用语言模型原生的闭环控制方式：不接额外的连续动作头，由视觉语言模型直接看图写文本指令，交由 MuJoCo 底层控制器执行。每一轮分为四个环节：</p>
 <ol>
-<li><strong>看图和状态</strong>：仿真器给模型两张 512×512 的图（固定第三人称视角 + 腕部视角），配上任务指令、机械臂当前坐标、夹爪宽度，以及前几轮的简短回复（旧的思考过程不放进历史）。</li>
-<li><strong>思考并写 JSON</strong>：模型按模式（不思考 <code>nothink</code>、固定思考 <code>think</code>，或自己决定下一轮要不要思考的 <code>adaptive_b</code>）先写思维链，再输出一句说明和一个 JSON 动作块。</li>
-<li><strong>控制器执行</strong>：解析器把 JSON 交给 MuJoCo 的操作空间控制器（OSC），平滑走几十个物理步，返回 <code>reached</code>（到位）、<code>stopped</code>（撞墙或卡限位）、<code>timeout</code>、<code>budget</code>（步数用完）或 <code>done</code>（任务成功）。</li>
-<li><strong>看新画面进入下一轮</strong>。</li>
+<li><strong>读取双视角画面与机械臂状态</strong>：仿真器渲染两张 512×512 图像——固定第三人称视角看清桌面布局和容器位置，腕部相机贴近手指看局部对齐——同时附上任务指令、当前末端位姿与夹爪宽度，以及此前各轮的简短回复（历史上下文不保留旧的思维链，避免上下文无限膨胀）。</li>
+<li><strong>输出思维链与动作 JSON</strong>：在开启思考的轮次里，模型先生成原生 CoT，再输出一句状态说明和一个 JSON 动作块。</li>
+<li><strong>底层控制器平滑执行</strong>：解析器将 JSON 中的 7 维相对指令交给 MuJoCo 的操作空间控制器（OSC）。控制器不是单步跳变，而是按限速连续执行数十个物理仿真步，直到返回五种结果之一：<code>reached</code>（到位）、<code>stopped</code>（碰撞或触及关节限位停滞）、<code>timeout</code>（动作超时）、<code>budget</code>（耗尽整局物理步数上限）或 <code>done</code>（任务达成）。</li>
+<li><strong>回传反馈进入下一轮</strong>：将最新画面、位姿和执行状态送回模型，循环直至任务成功或触达上限。</li>
 </ol>
-<figure class="figure" id="fig-1"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 01: 同一套双视角相机和 OSC 控制器下的两套动作接口：左为零样本测试用的 7 维位姿增量接口，右为新的图像指点 + 离散夹爪接口。"><img src="assets/control-loop-comparison.png" alt="同一套双视角相机和 OSC 控制器下的两套动作接口：左为零样本测试用的 7 维位姿增量接口，右为新的图像指点 + 离散夹爪接口。" width="1920" height="1350" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 01</span><span class="fig-caption">同一套双视角相机和 OSC 控制器下的两套动作接口：左为零样本测试用的 7 维位姿增量接口，右为新的图像指点 + 离散夹爪接口。</span></figcaption></figure>
-<h3 id="json-输出格式"><span class="heading-text">JSON 输出格式<a class="heading-anchor" href="#json-输出格式" aria-label="Link to subsection: JSON 输出格式">#</a></span></h3>
-<p>705 局零样本测试用的是 <strong>7 维相对位移</strong>（坐标和夹爪单位是厘米，角度是弧度）。下面是一条来自成功轨迹（<code>nextmode200</code> 沙拉酱瓶第 28 轮）的真实输出：</p>
+<h3 id="13-输出格式示例"><span class="heading-text">1.3 输出格式示例<a class="heading-anchor" href="#13-输出格式示例" aria-label="Link to subsection: 1.3 输出格式示例">#</a></span></h3>
+<p>模型通过 <strong>7 维相对位移</strong>控制机械臂（平移和夹爪宽度单位为厘米，旋转为弧度）。下面是一条来自真实成功轨迹（<code>nextmode200</code> 沙拉酱瓶任务第 28 轮）的输出：</p>
 <pre><code class="language-json">{
   &quot;arm&quot;: { &quot;x&quot;: 0.0, &quot;y&quot;: 0.0, &quot;z&quot;: 0.0, &quot;roll&quot;: 0.0, &quot;pitch&quot;: 0.0, &quot;yaw&quot;: 0.0 },
   &quot;gripper&quot;: { &quot;width&quot;: -6.5 },
   &quot;next_mode&quot;: &quot;slow&quot;
 }
 </code></pre>
-<p>这里有两个约定：<code>arm</code> 是<strong>相对当前位置的增量</strong>；<code>gripper.width</code> 按正负号开合——<strong>负数是夹紧，正数是张开，<code>0.0</code> 是保持</strong>。<code>next_mode</code> 只在 <code>adaptive_b</code> 下使用，用来选下一轮走 <code>fast</code> 还是 <code>slow</code>。</p>
-<p>跑完这批数据后，我们发现让模型每轮手算坐标系、记夹爪正负号实在太吃力，于是把新接口改成<strong>在图上指点 + 明确开合夹爪</strong>，并在思考开头加上预算标签（<code>[none]</code> / <code>[short]</code>）：</p>
-<pre><code class="language-text">&lt;think&gt;
-[short] Two black bowls. Plate at (772, 726), ramekin at (707, 518);
-the bowl at (743, 621) sits between them. Hover over its right rim.
-&lt;/think&gt;
-</code></pre>
-<pre><code class="language-json">{&quot;op&quot;: &quot;move&quot;, &quot;cam&quot;: &quot;agent&quot;, &quot;x&quot;: 794.5, &quot;y&quot;: 600.8, &quot;h&quot;: 9.9}
-</code></pre>
-<pre><code class="language-text">&lt;think&gt;[none]&lt;/think&gt;
-</code></pre>
-<pre><code class="language-json">{&quot;op&quot;: &quot;grip&quot;, &quot;state&quot;: &quot;close&quot;}
-</code></pre>
-<p>新接口只有 <code>move</code>（在 <code>0–1000</code> 图上点坐标，控制器用深度图和标定算三维目标再抬高 <code>h</code> cm）、<code>lift</code>（竖直移动 <code>dz</code> cm）和 <code>grip</code>（<code>&quot;open&quot;</code> / <code>&quot;close&quot;</code>）。模型不用再心算坐标系，实测 10 cm 指点移动落点误差只有 0.05 cm。</p>
-<h2 id="二实验规模与成功率"><span class="sec-num" aria-hidden="true">03</span><span class="heading-text">二、实验规模与成功率<a class="heading-anchor" href="#二实验规模与成功率" aria-label="Link to section: 二、实验规模与成功率">#</a></span></h2>
-<p>我们在 LIBERO 上跑了三类实验：9 批零样本位姿测试、2 批从专家中间状态切入的接力测试（<code>hand32</code> / <code>grip16</code>），以及新指点接口上的专家数据（<code>expert_spatial</code> / <code>opus100</code>）。</p>
+<p>这套输出有两条关键规则：第一，<code>arm</code> 的六个数值都是<strong>相对当前位姿的增量</strong>，不是绝对目标坐标；第二，<code>gripper.width</code> 按正负号决定开合——<strong>负值表示闭合夹紧，正值表示张开释放，<code>0.0</code> 表示保持不动</strong>。<code>next_mode</code> 仅在 <code>adaptive_b</code> 模式下使用，用来声明下一轮是否需要思考。</p>
+<figure class="figure" id="fig-1"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 01: Qwen3.8-27B 在 LIBERO 中的纯文本 JSON 闭环控制流程与三种推理模式。"><img src="assets/control-loop-comparison.png" alt="Qwen3.8-27B 在 LIBERO 中的纯文本 JSON 闭环控制流程与三种推理模式。" width="1920" height="1250" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 01</span><span class="fig-caption">Qwen3.8-27B 在 LIBERO 中的纯文本 JSON 闭环控制流程与三种推理模式。</span></figcaption></figure>
+<h2 id="二实验数据任务构成与成功率"><span class="sec-num" aria-hidden="true">03</span><span class="heading-text">二、实验数据、任务构成与成功率<a class="heading-anchor" href="#二实验数据任务构成与成功率" aria-label="Link to section: 二、实验数据、任务构成与成功率">#</a></span></h2>
+<h3 id="21-实验批次与采集规模"><span class="heading-text">2.1 实验批次与采集规模<a class="heading-anchor" href="#21-实验批次与采集规模" aria-label="Link to subsection: 2.1 实验批次与采集规模">#</a></span></h3>
+<p>我们在标准 LIBERO 上共完成了 5 批 LIBERO-40 主实验（399 局）和 1 批 LIBERO-90 扩展基线（270 局），所有零样本轨迹均在 MuJoCo 中完成了无模型确定性重放校验：</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
-<th>批次 / 数据集</th>
-<th>模式</th>
+<th>批次</th>
+<th>任务范围</th>
+<th>推理模式</th>
 <th align="right">局数</th>
 <th align="right">决策轮数</th>
 <th align="right">思考轮数</th>
-<th align="right">推理 token</th>
+<th align="right">推理 token 总数</th>
 <th align="right">成功</th>
 <th align="right">成功率</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>full40</code>（40 任务配对）</td>
+<td><code>full40</code></td>
+<td>LIBERO-40（40 任务配对，temp=0）</td>
 <td><code>think</code> + <code>nothink</code></td>
 <td align="right">80</td>
 <td align="right">1,290</td>
@@ -100,7 +104,8 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td align="right">1.25%</td>
 </tr>
 <tr>
-<td><code>nextmode40</code>（40 任务）</td>
+<td><code>nextmode40</code></td>
+<td>LIBERO-40（40 任务随机起点）</td>
 <td><code>adaptive_b</code></td>
 <td align="right">40</td>
 <td align="right">1,638</td>
@@ -110,7 +115,8 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td align="right">2.50%</td>
 </tr>
 <tr>
-<td><code>nextmode200</code>（40 × 5）</td>
+<td><code>nextmode200</code></td>
+<td>LIBERO-40（40 任务 × 5 起点）</td>
 <td><code>adaptive_b</code></td>
 <td align="right">199*</td>
 <td align="right">8,078</td>
@@ -120,17 +126,41 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td align="right">0.50%</td>
 </tr>
 <tr>
-<td><code>easy_work40</code> / <code>_fast</code></td>
-<td><code>adaptive_b</code> / <code>nothink</code></td>
-<td align="right">80</td>
-<td align="right">3,414</td>
+<td><code>easy_work40</code></td>
+<td>LIBERO-40 较易子集（Goal 25 / Object 8 / Long 7）</td>
+<td><code>adaptive_b</code></td>
+<td align="right">40</td>
+<td align="right">1,712</td>
 <td align="right">1,606</td>
 <td align="right">1,851,704</td>
-<td align="right">1</td>
-<td align="right">1.25%</td>
+<td align="right">0</td>
+<td align="right">0.00%</td>
 </tr>
 <tr>
-<td><code>libero90</code>（90 × 3）</td>
+<td><code>easy_work40_fast</code></td>
+<td>同上 40 局配对对照</td>
+<td><code>nothink</code></td>
+<td align="right">40</td>
+<td align="right">1,702</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td align="right">2.50%</td>
+</tr>
+<tr>
+<td><strong>LIBERO-40 主实验小计</strong></td>
+<td><strong>4 类 × 10 任务</strong></td>
+<td><strong>混合</strong></td>
+<td align="right"><strong>399</strong></td>
+<td align="right"><strong>14,420</strong></td>
+<td align="right"><strong>11,794</strong></td>
+<td align="right"><strong>15,067,874</strong></td>
+<td align="right"><strong>4</strong></td>
+<td align="right"><strong>1.00%</strong></td>
+</tr>
+<tr>
+<td><code>libero90</code></td>
+<td>LIBERO-90（90 任务 × 3 起点）</td>
 <td><code>nothink</code></td>
 <td align="right">270</td>
 <td align="right">10,650</td>
@@ -140,161 +170,179 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td align="right">0.37%</td>
 </tr>
 <tr>
-<td><code>easy_custom</code> + <code>long_unbounded2</code></td>
-<td><code>nothink</code> / <code>think</code> / <code>adaptive_b</code></td>
-<td align="right">36</td>
-<td align="right">1,094</td>
-<td align="right">182</td>
-<td align="right">231,186</td>
-<td align="right">0</td>
-<td align="right">0.00%</td>
-</tr>
-<tr>
-<td><strong>零样本合计</strong></td>
-<td><strong>Qwen3.8-27B 位姿控制</strong></td>
-<td align="right"><strong>705</strong></td>
-<td align="right"><strong>26,164</strong></td>
-<td align="right"><strong>11,976</strong></td>
-<td align="right"><strong>15,299,060</strong></td>
+<td><strong>标准 LIBERO 合计</strong></td>
+<td><strong>LIBERO-40 + LIBERO-90</strong></td>
+<td><strong>混合</strong></td>
+<td align="right"><strong>669</strong></td>
+<td align="right"><strong>25,070</strong></td>
+<td align="right"><strong>11,794</strong></td>
+<td align="right"><strong>15,067,874</strong></td>
 <td align="right"><strong>5</strong></td>
-<td align="right"><strong>0.71%</strong></td>
-</tr>
-<tr>
-<td><code>hand32</code> / <code>grip16</code>（接力）</td>
-<td><code>think</code> / <code>nothink</code></td>
-<td align="right">48</td>
-<td align="right">192</td>
-<td align="right">96</td>
-<td align="right">—</td>
-<td align="right">1</td>
-<td align="right">2.08%</td>
-</tr>
-<tr>
-<td><code>expert_spatial</code>（指点专家）</td>
-<td><code>[short]</code> / <code>[none]</code> / <code>[long]</code></td>
-<td align="right">200</td>
-<td align="right">1,399</td>
-<td align="right">—</td>
-<td align="right">—</td>
-<td align="right">174</td>
-<td align="right">87.0%</td>
-</tr>
-<tr>
-<td><code>opus100</code>（精简 CoT 标注）</td>
-<td><code>[short]</code> / <code>[none]</code></td>
-<td align="right">100</td>
-<td align="right">700</td>
-<td align="right">200 <code>[short]</code></td>
-<td align="right">—</td>
-<td align="right">100</td>
-<td align="right">100%**</td>
+<td align="right"><strong>0.75%</strong></td>
 </tr>
 </tbody></table></div>
 <blockquote>
-<p>*另剔除 1 局门控中止和 10 局手工编写的 <code>ref10</code>。<br>**<code>expert_spatial</code> 失败的 26 局里有 20 局在任务 4（碗在抽屉里），其余 9 个任务成功率 174/180（96.7%）；<code>opus100</code> 沿用其中 100 局成功动作，只重写了简洁推理。</p>
+<p>*<code>nextmode200</code> 另有 1 局因服务门控中止未产生决策；计入附录中的 36 局探索实验（<code>easy_custom</code> 35 局 + <code>long_unbounded2</code> 1 局）后，全库零样本模型轨迹共 <strong>705 局、26,164 轮、11,976 思考轮、15,299,060 推理 token，成功 5 局（0.71%）</strong>。</p>
 </blockquote>
-<p>把 705 局全部在仿真器里重放一遍，看每局最高走到哪一步，比只看 0.71% 更清楚：</p>
-<figure class="figure" id="fig-2"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 02: 左：各批次局数与成功率；右：705 局零样本轨迹重放后的物理阶段分布，以及 full40 配对实验中思考与直接行动的最近接近距离对比。"><img src="assets/experiment-scale-and-funnel.png" alt="左：各批次局数与成功率；右：705 局零样本轨迹重放后的物理阶段分布，以及 full40 配对实验中思考与直接行动的最近接近距离对比。" width="1920" height="1220" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 02</span><span class="fig-caption">左：各批次局数与成功率；右：705 局零样本轨迹重放后的物理阶段分布，以及 full40 配对实验中思考与直接行动的最近接近距离对比。</span></figcaption></figure>
-<ul>
-<li><strong>88.4%（623/705）根本没够到物体</strong>：连目标 5 cm 以内都没进；碰到或夹住物体的只有 37 局（5.2%），抬起 3 cm 以上的只有 9 局（1.3%）。</li>
-<li><strong>思考确实帮模型找准了大致方向</strong>：在 <code>full40</code> 的 33 对抓放配对里，思考后最近接近距离中位数是 <strong>16.5 cm</strong>，不思考是 <strong>23.1 cm</strong>，思考更近的有 <strong>26 对 vs. 6 对</strong>（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.0005</mn></mrow><annotation encoding="application/x-tex">p = 0.0005</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.0005</span></span></span></span></span>）。但夹爪张开只有 8 cm，靠到 16.5 cm 还是抓空；就算把碗放到离盘子仅 6 cm（<code>easy_custom</code>），零样本照样 0/35。</li>
-</ul>
-<h2 id="三读完-cot-看到了什么"><span class="sec-num" aria-hidden="true">04</span><span class="heading-text">三、读完 CoT 看到了什么<a class="heading-anchor" href="#三读完-cot-看到了什么" aria-label="Link to section: 三、读完 CoT 看到了什么">#</a></span></h2>
-<h3 id="31-1530-万-token-浪费在哪"><span class="heading-text">3.1 1,530 万 token 浪费在哪？<a class="heading-anchor" href="#31-1530-万-token-浪费在哪" aria-label="Link to subsection: 3.1 1,530 万 token 浪费在哪？">#</a></span></h3>
-<p>11,976 轮思考的长度非常偏斜：中位数只有 <strong>467 token</strong>，均值被拉到 <strong>1,278 token</strong>，前 18.8%（&gt;2,000 token）吃掉了 <strong>68.2%</strong> 的总算力，最长一轮冲到 <strong>56,137 token</strong>。</p>
-<figure class="figure" id="fig-3"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 03: 左：不同长度区间占思考轮次与总推理 token 的比例；右：各类典型 CoT 模式在 1,530 万推理 token 中的占比，底部为自适应路由锁死和绝对欧拉角误发统计。"><img src="assets/cot-waste-heavy-tail.png" alt="左：不同长度区间占思考轮次与总推理 token 的比例；右：各类典型 CoT 模式在 1,530 万推理 token 中的占比，底部为自适应路由锁死和绝对欧拉角误发统计。" width="1920" height="1270" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 03</span><span class="fig-caption">左：不同长度区间占思考轮次与总推理 token 的比例；右：各类典型 CoT 模式在 1,530 万推理 token 中的占比，底部为自适应路由锁死和绝对欧拉角误发统计。</span></figcaption></figure>
-<p>算力主要漏在四个地方：</p>
-<ol>
-<li><strong>98.4% 在心算坐标系</strong>：90.5% 的思考轮都在反复推图像方向对应机械臂哪个轴、一像素是几厘米。最极端的一轮（<code>full40</code> 烤肉酱瓶首轮）写了 <strong>56,137 token</strong>，最后写断在半个坐标上，动作完全为空，机械臂 <strong>0 步没动</strong>（全库共 32 轮零步思考）。</li>
-<li><strong>反复推翻自己</strong>：带 <code>&quot;Wait&quot;</code> 的轮次占了 <strong>95.0%</strong> 的总 token，单轮出现 3 次以上 <code>&quot;Hmm&quot;</code> 的轮次占了 <strong>73.4%</strong>，还有 269 轮把同一条算式在一轮里重复算了两遍以上。</li>
-<li><strong>卡死后继续空转</strong>：全库 32.1% 的轮次撞到限位停滞（<code>stopped</code>），<strong>45.3%</strong>（693 万 token）的思考都花在这些卡死的轮次上。一局卡在 55.5 cm 高空的回合里，模型单轮花了 <strong>24,828 token</strong> 怀疑 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi></mrow><annotation encoding="application/x-tex">z</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span></span> 轴定义，发完还是卡死。</li>
-<li><strong>不敢切 <code>fast</code></strong>：在 <code>adaptive_b</code> 下，模型 <strong>96.4%</strong> 主动要 <code>slow</code>（只有 3.5% 要 <code>fast</code>），算上硬护栏后 <strong>97.1%</strong> 都在慢思考。零样本根本不敢自己省 token。</li>
-</ol>
-<h3 id="32-为什么总是失败"><span class="heading-text">3.2 为什么总是失败？<a class="heading-anchor" href="#32-为什么总是失败" aria-label="Link to subsection: 3.2 为什么总是失败？">#</a></span></h3>
-<p>除了步数耗尽，最常踩的坑有三个：</p>
-<ul>
-<li><strong>坐标算偏但自圆其说</strong>：两个显式写出 XY 坐标的例子里，奶油奶酪偏了 <strong>9.8 cm</strong>，番茄酱偏了 <strong>21.0 cm</strong>，后面几轮全围着错误位置微调。另有 <strong>817 轮</strong> 把当前绝对姿态角（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mo>±</mo><mn>3.14</mn></mrow><annotation encoding="application/x-tex">\approx \pm 3.14</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4831em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">±</span><span class="mord">3.14</span></span></span></span></span> rad）当增量发出去，直接把腕部拧偏。</li>
-<li><strong>嘴上闭爪、手里张开</strong>：<code>nextmode40</code> 牛奶盒第 3 轮里，CoT 明明写着 <em>「Width is still 7.9 (open). Let me close it.」</em>，JSON 却发了 <code>&quot;width&quot;: 3.0</code>（正数是张开），夹爪一动没动。</li>
-<li><strong>写进提示词也治不好</strong>：在 <code>hand32</code> 里，专家先帮模型把碗举起来再交接 4 轮，开启思考后模型虽然往盘子方向搬了，却发 <code>+1.0</code> / <code>+1.2</code> 想微调，<strong>4 局全把碗摔了</strong>。哪怕在 <code>grip16</code> 里把正负号规则写死进提示词，思考分支还是摔掉 <strong>6/8</strong>（且思考长度翻倍到 1.2 万–1.4 万 token）。</li>
-</ul>
-<h3 id="33-5-次成功的真相3-次碰巧硬推2-次真抓真放"><span class="heading-text">3.3 5 次成功的真相：3 次碰巧/硬推，2 次真抓真放<a class="heading-anchor" href="#33-5-次成功的真相3-次碰巧硬推2-次真抓真放" aria-label="Link to subsection: 3.3 5 次成功的真相：3 次碰巧/硬推，2 次真抓真放">#</a></span></h3>
+<h3 id="22-libero-40-的四类任务构成与表现"><span class="heading-text">2.2 LIBERO-40 的四类任务构成与表现<a class="heading-anchor" href="#22-libero-40-的四类任务构成与表现" aria-label="Link to subsection: 2.2 LIBERO-40 的四类任务构成与表现">#</a></span></h3>
+<p>把 399 局 LIBERO-40 主实验按任务类型拆开，可以看到四类任务的难度特征与主要结束原因：</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
-<th>成功局</th>
+<th>任务类型</th>
+<th>套件与任务数</th>
+<th>核心考察内容与代表任务</th>
+<th align="right">局数</th>
+<th align="right">决策轮数</th>
+<th align="right">推理 token</th>
+<th align="right">成功</th>
+<th>主要结束原因</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Spatial</strong></td>
+<td><code>libero_spatial</code>（10 任务）</td>
+<td>区分相同外观物体的空间关系（如拿起盘子与小碗之间的黑碗放到盘上）</td>
+<td align="right">80</td>
+<td align="right">2,384</td>
+<td align="right">3.23M</td>
+<td align="right">0 (0.0%)</td>
+<td>物理步数耗尽（75 局）</td>
+</tr>
+<tr>
+<td><strong>Object</strong></td>
+<td><code>libero_object</code>（10 任务）</td>
+<td>在杂乱桌面识别不同物体并放入篮中（如沙拉酱瓶、汤罐、番茄酱）</td>
+<td align="right">95</td>
+<td align="right">3,459</td>
+<td align="right">2.97M</td>
+<td align="right">1 (1.1%)</td>
+<td>步数耗尽（45）、轮数耗尽（37）</td>
+</tr>
+<tr>
+<td><strong>Goal</strong></td>
+<td><code>libero_goal</code>（10 任务）</td>
+<td>多样交互目标，含开炉灶、开抽屉、酒瓶放柜顶、碗放炉灶等</td>
+<td align="right">130</td>
+<td align="right">4,731</td>
+<td align="right">4.28M</td>
+<td align="right">3 (2.3%)</td>
+<td>步数耗尽（60）、轮数耗尽（44）</td>
+</tr>
+<tr>
+<td><strong>Long</strong></td>
+<td><code>libero_10</code>（10 任务）</td>
+<td>两步以上长程组合（如同时放两样物品入篮、开炉灶再放摩卡壶）</td>
+<td align="right">94</td>
+<td align="right">3,846</td>
+<td align="right">4.59M</td>
+<td align="right">0 (0.0%)</td>
+<td>轮数耗尽（49）、控制器阻塞（28）</td>
+</tr>
+</tbody></table></div>
+<figure class="figure" id="fig-2"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 02: 左：标准 LIBERO 各批次与 LIBERO-40 四类任务的样本规模、成功数与推理开销；右：全库 705 局零样本重放的最高物理进展分布，以及 full40 配对实验中思考与不思考的最近接近距离对比。"><img src="assets/experiment-scale-and-funnel.png" alt="左：标准 LIBERO 各批次与 LIBERO-40 四类任务的样本规模、成功数与推理开销；右：全库 705 局零样本重放的最高物理进展分布，以及 full40 配对实验中思考与不思考的最近接近距离对比。" width="1920" height="1250" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 02</span><span class="fig-caption">左：标准 LIBERO 各批次与 LIBERO-40 四类任务的样本规模、成功数与推理开销；右：全库 705 局零样本重放的最高物理进展分布，以及 full40 配对实验中思考与不思考的最近接近距离对比。</span></figcaption></figure>
+<p>如果只盯着不到 1% 的终局成功率，容易觉得开启思考毫无作用。但把所有 705 局在仿真器里重放、对齐物体真值坐标后，层次就非常清楚了：</p>
+<ul>
+<li><strong>绝大部分尝试卡在接近阶段</strong>：<strong>623 局（88.4%）</strong> 末端从未靠近目标 5 cm 以内；真正碰到或夹住物体的只有 37 局（5.2%），把物体抬起 3 cm 以上的仅 9 局（1.3%）。</li>
+<li><strong>思考确实显著改善了方向，但精度还不够抓取</strong>：在 <code>full40</code> 的 33 对配对抓放任务中，<code>think</code> 模式到达目标的最近距离中位数为 <strong>16.5 cm</strong>，明显优于 <code>nothink</code> 的 <strong>23.1 cm</strong>——思考比不思考更靠近目标（超过 1 cm）的有 <strong>26 对</strong>，反过来的只有 <strong>6 对</strong>（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.0005</mn></mrow><annotation encoding="application/x-tex">p = 0.0005</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.0005</span></span></span></span></span>）。不过夹爪张开宽度只有 8 cm，16.5 cm 的误差依然意味着在目标旁空抓。</li>
+</ul>
+<h2 id="三cot-观察与分析"><span class="sec-num" aria-hidden="true">04</span><span class="heading-text">三、CoT 观察与分析<a class="heading-anchor" href="#三cot-观察与分析" aria-label="Link to section: 三、CoT 观察与分析">#</a></span></h2>
+<h3 id="31-推理开销都浪费在哪里"><span class="heading-text">3.1 推理开销都浪费在哪里<a class="heading-anchor" href="#31-推理开销都浪费在哪里" aria-label="Link to subsection: 3.1 推理开销都浪费在哪里">#</a></span></h3>
+<p>在全部 11,976 轮包含原生 CoT 的决策中（其中 98.5% 来自 LIBERO-40），推理长度呈极端的长尾分布：中位数只有 <strong>467 token</strong>，均值被拉高到 <strong>1,278 token</strong>，最长的 <strong>18.8%</strong> 轮次（&gt;2,000 token）消耗了 <strong>68.2%</strong> 的总推理量，单轮最高达到 <strong>56,137 token</strong>。</p>
+<figure class="figure" id="fig-3"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 03: 左：不同推理长度区间占思考轮数与总推理 token 的比例；右：各类典型 CoT 模式覆盖的推理 token 占比，以及自适应模式锁死与绝对滚转角误发统计。"><img src="assets/cot-waste-heavy-tail.png" alt="左：不同推理长度区间占思考轮数与总推理 token 的比例；右：各类典型 CoT 模式覆盖的推理 token 占比，以及自适应模式锁死与绝对滚转角误发统计。" width="1920" height="1270" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 03</span><span class="fig-caption">左：不同推理长度区间占思考轮数与总推理 token 的比例；右：各类典型 CoT 模式覆盖的推理 token 占比，以及自适应模式锁死与绝对滚转角误发统计。</span></figcaption></figure>
+<p>通读这些轨迹，绝大多数算力流向了四个地方：</p>
+<ol>
+<li><strong>反复心算相机与基座坐标系</strong>：<strong>90.5%</strong> 的思考轮次（覆盖 <strong>98.4%</strong>、约 1,505 万 token）都在推算第三人称视角、腕部视角与机械臂基座 <code>x/y/z</code> 轴的正负方向和厘米换算。最极端的例子出现在 <code>full40</code> 烤肉酱瓶首轮：模型在两张图之间来回核对瓶子位置和轴向，一口气写了 <strong>56,137 个推理 token</strong>，最终断在半个坐标上，回复内容为空，底层控制器执行 <strong>0 步</strong>。全库共有 <strong>32 轮</strong>这种「想完没动」的轮次，白耗 13.4 万 token。</li>
+<li><strong>高频自我打断与原地验算</strong>：包含 <code>&quot;Wait&quot;</code> 自我打断的轮次占总推理量的 <strong>95.0%</strong>；单轮出现 3 次以上 <code>&quot;Hmm&quot;</code> 的轮次虽然只占 23.6% 的轮数，却消耗了 <strong>73.4%</strong> 的 token；另有 269 轮在同一段思维链里把完全相同的加减等式重复算了两遍以上。</li>
+<li><strong>控制器卡死后的无效长考</strong>：全库有 <strong>8,405 轮（32.1%）</strong> 以 <code>stopped</code> 结束，而 <strong>45.3%</strong>（693 万 token）的推理量发生在这些停滞轮次里。比如 <code>nextmode200</code> 有一局机械臂卡在 55.5 cm 高度下不去，模型单轮花 <strong>24,828 token</strong> 反复怀疑 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi></mrow><annotation encoding="application/x-tex">z</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span></span> 轴定义，最后发出的大步回缩还是走了 7 步就再次卡停。</li>
+<li><strong>自适应模式几乎锁死在慢思考</strong>：在 <code>adaptive_b</code> 的 11,578 轮中，模型自己请求 <code>&quot;next_mode&quot;: &quot;slow&quot;</code> 的比例高达 <strong>96.4%</strong>（仅 3.5% 请求 <code>fast</code>）；叠加卡死和抓后保护规则后，实际 <strong>97.1%</strong> 的轮次都在思考。面对持续不确定性时，未经微调的基座模型几乎不敢切到快速模式。</li>
+</ol>
+<h3 id="32-为什么大多数尝试会失败"><span class="heading-text">3.2 为什么大多数尝试会失败<a class="heading-anchor" href="#32-为什么大多数尝试会失败" aria-label="Link to subsection: 3.2 为什么大多数尝试会失败">#</a></span></h3>
+<p>除了耗尽物理步数与轮数上限，CoT 里反复暴露出三类直接导致失败的问题：</p>
+<ul>
+<li><strong>初始定位偏得太远，加上绝对角度误发</strong>：模型常常写出看似严密的几何推导，但起点估计本身就错得很离谱。抽查两条明确写出目标 XY 坐标的轨迹，奶油奶酪的坐标估计偏差为 <strong>9.8 cm</strong>，番茄酱高达 <strong>21.0 cm</strong>，后续十几轮微调全绕着空桌打转。此外，全库有 <strong>817 轮</strong>直接把观测到的绝对腕部滚转角（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mo>±</mo><mn>3.14</mn><mtext> rad</mtext></mrow><annotation encoding="application/x-tex">\approx \pm 3.14\text{ rad}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4831em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord">±</span><span class="mord">3.14</span><span class="mord text"><span class="mord"> rad</span></span></span></span></span></span>）填进相对增量字段，导致手腕瞬间拧歪。</li>
+<li><strong>脑子想对了，JSON 符号写反了</strong>：例如 <code>nextmode40</code> 牛奶盒任务第 3 轮中，思维链清清楚楚写着 <em>「Width is still 7.9 (open). Let me close it.」</em>，可落到 JSON 却输出了 <code>&quot;width&quot;: 3.0</code>。按正负号规则，正值是继续张开，于是夹爪停在 7.9 cm 一动不动。类似的误松问题在附录的专家接力测试里同样反复出现，甚至把正负号规则写进提示后仍难根治。</li>
+<li><strong>高频碰撞阻塞拖垮长程任务</strong>：像 <code>Long</code>（<code>libero_10</code>）这类多步骤桌面任务，近三成（28/94 局）直接因连续碰撞阻塞终止；而 <code>Spatial</code> 套件由于多个黑碗外形接近、桌面紧凑，75/80 局在反复小幅试探中耗尽了物理步数。</li>
+</ul>
+<h3 id="33-全部-5-次成功分别是怎么发生的"><span class="heading-text">3.3 全部 5 次成功分别是怎么发生的<a class="heading-anchor" href="#33-全部-5-次成功分别是怎么发生的" aria-label="Link to subsection: 3.3 全部 5 次成功分别是怎么发生的">#</a></span></h3>
+<p>把全库仅有的 5 次零样本成功逐轮翻出来看，可以直接分成截然不同的两类：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>成功回合</th>
 <th>任务</th>
 <th>模式</th>
 <th align="right">轮数</th>
 <th align="right">推理 token</th>
-<th>实际怎么成的</th>
+<th>真实发生的过程</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><code>full40</code> / <code>goal t7 tr0</code></td>
-<td>开炉灶</td>
+<td>开启炉灶</td>
 <td><code>nothink</code></td>
 <td align="right">4</td>
 <td align="right">0</td>
-<td><strong>误触</strong>：想压炉盘中心，没提旋钮，下降时顺手碰开</td>
+<td><strong>误触</strong>：模型本想按压炉盘中心，全程没提旋钮，下降时顺带碰开</td>
 </tr>
 <tr>
 <td><code>easy_work40_fast</code> / <code>goal t7 tr49</code></td>
-<td>开炉灶</td>
+<td>开启炉灶</td>
 <td><code>nothink</code></td>
 <td align="right">13</td>
 <td align="right">0</td>
-<td><strong>盲碰试错</strong>：认出旋钮后在 8 轮卡死里反复大角度拧腕碰开</td>
+<td><strong>接触试错</strong>：认出黑色旋钮后，在 8 轮卡死里反复大角度拧 yaw 碰巧转开</td>
 </tr>
 <tr>
 <td><code>libero90</code> / <code>t0 tr7</code></td>
-<td>关顶层抽屉</td>
+<td>关闭顶层抽屉</td>
 <td><code>nothink</code></td>
 <td align="right">22</td>
 <td align="right">0</td>
-<td><strong>蛮力复读</strong>：连续 18 轮一字不差发 <code>[5, 15, 0, ...]</code> 硬撞关</td>
+<td><strong>机械推合</strong>：第 5–22 轮连续 18 轮一字不差重复 <code>[5, 15, 0, ...]</code>，慢慢把抽屉顶关</td>
 </tr>
 <tr>
 <td><code>nextmode200</code> / <code>object t2 tr49</code></td>
-<td>沙拉酱进篮</td>
+<td>沙拉酱瓶放进篮子</td>
 <td><code>adaptive_b</code></td>
 <td align="right">32</td>
 <td align="right">10,142</td>
-<td><strong>真抓真放</strong>：7 次抓空后修准位置与深度，稳抓瓶身搬进篮子</td>
+<td><strong>完整抓放</strong>：经历 7 次抓空后修正前后偏移与抓握高度，稳抓瓶身并搬进篮子</td>
 </tr>
 <tr>
 <td><code>nextmode40</code> / <code>goal t2 tr23</code></td>
-<td>红酒瓶上柜</td>
+<td>红酒瓶放到柜顶</td>
 <td><code>adaptive_b</code></td>
 <td align="right">28</td>
 <td align="right">26,323</td>
-<td><strong>真抓真放</strong>：主动单轴探测确定方向，抓稳绕开木架放上柜顶</td>
+<td><strong>完整抓放</strong>：主动做单轴试探摸清腕相机轴向，抓稳瓶身绕过木架放到柜顶</td>
 </tr>
 </tbody></table></div>
-<p>3 次不思考的成功全是单接触推碰或误触；<strong>仅有的 2 次真正抓放成功，全靠开启思考后的纠错完成</strong>。</p>
-<h3 id="34-真正成功的-cot-长什么样"><span class="heading-text">3.4 真正成功的 CoT 长什么样？<a class="heading-anchor" href="#34-真正成功的-cot-长什么样" aria-label="Link to subsection: 3.4 真正成功的 CoT 长什么样？">#</a></span></h3>
-<figure class="figure" id="fig-4"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 04: 两条真正成功的抓放轨迹逐轮推理 token 分布（A、B），对比新指点接口的目标结构 opus100（C）。深色柱是定位、抓空诊断和绕障的思考高峰，浅色柱是常规闭爪与试提（仅 29–86 token）。"><img src="assets/success-vs-failure-token-profile.png" alt="两条真正成功的抓放轨迹逐轮推理 token 分布（A、B），对比新指点接口的目标结构 opus100（C）。深色柱是定位、抓空诊断和绕障的思考高峰，浅色柱是常规闭爪与试提（仅 29–86 token）。" width="1920" height="1310" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 04</span><span class="fig-caption">两条真正成功的抓放轨迹逐轮推理 token 分布（A、B），对比新指点接口的目标结构 opus100（C）。深色柱是定位、抓空诊断和绕障的思考高峰，浅色柱是常规闭爪与试提（仅 29–86 token）。</span></figcaption></figure>
-<p>这两局真成功的轨迹有三个共同点：</p>
+<p>对比一目了然：3 次 <code>nothink</code> 成功全部属于单次碰压或重复推合，没有一次完成抓取和搬运；而全库仅有的 <strong>2 次真正抓放成功，全部发生在开启思考之后</strong>。</p>
+<h3 id="34-如果不是误触真正成功的-cot-长什么样"><span class="heading-text">3.4 如果不是误触，真正成功的 CoT 长什么样<a class="heading-anchor" href="#34-如果不是误触真正成功的-cot-长什么样" aria-label="Link to subsection: 3.4 如果不是误触，真正成功的 CoT 长什么样">#</a></span></h3>
+<p>把这两局真正的成功轨迹，与同一沙拉酱任务的失败轨迹（<code>nextmode200 · object t2 tr4</code>，同样走了 32 轮但 30 轮卡死、烧掉 95,090 token）并排对照，成功的 CoT 呈现出三个非常清晰的特征：</p>
+<figure class="figure" id="fig-4"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 04: A、B 为两局真正抓放成功的逐轮推理 token 分布，C 为同一沙拉酱任务下的一局失败轨迹。成功轨迹只在定位、抓空诊断和遇障重规划时出现短促峰值，常规步骤回落到 29–86 token；失败轨迹则几乎每轮都在数千 token 里持续空转。"><img src="assets/success-vs-failure-token-profile.png" alt="A、B 为两局真正抓放成功的逐轮推理 token 分布，C 为同一沙拉酱任务下的一局失败轨迹。成功轨迹只在定位、抓空诊断和遇障重规划时出现短促峰值，常规步骤回落到 29–86 token；失败轨迹则几乎每轮都在数千 token 里持续空转。" width="1920" height="1350" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 04</span><span class="fig-caption">A、B 为两局真正抓放成功的逐轮推理 token 分布，C 为同一沙拉酱任务下的一局失败轨迹。成功轨迹只在定位、抓空诊断和遇障重规划时出现短促峰值，常规步骤回落到 29–86 token；失败轨迹则几乎每轮都在数千 token 里持续空转。</span></figcaption></figure>
 <ol>
-<li><strong>常规步骤极短，难处才拉长</strong>：两局中位数只有 <strong>159</strong> 和 <strong>108 token</strong>，闭爪、试提这类例行步骤只用 <strong>29–86 token</strong>（比如沙拉酱第 28 轮闭爪只有 62 token：确认宽瓶身在两指之间，直接闭爪）；大段思考只出现在<strong>首轮找目标</strong>、<strong>连续抓空排查原因</strong>和<strong>搬运遇障绕行</strong>。反观同一沙拉酱任务失败的一局（<code>t2 tr4</code>），32 轮烧了 <strong>95,090 token</strong>（中位数 2,576）还是失败。</li>
-<li><strong>用夹爪宽度 + 试提验真假</strong>：宽度缩到 <code>0.1–0.4 cm</code> 且瓶子没离桌，立刻认错重来；直到宽度卡在 <strong><code>3.4 cm</code></strong>（沙拉酱）和 <strong><code>1.5 cm</code></strong>（红酒瓶）并且抬起 12 cm 不掉，才切到搬运。</li>
-<li><strong>会改假设，甚至主动试探</strong>：沙拉酱抓瓶颈总打滑，模型第 16 轮前移 3 cm、第 27 轮多降 7 cm 去夹最宽的瓶肚；红酒瓶第 20 轮发现分不清腕相机 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">+x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal">x</span></span></span></span></span> 方向，干脆设计了一次单轴实验：<blockquote>
-<p><em>&quot;Let me just do a clean test: from current (x=42, y=-3.5), move x by +3 only, open gripper, inspect... I&#39;ll just pick +3 and observe. Decisive.&quot;</em>
-探清方向后，4 轮就抓起来放上了柜顶。</p>
+<li><strong>思考节奏随难度起伏，常规动作非常利落</strong>：两局真成功虽然总计花了 10,142 和 26,323 token，但单轮中位数只有 <strong>159</strong> 和 <strong>108 token</strong>。一旦对准，常规闭爪和试提往往只需要 <strong>29–86 token</strong>——例如沙拉酱瓶第 28 轮确认宽瓶身位于两指之间后直接下达闭爪指令，整段思维链只有 62 token：<blockquote>
+<p><em>&quot;The wrist view now shows the gripper is low and the wide glass bulb of the bottle is right between the two open fingers... Now close the gripper to grasp the bulb firmly.&quot;</em>
+大段思考几乎全部集中在三个节骨眼上：首轮找目标、连续抓空后的原因排查，以及搬运卡住后的绕障调整。反观同一任务的失败局（图 C），中位数高达 <strong>2,576 token</strong>，有 17 轮超过 2,000 token，却始终没能收敛。</p>
+</blockquote>
+</li>
+<li><strong>用夹爪宽度和试提做闭环验证</strong>：两局成功在闭爪之后都没有立刻把手臂拉向容器，而是先盯夹爪宽度并小幅上提。只要看到宽度收死到 <code>0.1–0.4 cm</code> 且瓶子留在桌上，就果断判定空抓并重新张开；直到宽度稳稳停在 <strong><code>3.4 cm</code></strong>（沙拉酱）和 <strong><code>1.5 cm</code></strong>（红酒瓶），并且上提 12 cm 后从画面确认物体跟着离桌，才切入搬运。</li>
+<li><strong>会推翻旧假设，甚至主动设计小实验</strong>：沙拉酱瓶连续几次滑脱后，模型第 16 轮判断手指偏在瓶身后方、前移 3 cm，第 27 轮又意识到总是夹在细瓶颈上，干脆多下降 7 cm 去抓宽玻璃瓶身。红酒瓶第 20 轮更典型：模型发现从之前混杂的移动里分不清腕相机纵轴对应 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">+x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal">x</span></span></span></span></span> 还是 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">-x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord mathnormal">x</span></span></span></span></span>，于是在思维链里直接给自己设计了一次干净的单轴测试：<blockquote>
+<p><em>&quot;Let me just do a clean test: from current (x=42, y=-3.5), move x by +3 only, open gripper, inspect... If bottle moves down (toward fingers) → correct direction is +x... I&#39;ll just pick +3 and observe. Decisive.&quot;</em>
+动完这一步看清方向后，模型在随后 4 轮内顺利抓起酒瓶并放到柜顶。</p>
 </blockquote>
 </li>
 </ol>
-<p>不过哪怕这两局成了，也耗了 28–32 轮、7–17 分钟，大部分时间都在和旧接口搏斗。对照图 4C 的新指点接口（<code>opus100</code>），同类抓放只需 <strong>7 步</strong>：只在选碗（<code>d0</code>）和搬向盘子（<code>d4</code>）各写约 <strong>35 词</strong>简短推理（<code>[short]</code>），其余 5 步全是 0 token 的 <code>[none]</code>。</p>
-<h2 id="四目前的问题与下一步"><span class="sec-num" aria-hidden="true">05</span><span class="heading-text">四、目前的问题与下一步<a class="heading-anchor" href="#四目前的问题与下一步" aria-label="Link to section: 四、目前的问题与下一步">#</a></span></h2>
-<p>现在卡在四个具体问题上：零样本位姿成功率太低（0.71%），没法在它上面直接学省 token；改提示词治不好锁死 <code>slow</code> 和摔碗；手头只有单张 46 GB L20（40 GB 可用），27B 微调不动，必须换同族的 Qwen3.5-2B / 4B 来训；另外指点接口对抽屉（Spatial 任务 4，专家 0/20）和深篮子等看不见底面的场景还缺两步走接近策略。</p>
-<p>接下来分四步推进：</p>
-<ol>
-<li><strong>用指点数据做冷启动微调（SFT）</strong>：拿 <code>expert_spatial</code>（174/200）和 <code>opus100</code>（100 局精简 CoT）先在 Qwen3.5-2B 上跑通 LoRA，再上 4B，先把验证集成功率拉过 30%、指点误差中位数压到 5 cm 以内。</li>
-<li><strong>同状态分叉，实测哪步值得思考</strong>：在能干活的策略上保存仿真快照，分别强制 <code>[none]</code>、<code>[short]</code>、<code>[long]</code> 各执行一次，看物理进展的真实差异，确认哪些步骤确实可以不思考。</li>
-<li><strong>闭环 PPO 训练策略自己选预算</strong>：把预算标签、推理和动作放进同一个 PPO 目标里训，每步奖励同时看物理进展和 token 长度：</li>
-</ol>
-<div class="math-block" data-eq="1"><div class="math-viewport"><div class="math-scroll"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mi>t</mi></msub><mo>=</mo><mi mathvariant="normal">Φ</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mo>−</mo><mi mathvariant="normal">Φ</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>−</mo><mi>λ</mi><mtext> </mtext><msub><mi>c</mi><mi>t</mi></msub><mo>+</mo><mn mathvariant="double-struck">1</mn><mo stretchy="false">[</mo><mtext>terminal</mtext><mo stretchy="false">]</mo><mtext> </mtext><mi>S</mi></mrow><annotation encoding="application/x-tex">r_t = \Phi(s_{t+1}) - \Phi(s_t) - \lambda\, c_t + \mathbb{1}[\text{terminal}]\, S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Φ</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Φ</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord mathnormal">λ</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mopen">[</span><span class="mord text"><span class="mord">terminal</span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span></span></div></div><span class="math-num" aria-hidden="true">(1)</span></div>
-<p>   其中 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Φ</mi><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\Phi(s)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Φ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></span> 只在训练期用来算进度（部署时不给模型看），<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">c_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> 是本步生成的 token 数，<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span></span> 是任务是否成功，<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span></span></span></span></span> 随验证集成功率自动调节，并对预算标签做独立保护，防止坍缩成全想或全不想。
-4. <strong>未见场景与异常恢复对照</strong>：和固定档位、统一压长度、随机切档、规则切档做同预算对比，检验能不能在保住成功率和抓空恢复能力的前提下，把推理开销压到全程长思考的 40% 以内。</p>
+<p>不过也能看到，即便在这两次表现最好的成功里，模型仍然用了 28–32 轮（耗时 7–17 分钟），大半精力还是消耗在把视觉画面折算成 7 维相对坐标上。</p>
+<h2 id="附录补充探索实验与-opus-55-尝试"><span class="sec-num" aria-hidden="true">05</span><span class="heading-text">附录：补充探索实验与 Opus 5.5 尝试<a class="heading-anchor" href="#附录补充探索实验与-opus-55-尝试" aria-label="Link to section: 附录：补充探索实验与 Opus 5.5 尝试">#</a></span></h2>
+<p>除了上面的标准 LIBERO-40 和 LIBERO-90 评测，我们还做了三组辅助探索，用来排查瓶颈来源与数据收集可行性：</p>
+<ul>
+<li><strong>A.1 自建简化场景与超长回合诊断（<code>easy_custom</code>、<code>long_unbounded2</code>）</strong>：为了确认失败是不是因为桌面太杂乱或任务步数太长，我们搭了把黑碗和盘子拉近到只差 6 cm 的近距离阶梯场景，跑了 30 局 <code>nothink</code> 与 5 局 <code>think</code>，结果依然 <strong>0/35 成功</strong>；另外把一局长程任务放宽到 150 轮上限（<code>long_unbounded2</code>），模型还是在坐标漂移中耗尽了全部轮次。这说明零样本位姿控制的卡点不在任务长度，而在三维空间定位本身。</li>
+<li><strong>A.2 专家中间状态接力对照（<code>hand32</code>、<code>grip16</code>）</strong>：为了单独观察抓取后的控制表现，我们先让脚本专家把碗抓起举到半空，再交给 Qwen3.8-27B 接管 4 轮。在 <code>hand32</code> 中，开启思考的 4 组 <code>lifted</code> 分支虽然看懂了碗在手里并朝盘子移动，但随后都发出了 <code>+1.0</code> 或 <code>+1.2</code> 的夹爪宽度调整，导致 <strong>4/4 全部松爪掉落</strong>。我们在 <code>grip16</code> 中进一步明确了夹爪正负号说明，结果思考模式下仍有 <strong>6/8</strong> 分支掉落，且平均推理长度翻倍到 1.2 万–1.4 万 token。这表明夹爪符号混淆很难靠调整文字说明彻底消除。</li>
+<li><strong>A.3 尝试让 Claude Opus 5.5 编写专家轨迹 CoT</strong>：在探索如何获取高质量短思维链时，我们也试图让 Claude Opus 5.5 基于仿真里的专家特权轨迹来补写对应的 CoT（并让它直接在仿真里试跑了少量回合）。但由于模型自身策略和输出习惯等原因，Opus 5.5 并不愿意给出完整、自然的内部思维链——实际交互里，它只愿意输出非常简短、偏模板化的说明（例如在 100 局专家数据中仅根据投影坐标写出每步约 35 词的简短提示，并未逐帧观察原始画面；直接交互试跑也只推进了 5 步便停止）。因此，这部分文本只能当作格式参考，无法代替模型在真实闭环里自己写出的自然 CoT。</li>
+</ul>
 </article>
 </div></div></main>
 <footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../index.html">全部文章</a><a href="../../index.html">Home</a><a href="#top">返回顶部 ↑</a></div></footer>

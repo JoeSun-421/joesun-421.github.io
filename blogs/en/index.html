@@ -18,14 +18,13 @@
 <link rel="stylesheet" href="../blog.css">
 </head><body class="page-index">
 <div class="wrap">
-<header class="topbar" id="top"><a class="brand" href="../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>
-<div class="topbar-right"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
+<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></header>
 <main class="index-shell"><header class="index-header"><div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div><h1>Blogs</h1><p>Technical notes on models, learning, and robotic execution.</p></header><ol class="post-list"><li class="post-item">
 <a class="post-card" href="../cot-audit-zeroshot-to-pointing/en/index.html">
 <div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time></div>
 <div class="post-item-body">
-<h2>Reading 705 Robot Traces: How LLMs Control an Arm, Waste Tokens, and Succeed</h2>
-<p>Reading through 705 zero-shot Qwen3.8-27B runs on LIBERO (15.30M reasoning tokens): how the LLM controls the arm via JSON, why compute gets burned on coordinate math and stalls, 3 lucky/brute-force hits vs. 2 genuine pick-and-place recoveries, and why we are pivoting to a pointing interface.</p>
+<h2>Observations on Qwen3.8-27B&#39;s Chain of Thought in LIBERO Simulation</h2>
+<p>An empirical audit centered on LIBERO-40 (399 episodes) alongside LIBERO-90 and 15.30M reasoning tokens: examining how Qwen3.8-27B controls the arm via JSON, suite-level performance, token waste, failure causes, all 5 wins, plus exploratory checks and an appendix on attempting to elicit expert-trajectory CoT from Claude Opus 5.5.</p>
 <span class="post-read-more">Read essay <span aria-hidden="true">→</span></span>
 </div></a></li>
 <li class="post-item">

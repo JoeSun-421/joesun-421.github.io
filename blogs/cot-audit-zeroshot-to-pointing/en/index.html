@@ -1,14 +1,14 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="Reading through 705 zero-shot Qwen3.8-27B runs on LIBERO (15.30M reasoning tokens): how the LLM controls the arm via JSON, why compute gets burned on coordinate math and stalls, 3 lucky/brute-force hits vs. 2 genuine pick-and-place recoveries, and why we are pivoting to a pointing interface.">
+<meta name="description" content="An empirical audit centered on LIBERO-40 (399 episodes) alongside LIBERO-90 and 15.30M reasoning tokens: examining how Qwen3.8-27B controls the arm via JSON, suite-level performance, token waste, failure causes, all 5 wins, plus exploratory checks and an appendix on attempting to elicit expert-trajectory CoT from Claude Opus 5.5.">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
-<meta property="og:title" content="Reading 705 Robot Traces: How LLMs Control an Arm, Waste Tokens, and Succeed — Zhaoyuan Sun">
-<meta property="og:description" content="Reading through 705 zero-shot Qwen3.8-27B runs on LIBERO (15.30M reasoning tokens): how the LLM controls the arm via JSON, why compute gets burned on coordinate math and stalls, 3 lucky/brute-force hits vs. 2 genuine pick-and-place recoveries, and why we are pivoting to a pointing interface.">
+<meta property="og:title" content="Observations on Qwen3.8-27B&#39;s Chain of Thought in LIBERO Simulation — Zhaoyuan Sun">
+<meta property="og:description" content="An empirical audit centered on LIBERO-40 (399 episodes) alongside LIBERO-90 and 15.30M reasoning tokens: examining how Qwen3.8-27B controls the arm via JSON, suite-level performance, token waste, failure causes, all 5 wins, plus exploratory checks and an appendix on attempting to elicit expert-trajectory CoT from Claude Opus 5.5.">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/en/">
-<title>Reading 705 Robot Traces: How LLMs Control an Arm, Waste Tokens, and Succeed — Zhaoyuan Sun</title>
+<title>Observations on Qwen3.8-27B&#39;s Chain of Thought in LIBERO Simulation — Zhaoyuan Sun</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/en/">
 <link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/">
@@ -17,80 +17,84 @@
 <link rel="stylesheet" href="../../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../../blog.css">
 <link rel="stylesheet" href="../../../assets/vendor/katex-0.19.1/katex.min.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Reading 705 Robot Traces: How LLMs Control an Arm, Waste Tokens, and Succeed","datePublished":"2026-12-02","dateModified":"2026-12-02","inLanguage":"en","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/en/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Observations on Qwen3.8-27B's Chain of Thought in LIBERO Simulation","datePublished":"2026-12-02","dateModified":"2026-12-02","inLanguage":"en","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/en/"}</script>
 </head><body class="page-post">
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
-<header class="topbar" id="top"><a class="brand" href="../../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>
-<div class="topbar-right"><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
+<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></header>
 <main class="post-shell">
 <header class="post-header">
 <div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
-<h1>Reading 705 Robot Traces: How LLMs Control an Arm, Waste Tokens, and Succeed</h1>
+<h1>Observations on Qwen3.8-27B&#39;s Chain of Thought in LIBERO Simulation</h1>
 <div class="post-meta"><span class="meta-group"><time datetime="2026-12-02">2026-12-02</time></span></div>
 </header>
 <div class="article-layout">
 <aside class="toc-rail" aria-label="Table of contents">
 <div class="toc-rail-inner">
 <div class="toc-title">Contents</div>
-<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#abstract" title="Abstract"><span class="toc-num">01</span><span class="toc-label">Abstract</span></a></li><li><a class="toc-sec-link" href="#1-how-the-llm-controls-the-arm" title="1. How the LLM Controls the Arm"><span class="toc-num">02</span><span class="toc-label">1. How the LLM Controls the Arm</span></a><ul class="toc-sublist"><li><a href="#json-output-format">JSON Output Format</a></li></ul></li><li><a class="toc-sec-link" href="#2-experiments-data-volume-and-success-rates" title="2. Experiments, Data Volume, and Success Rates"><span class="toc-num">03</span><span class="toc-label">2. Experiments, Data Volume, and Success Rates</span></a></li><li><a class="toc-sec-link" href="#3-what-we-found-in-the-cot-logs" title="3. What We Found in the CoT Logs"><span class="toc-num">04</span><span class="toc-label">3. What We Found in the CoT Logs</span></a><ul class="toc-sublist"><li><a href="#31-where-1530m-reasoning-tokens-go">3.1 Where 15.30M Reasoning Tokens Go</a></li><li><a href="#32-why-most-runs-fail">3.2 Why Most Runs Fail</a></li><li><a href="#33-all-5-zero-shot-wins-3-hits-vs-2-real-pick-and-places">3.3 All 5 Zero-Shot Wins: 3 Hits vs. 2 Real Pick-and-Places</a></li><li><a href="#34-what-genuine-successful-cot-looks-like">3.4 What Genuine Successful CoT Looks Like</a></li></ul></li><li><a class="toc-sec-link" href="#4-open-problems-and-next-steps" title="4. Open Problems and Next Steps"><span class="toc-num">05</span><span class="toc-label">4. Open Problems and Next Steps</span></a></li></ol></nav>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#tldr" title="TL;DR"><span class="toc-num">01</span><span class="toc-label">TL;DR</span></a></li><li><a class="toc-sec-link" href="#1-experimental-setup-libero-40-evaluation-and-llm-control" title="1. Experimental Setup: LIBERO-40 Evaluation and LLM Control"><span class="toc-num">02</span><span class="toc-label">1. Experimental Setup: LIBERO-40 Evaluation and LLM Control</span></a><ul class="toc-sublist"><li><a href="#11-what-we-evaluated">1.1 What We Evaluated</a></li><li><a href="#12-how-the-llm-controls-the-robot-arm">1.2 How the LLM Controls the Robot Arm</a></li><li><a href="#13-json-output-pattern">1.3 JSON Output Pattern</a></li></ul></li><li><a class="toc-sec-link" href="#2-data-volume-task-composition-and-success-rates" title="2. Data Volume, Task Composition, and Success Rates"><span class="toc-num">03</span><span class="toc-label">2. Data Volume, Task Composition, and Success Rates</span></a><ul class="toc-sublist"><li><a href="#21-experiment-batches-and-scale">2.1 Experiment Batches and Scale</a></li><li><a href="#22-breakdown-of-libero-40-task-types">2.2 Breakdown of LIBERO-40 Task Types</a></li></ul></li><li><a class="toc-sec-link" href="#3-cot-analysis" title="3. CoT Analysis"><span class="toc-num">04</span><span class="toc-label">3. CoT Analysis</span></a><ul class="toc-sublist"><li><a href="#31-where-reasoning-compute-is-wasted">3.1 Where Reasoning Compute Is Wasted</a></li><li><a href="#32-why-most-runs-fail">3.2 Why Most Runs Fail</a></li><li><a href="#33-how-all-5-successes-happened">3.3 How All 5 Successes Happened</a></li><li><a href="#34-what-genuine-successful-cot-looks-like">3.4 What Genuine Successful CoT Looks Like</a></li></ul></li><li><a class="toc-sec-link" href="#appendix-exploratory-tests-and-the-opus-55-cot-attempt" title="Appendix: Exploratory Tests and the Opus 5.5 CoT Attempt"><span class="toc-num">05</span><span class="toc-label">Appendix: Exploratory Tests and the Opus 5.5 CoT Attempt</span></a></li></ol></nav>
 <a class="toc-top" href="#top">↑ Back to top</a>
 </div></aside>
 <div class="article-main">
 <details class="toc-mobile">
 <summary><span>Contents</span><span class="toc-summary-meta">5 sections</span></summary>
-<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#abstract" title="Abstract"><span class="toc-num">01</span><span class="toc-label">Abstract</span></a></li><li><a class="toc-sec-link" href="#1-how-the-llm-controls-the-arm" title="1. How the LLM Controls the Arm"><span class="toc-num">02</span><span class="toc-label">1. How the LLM Controls the Arm</span></a><ul class="toc-sublist"><li><a href="#json-output-format">JSON Output Format</a></li></ul></li><li><a class="toc-sec-link" href="#2-experiments-data-volume-and-success-rates" title="2. Experiments, Data Volume, and Success Rates"><span class="toc-num">03</span><span class="toc-label">2. Experiments, Data Volume, and Success Rates</span></a></li><li><a class="toc-sec-link" href="#3-what-we-found-in-the-cot-logs" title="3. What We Found in the CoT Logs"><span class="toc-num">04</span><span class="toc-label">3. What We Found in the CoT Logs</span></a><ul class="toc-sublist"><li><a href="#31-where-1530m-reasoning-tokens-go">3.1 Where 15.30M Reasoning Tokens Go</a></li><li><a href="#32-why-most-runs-fail">3.2 Why Most Runs Fail</a></li><li><a href="#33-all-5-zero-shot-wins-3-hits-vs-2-real-pick-and-places">3.3 All 5 Zero-Shot Wins: 3 Hits vs. 2 Real Pick-and-Places</a></li><li><a href="#34-what-genuine-successful-cot-looks-like">3.4 What Genuine Successful CoT Looks Like</a></li></ul></li><li><a class="toc-sec-link" href="#4-open-problems-and-next-steps" title="4. Open Problems and Next Steps"><span class="toc-num">05</span><span class="toc-label">4. Open Problems and Next Steps</span></a></li></ol></nav>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#tldr" title="TL;DR"><span class="toc-num">01</span><span class="toc-label">TL;DR</span></a></li><li><a class="toc-sec-link" href="#1-experimental-setup-libero-40-evaluation-and-llm-control" title="1. Experimental Setup: LIBERO-40 Evaluation and LLM Control"><span class="toc-num">02</span><span class="toc-label">1. Experimental Setup: LIBERO-40 Evaluation and LLM Control</span></a><ul class="toc-sublist"><li><a href="#11-what-we-evaluated">1.1 What We Evaluated</a></li><li><a href="#12-how-the-llm-controls-the-robot-arm">1.2 How the LLM Controls the Robot Arm</a></li><li><a href="#13-json-output-pattern">1.3 JSON Output Pattern</a></li></ul></li><li><a class="toc-sec-link" href="#2-data-volume-task-composition-and-success-rates" title="2. Data Volume, Task Composition, and Success Rates"><span class="toc-num">03</span><span class="toc-label">2. Data Volume, Task Composition, and Success Rates</span></a><ul class="toc-sublist"><li><a href="#21-experiment-batches-and-scale">2.1 Experiment Batches and Scale</a></li><li><a href="#22-breakdown-of-libero-40-task-types">2.2 Breakdown of LIBERO-40 Task Types</a></li></ul></li><li><a class="toc-sec-link" href="#3-cot-analysis" title="3. CoT Analysis"><span class="toc-num">04</span><span class="toc-label">3. CoT Analysis</span></a><ul class="toc-sublist"><li><a href="#31-where-reasoning-compute-is-wasted">3.1 Where Reasoning Compute Is Wasted</a></li><li><a href="#32-why-most-runs-fail">3.2 Why Most Runs Fail</a></li><li><a href="#33-how-all-5-successes-happened">3.3 How All 5 Successes Happened</a></li><li><a href="#34-what-genuine-successful-cot-looks-like">3.4 What Genuine Successful CoT Looks Like</a></li></ul></li><li><a class="toc-sec-link" href="#appendix-exploratory-tests-and-the-opus-55-cot-attempt" title="Appendix: Exploratory Tests and the Opus 5.5 CoT Attempt"><span class="toc-num">05</span><span class="toc-label">Appendix: Exploratory Tests and the Opus 5.5 CoT Attempt</span></a></li></ol></nav>
 </details>
-<article class="prose"><h2 id="abstract"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">Abstract<a class="heading-anchor" href="#abstract" aria-label="Link to section: Abstract">#</a></span></h2>
-<p>We ran Qwen3.8-27B zero-shot on LIBERO—reading camera frames and writing JSON commands directly—for 705 episodes, 26,164 turns, and 15.30M chain-of-thought (CoT) tokens. Only 5 episodes succeeded (0.71%), and in 88.4% of runs the gripper never got within 5 cm of the target object. After reading through the actual CoT logs, this post covers four things: how the LLM drives the arm via JSON, how much data we collected, where tokens go to waste and what the only two real pick-and-place wins look like, and why we are switching to a pointing interface to train smaller Qwen3.5 models.</p>
-<h2 id="1-how-the-llm-controls-the-arm"><span class="sec-num" aria-hidden="true">02</span><span class="heading-text">1. How the LLM Controls the Arm<a class="heading-anchor" href="#1-how-the-llm-controls-the-arm" aria-label="Link to section: 1. How the LLM Controls the Arm">#</a></span></h2>
-<p>We do not attach a separate action head. A general vision-language model controls the robot through text in a four-step loop:</p>
+<article class="prose"><h2 id="tldr"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">TL;DR<a class="heading-anchor" href="#tldr" aria-label="Link to section: TL;DR">#</a></span></h2>
+<p>To see how an untrained reasoning model behaves when controlling a robot arm directly through text, we evaluated zero-shot Qwen3.8-27B in LIBERO using structured JSON commands. Centering on <strong>LIBERO-40</strong> (40 standard tasks across four suites), we ran <strong>399 episodes</strong> (14,420 decision rounds, 15.07M reasoning tokens, <strong>4 wins / 1.00%</strong>), alongside 270 LIBERO-90 <code>nothink</code> episodes (1 win) and 36 exploratory checks in the Appendix—totaling <strong>705 zero-shot episodes, 26,164 rounds, 15.30M reasoning tokens, and 5 wins (0.71%)</strong>.</p>
+<p>Reading through these chain-of-thought (CoT) traces reveals three clear issues:</p>
+<ul>
+<li><strong>Most runs never reach the object</strong>: In <strong>88.4%</strong> of episodes, the gripper never comes within 5 cm of the target. Enabling thinking reliably improves movement direction (median closest approach tightens from 23.1 cm to 16.5 cm), yet still falls short of the 8 cm finger span needed to grasp.</li>
+<li><strong>Compute drains into coordinate arithmetic and stalls</strong>: <strong>98.4%</strong> of reasoning tokens are spent converting camera views into robot base axes; the longest <strong>18.8%</strong> of thinking rounds eat <strong>68.2%</strong> of all tokens; <strong>45.3%</strong> occur on stalled turns; and adaptive routing locks onto slow mode <strong>96.4%</strong> of the time.</li>
+<li><strong>Useful thinking looks nothing like stalled churn</strong>: Of the 5 wins, the 3 <code>nothink</code> successes were accidental contact or verbatim repeated pushing. Both genuine pick-and-place completions relied on thinking for error diagnosis, grasp checks, and active probing—while staying concise on routine steps.</li>
+</ul>
+<h2 id="1-experimental-setup-libero-40-evaluation-and-llm-control"><span class="sec-num" aria-hidden="true">02</span><span class="heading-text">1. Experimental Setup: LIBERO-40 Evaluation and LLM Control<a class="heading-anchor" href="#1-experimental-setup-libero-40-evaluation-and-llm-control" aria-label="Link to section: 1. Experimental Setup: LIBERO-40 Evaluation and LLM Control">#</a></span></h2>
+<h3 id="11-what-we-evaluated"><span class="heading-text">1.1 What We Evaluated<a class="heading-anchor" href="#11-what-we-evaluated" aria-label="Link to subsection: 1.1 What We Evaluated">#</a></span></h3>
+<p>Our main experiments focus on <strong>LIBERO-40</strong>, a standard benchmark of 40 tabletop manipulation tasks grouped into four 10-task suites covering spatial relations, object recognition, diverse goals, and long-horizon sequences. Using the same low-level controller throughout, we compared Qwen3.8-27B under three modes:</p>
+<ul>
+<li><strong><code>nothink</code></strong>: Thinking disabled; outputs the status line and action JSON directly.</li>
+<li><strong><code>think</code></strong>: Native thinking enabled on every turn for paired comparison against <code>nothink</code>.</li>
+<li><strong><code>adaptive_b</code></strong>: The model chooses whether the next turn should run in <code>fast</code> (no thinking) or <code>slow</code> (thinking) mode, paired with automatic escalation guards after controller stalls and grasps.</li>
+</ul>
+<p>Beyond LIBERO-40, we ran a 270-episode <code>nothink</code> sweep on <strong>LIBERO-90</strong> (90 tasks × 3 trials) to verify the broader zero-shot floor. Custom exploratory checks—short-distance simplified scenes, expert handover trials, a 150-round diagnostic, and our attempt to elicit expert-trajectory CoT from Claude Opus 5.5—are separated into the Appendix.</p>
+<h3 id="12-how-the-llm-controls-the-robot-arm"><span class="heading-text">1.2 How the LLM Controls the Robot Arm<a class="heading-anchor" href="#12-how-the-llm-controls-the-robot-arm" aria-label="Link to subsection: 1.2 How the LLM Controls the Robot Arm">#</a></span></h3>
+<p>Control stays fully LLM-native with no separate continuous action head. Each closed-loop decision round runs in four steps:</p>
 <ol>
-<li><strong>Read images and state</strong>: MuJoCo renders two 512×512 views (a fixed third-person view and a wrist camera) and passes them with the instruction, arm pose, gripper width, and brief replies from prior turns (old thinking traces are omitted from history).</li>
-<li><strong>Think and emit JSON</strong>: Depending on the mode (<code>nothink</code>, fixed <code>think</code>, or self-switched <code>adaptive_b</code>), the model optionally writes CoT, then outputs a short status line and one JSON action block.</li>
-<li><strong>Run the controller</strong>: A parser sends the JSON to MuJoCo&#39;s Operational Space Controller (OSC), which moves smoothly over dozens of physics steps and returns <code>reached</code>, <code>stopped</code> (collision or joint limit), <code>timeout</code>, <code>budget</code> (step cap hit), or <code>done</code> (task succeeded).</li>
-<li><strong>Loop on fresh frames</strong>.</li>
+<li><strong>Dual-view observation and state</strong>: MuJoCo renders two 512×512 RGB frames—a fixed third-person view showing tabletop layout and a wrist camera showing close-range geometry near the fingers—alongside the task instruction, current arm pose, gripper width, and short replies from previous turns (past native CoT is omitted to keep context bounded).</li>
+<li><strong>Reasoning and JSON output</strong>: On thinking rounds, the model generates native CoT first, followed by a brief status line and one JSON action block.</li>
+<li><strong>Smooth low-level execution</strong>: A parser passes the 7-D relative command to MuJoCo&#39;s Operational Space Controller (OSC), which executes smoothly over dozens of velocity-capped physics steps until returning one of five outcomes: <code>reached</code>, <code>stopped</code> (collision or joint limit), <code>timeout</code>, <code>budget</code> (episode step limit hit), or <code>done</code> (task solved).</li>
+<li><strong>Feedback loop</strong>: Updated camera images, robot state, and controller status return to the model for the next turn.</li>
 </ol>
-<figure class="figure" id="fig-1"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 01: Two control interfaces sharing the same dual-camera views and OSC controller: left, the 7-D pose-delta interface used in the 705 zero-shot runs; right, the new image-pointing and discrete gripper interface."><img src="../assets/control-loop-comparison.png" alt="Two control interfaces sharing the same dual-camera views and OSC controller: left, the 7-D pose-delta interface used in the 705 zero-shot runs; right, the new image-pointing and discrete gripper interface." width="1920" height="1350" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 01</span><span class="fig-caption">Two control interfaces sharing the same dual-camera views and OSC controller: left, the 7-D pose-delta interface used in the 705 zero-shot runs; right, the new image-pointing and discrete gripper interface.</span></figcaption></figure>
-<h3 id="json-output-format"><span class="heading-text">JSON Output Format<a class="heading-anchor" href="#json-output-format" aria-label="Link to subsection: JSON Output Format">#</a></span></h3>
-<p>The 705 zero-shot runs used <strong>7-D relative deltas</strong> (cm for position and gripper width, radians for angles). Here is a verbatim turn from a winning salad-dressing run (<code>nextmode200</code>, round 28):</p>
+<h3 id="13-json-output-pattern"><span class="heading-text">1.3 JSON Output Pattern<a class="heading-anchor" href="#13-json-output-pattern" aria-label="Link to subsection: 1.3 JSON Output Pattern">#</a></span></h3>
+<p>Qwen3.8-27B drives the arm through <strong>7-D relative pose deltas</strong> (centimetres for translation and gripper width, radians for rotation). Below is an actual output from round 28 of a successful salad-dressing pick-and-place (<code>nextmode200</code>):</p>
 <pre><code class="language-json">{
   &quot;arm&quot;: { &quot;x&quot;: 0.0, &quot;y&quot;: 0.0, &quot;z&quot;: 0.0, &quot;roll&quot;: 0.0, &quot;pitch&quot;: 0.0, &quot;yaw&quot;: 0.0 },
   &quot;gripper&quot;: { &quot;width&quot;: -6.5 },
   &quot;next_mode&quot;: &quot;slow&quot;
 }
 </code></pre>
-<p>Two rules matter: every <code>arm</code> value is a <strong>relative delta</strong>, and <code>gripper.width</code> acts by sign—<strong>negative closes, positive opens, <code>0.0</code> holds</strong>. In <code>adaptive_b</code>, <code>next_mode</code> requests <code>fast</code> or <code>slow</code> for the next turn.</p>
-<p>Asking an LLM to convert camera pixels into base-frame centimetres and remember gripper signs every step turned out to be the main bottleneck. Our new interface simplifies control to <strong>pointing on the image plus discrete open/close</strong>, prefixed by a budget tag (<code>[none]</code> or <code>[short]</code>):</p>
-<pre><code class="language-text">&lt;think&gt;
-[short] Two black bowls. Plate at (772, 726), ramekin at (707, 518);
-the bowl at (743, 621) sits between them. Hover over its right rim.
-&lt;/think&gt;
-</code></pre>
-<pre><code class="language-json">{&quot;op&quot;: &quot;move&quot;, &quot;cam&quot;: &quot;agent&quot;, &quot;x&quot;: 794.5, &quot;y&quot;: 600.8, &quot;h&quot;: 9.9}
-</code></pre>
-<pre><code class="language-text">&lt;think&gt;[none]&lt;/think&gt;
-</code></pre>
-<pre><code class="language-json">{&quot;op&quot;: &quot;grip&quot;, &quot;state&quot;: &quot;close&quot;}
-</code></pre>
-<p>There are just three commands: <code>move</code> (point on a 0–1000 grid; the controller uses depth and calibration to back-project a 3-D point plus height <code>h</code> cm), <code>lift</code> (vertical move <code>dz</code> cm), and <code>grip</code> (<code>&quot;open&quot;</code> or <code>&quot;close&quot;</code>). A 10 cm pointed move lands within 0.05 cm, and gripper sign mix-ups disappear.</p>
-<h2 id="2-experiments-data-volume-and-success-rates"><span class="sec-num" aria-hidden="true">03</span><span class="heading-text">2. Experiments, Data Volume, and Success Rates<a class="heading-anchor" href="#2-experiments-data-volume-and-success-rates" aria-label="Link to section: 2. Experiments, Data Volume, and Success Rates">#</a></span></h2>
-<p>We ran three groups of experiments on LIBERO: 9 zero-shot pose batches, 2 handover pilots starting partway through an expert rollout (<code>hand32</code> / <code>grip16</code>), and pointing-interface expert datasets (<code>expert_spatial</code> / <code>opus100</code>).</p>
+<p>Two rules govern this output: all six <code>arm</code> fields are <strong>deltas relative to the current pose</strong>, not absolute targets; and <code>gripper.width</code> acts by sign—<strong>negative values close the gripper, positive values open it, and <code>0.0</code> holds</strong>. <code>next_mode</code> is used only in <code>adaptive_b</code> to pick the next turn&#39;s mode.</p>
+<figure class="figure" id="fig-1"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 01: Qwen3.8-27B's closed-loop JSON control pipeline on LIBERO and its three reasoning modes."><img src="../assets/control-loop-comparison.png" alt="Qwen3.8-27B's closed-loop JSON control pipeline on LIBERO and its three reasoning modes." width="1920" height="1250" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 01</span><span class="fig-caption">Qwen3.8-27B's closed-loop JSON control pipeline on LIBERO and its three reasoning modes.</span></figcaption></figure>
+<h2 id="2-data-volume-task-composition-and-success-rates"><span class="sec-num" aria-hidden="true">03</span><span class="heading-text">2. Data Volume, Task Composition, and Success Rates<a class="heading-anchor" href="#2-data-volume-task-composition-and-success-rates" aria-label="Link to section: 2. Data Volume, Task Composition, and Success Rates">#</a></span></h2>
+<h3 id="21-experiment-batches-and-scale"><span class="heading-text">2.1 Experiment Batches and Scale<a class="heading-anchor" href="#21-experiment-batches-and-scale" aria-label="Link to subsection: 2.1 Experiment Batches and Scale">#</a></span></h3>
+<p>Across standard LIBERO, we ran 5 LIBERO-40 batches (399 episodes) and 1 LIBERO-90 scale check (270 episodes). All zero-shot runs were deterministically replayed in MuJoCo without model calls to verify outcomes:</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
-<th>Batch / Dataset</th>
+<th>Batch</th>
+<th>Scope</th>
 <th>Mode</th>
 <th align="right">Episodes</th>
-<th align="right">Turns</th>
-<th align="right">Thinking Turns</th>
+<th align="right">Rounds</th>
+<th align="right">Thinking Rounds</th>
 <th align="right">Reasoning Tokens</th>
 <th align="right">Wins</th>
 <th align="right">Success Rate</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>full40</code> (40 paired tasks)</td>
+<td><code>full40</code></td>
+<td>LIBERO-40 (40 paired tasks, temp=0)</td>
 <td><code>think</code> + <code>nothink</code></td>
 <td align="right">80</td>
 <td align="right">1,290</td>
@@ -100,7 +104,8 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td align="right">1.25%</td>
 </tr>
 <tr>
-<td><code>nextmode40</code> (40 tasks)</td>
+<td><code>nextmode40</code></td>
+<td>LIBERO-40 (40 tasks, random trials)</td>
 <td><code>adaptive_b</code></td>
 <td align="right">40</td>
 <td align="right">1,638</td>
@@ -110,7 +115,8 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td align="right">2.50%</td>
 </tr>
 <tr>
-<td><code>nextmode200</code> (40 × 5)</td>
+<td><code>nextmode200</code></td>
+<td>LIBERO-40 (40 tasks × 5 trials)</td>
 <td><code>adaptive_b</code></td>
 <td align="right">199*</td>
 <td align="right">8,078</td>
@@ -120,17 +126,41 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td align="right">0.50%</td>
 </tr>
 <tr>
-<td><code>easy_work40</code> / <code>_fast</code></td>
-<td><code>adaptive_b</code> / <code>nothink</code></td>
-<td align="right">80</td>
-<td align="right">3,414</td>
+<td><code>easy_work40</code></td>
+<td>Easier LIBERO-40 subset (Goal 25 / Obj 8 / Long 7)</td>
+<td><code>adaptive_b</code></td>
+<td align="right">40</td>
+<td align="right">1,712</td>
 <td align="right">1,606</td>
 <td align="right">1,851,704</td>
-<td align="right">1</td>
-<td align="right">1.25%</td>
+<td align="right">0</td>
+<td align="right">0.00%</td>
 </tr>
 <tr>
-<td><code>libero90</code> (90 × 3)</td>
+<td><code>easy_work40_fast</code></td>
+<td>Matched 40-episode control</td>
+<td><code>nothink</code></td>
+<td align="right">40</td>
+<td align="right">1,702</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td align="right">2.50%</td>
+</tr>
+<tr>
+<td><strong>LIBERO-40 Subtotal</strong></td>
+<td><strong>4 suites × 10 tasks</strong></td>
+<td><strong>Mixed</strong></td>
+<td align="right"><strong>399</strong></td>
+<td align="right"><strong>14,420</strong></td>
+<td align="right"><strong>11,794</strong></td>
+<td align="right"><strong>15,067,874</strong></td>
+<td align="right"><strong>4</strong></td>
+<td align="right"><strong>1.00%</strong></td>
+</tr>
+<tr>
+<td><code>libero90</code></td>
+<td>LIBERO-90 (90 tasks × 3 trials)</td>
 <td><code>nothink</code></td>
 <td align="right">270</td>
 <td align="right">10,650</td>
@@ -140,88 +170,106 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td align="right">0.37%</td>
 </tr>
 <tr>
-<td><code>easy_custom</code> + <code>long_unbounded2</code></td>
-<td><code>nothink</code> / <code>think</code> / <code>adaptive_b</code></td>
-<td align="right">36</td>
-<td align="right">1,094</td>
-<td align="right">182</td>
-<td align="right">231,186</td>
-<td align="right">0</td>
-<td align="right">0.00%</td>
-</tr>
-<tr>
-<td><strong>Zero-Shot Total</strong></td>
-<td><strong>Qwen3.8-27B pose control</strong></td>
-<td align="right"><strong>705</strong></td>
-<td align="right"><strong>26,164</strong></td>
-<td align="right"><strong>11,976</strong></td>
-<td align="right"><strong>15,299,060</strong></td>
+<td><strong>Standard LIBERO Total</strong></td>
+<td><strong>LIBERO-40 + LIBERO-90</strong></td>
+<td><strong>Mixed</strong></td>
+<td align="right"><strong>669</strong></td>
+<td align="right"><strong>25,070</strong></td>
+<td align="right"><strong>11,794</strong></td>
+<td align="right"><strong>15,067,874</strong></td>
 <td align="right"><strong>5</strong></td>
-<td align="right"><strong>0.71%</strong></td>
-</tr>
-<tr>
-<td><code>hand32</code> / <code>grip16</code> (handover)</td>
-<td><code>think</code> / <code>nothink</code></td>
-<td align="right">48</td>
-<td align="right">192</td>
-<td align="right">96</td>
-<td align="right">—</td>
-<td align="right">1</td>
-<td align="right">2.08%</td>
-</tr>
-<tr>
-<td><code>expert_spatial</code> (pointing expert)</td>
-<td><code>[short]</code> / <code>[none]</code> / <code>[long]</code></td>
-<td align="right">200</td>
-<td align="right">1,399</td>
-<td align="right">—</td>
-<td align="right">—</td>
-<td align="right">174</td>
-<td align="right">87.0%</td>
-</tr>
-<tr>
-<td><code>opus100</code> (concise CoT overlay)</td>
-<td><code>[short]</code> / <code>[none]</code></td>
-<td align="right">100</td>
-<td align="right">700</td>
-<td align="right">200 <code>[short]</code></td>
-<td align="right">—</td>
-<td align="right">100</td>
-<td align="right">100%**</td>
+<td align="right"><strong>0.75%</strong></td>
 </tr>
 </tbody></table></div>
 <blockquote>
-<p>*Excludes 1 gate-stopped run and 10 hand-authored <code>ref10</code> demos.<br>**20 of the 26 failures in <code>expert_spatial</code> are task 4 (bowl inside a drawer); the other 9 tasks succeed 174/180 times (96.7%). <code>opus100</code> keeps 100 winning action sequences and rewrites only their brief reasoning.</p>
+<p>*<code>nextmode200</code> had 1 additional gate-stopped episode with zero rounds. Including the 36 exploratory runs in the Appendix (<code>easy_custom</code> 35 + <code>long_unbounded2</code> 1) brings the full zero-shot pool to <strong>705 episodes, 26,164 rounds, 11,976 thinking rounds, 15,299,060 reasoning tokens, and 5 wins (0.71%)</strong>.</p>
 </blockquote>
-<p>Replaying all 705 zero-shot runs in MuJoCo against ground truth shows where they actually break down:</p>
-<figure class="figure" id="fig-2"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 02: Left: episode volume and success rate across batches. Right: furthest physical stage reached across 705 zero-shot replays and the paired full40 closest-approach comparison."><img src="../assets/experiment-scale-and-funnel.png" alt="Left: episode volume and success rate across batches. Right: furthest physical stage reached across 705 zero-shot replays and the paired full40 closest-approach comparison." width="1920" height="1220" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 02</span><span class="fig-caption">Left: episode volume and success rate across batches. Right: furthest physical stage reached across 705 zero-shot replays and the paired full40 closest-approach comparison.</span></figcaption></figure>
-<ul>
-<li><strong>88.4% (623/705) never reach the object</strong>: the arm never comes within 5 cm. Only 37 runs (5.2%) touch or grasp it, and just 9 (1.3%) lift it at least 3 cm.</li>
-<li><strong>Thinking does help direction, just not enough to grasp</strong>: on 33 paired pick-and-place tasks in <code>full40</code>, thinking reaches a median closest distance of <strong>16.5 cm</strong> vs. <strong>23.1 cm</strong> without thinking—closer in <strong>26 pairs vs. 6</strong> (<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.0005</mn></mrow><annotation encoding="application/x-tex">p = 0.0005</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.0005</span></span></span></span></span>). With an 8 cm gripper opening, 16.5 cm still grabs empty air; even 6 cm bowl-to-plate scenes (<code>easy_custom</code>) went 0/35.</li>
-</ul>
-<h2 id="3-what-we-found-in-the-cot-logs"><span class="sec-num" aria-hidden="true">04</span><span class="heading-text">3. What We Found in the CoT Logs<a class="heading-anchor" href="#3-what-we-found-in-the-cot-logs" aria-label="Link to section: 3. What We Found in the CoT Logs">#</a></span></h2>
-<h3 id="31-where-1530m-reasoning-tokens-go"><span class="heading-text">3.1 Where 15.30M Reasoning Tokens Go<a class="heading-anchor" href="#31-where-1530m-reasoning-tokens-go" aria-label="Link to subsection: 3.1 Where 15.30M Reasoning Tokens Go">#</a></span></h3>
-<p>Across 11,976 thinking turns, trace length is heavily skewed: median <strong>467 tokens</strong>, mean <strong>1,278</strong>, top 18.8% (&gt;2,000 tokens) burning <strong>68.2%</strong> of all tokens, and a single-turn peak of <strong>56,137 tokens</strong>.</p>
-<figure class="figure" id="fig-3"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 03: Left: share of thinking turns vs. share of total reasoning tokens by length bucket. Right: share of the 15.30M tokens spent in overlapping deliberation patterns, plus adaptive routing lock-in and roll-delta errors."><img src="../assets/cot-waste-heavy-tail.png" alt="Left: share of thinking turns vs. share of total reasoning tokens by length bucket. Right: share of the 15.30M tokens spent in overlapping deliberation patterns, plus adaptive routing lock-in and roll-delta errors." width="1920" height="1270" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 03</span><span class="fig-caption">Left: share of thinking turns vs. share of total reasoning tokens by length bucket. Right: share of the 15.30M tokens spent in overlapping deliberation patterns, plus adaptive routing lock-in and roll-delta errors.</span></figcaption></figure>
-<p>Four habits absorb almost all of the compute:</p>
-<ol>
-<li><strong>98.4% goes to mental coordinate math</strong>: 90.5% of thinking turns debate camera-to-base axes and cm scales. In the worst turn (<code>full40</code> BBQ sauce, round 1), the model wrote <strong>56,137 tokens</strong>, broke off mid-coordinate, emitted no JSON, and moved the arm <strong>0 steps</strong> (32 zero-step thinking turns total).</li>
-<li><strong>Self-doubt loops</strong>: Turns with <code>&quot;Wait&quot;</code> take <strong>95.0%</strong> of all reasoning tokens; turns with three or more <code>&quot;Hmm&quot;</code>s take <strong>73.4%</strong>; 269 turns repeat the exact same arithmetic equation twice or more in one trace.</li>
-<li><strong>Thinking while stuck</strong>: 32.1% of all turns stalled (<code>stopped</code>), and <strong>45.3%</strong> (6.93M tokens) of thinking went into stalled turns. One arm locked at 55.5 cm burned <strong>24,828 tokens</strong> questioning whether <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi></mrow><annotation encoding="application/x-tex">z</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span></span> even meant height before stalling again.</li>
-<li><strong>Refusing to switch to <code>fast</code></strong>: Across <code>adaptive_b</code>, the model asked for <code>slow</code> <strong>96.4%</strong> of the time (3.5% <code>fast</code>), ending up at <strong>97.1%</strong> effective <code>slow</code> after safety guards.</li>
-</ol>
-<h3 id="32-why-most-runs-fail"><span class="heading-text">3.2 Why Most Runs Fail<a class="heading-anchor" href="#32-why-most-runs-fail" aria-label="Link to subsection: 3.2 Why Most Runs Fail">#</a></span></h3>
-<p>Three concrete bugs stand out:</p>
-<ul>
-<li><strong>Wrong coordinates, tidy logic</strong>: In two checked traces stating explicit XY coordinates, estimates missed by <strong>9.8 cm</strong> (cream cheese) and <strong>21.0 cm</strong> (ketchup), and later turns kept tweaking around the wrong spot. On <strong>817 turns</strong>, the model also copied absolute roll (<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mo>±</mo><mn>3.14</mn></mrow><annotation encoding="application/x-tex">\approx \pm 3.14</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4831em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">±</span><span class="mord">3.14</span></span></span></span></span> rad) into a delta field, twisting the wrist sideways.</li>
-<li><strong>Saying &quot;close&quot; while sending &quot;open&quot;</strong>: On round 3 of <code>nextmode40</code> milk carton, the CoT writes <em>&quot;Width is still 7.9 (open). Let me close it.&quot;</em>—then sends <code>&quot;width&quot;: 3.0</code>, which commands opening.</li>
-<li><strong>Prompting doesn&#39;t fix it</strong>: In <code>hand32</code>, an expert lifted the bowl first and handed control to Qwen for 4 turns. Thinking carried the bowl toward the plate, then sent <code>+1.0</code> / <code>+1.2</code> to &quot;adjust&quot; the fingers and <strong>dropped 4/4 bowls</strong>. Writing the sign rule directly into the prompt (<code>grip16</code>) still dropped <strong>6/8</strong> thinking branches while doubling token count to ~12k–14k.</li>
-</ul>
-<h3 id="33-all-5-zero-shot-wins-3-hits-vs-2-real-pick-and-places"><span class="heading-text">3.3 All 5 Zero-Shot Wins: 3 Hits vs. 2 Real Pick-and-Places<a class="heading-anchor" href="#33-all-5-zero-shot-wins-3-hits-vs-2-real-pick-and-places" aria-label="Link to subsection: 3.3 All 5 Zero-Shot Wins: 3 Hits vs. 2 Real Pick-and-Places">#</a></span></h3>
+<h3 id="22-breakdown-of-libero-40-task-types"><span class="heading-text">2.2 Breakdown of LIBERO-40 Task Types<a class="heading-anchor" href="#22-breakdown-of-libero-40-task-types" aria-label="Link to subsection: 2.2 Breakdown of LIBERO-40 Task Types">#</a></span></h3>
+<p>Splitting the 399 LIBERO-40 runs across the four task suites highlights how each category behaves and terminates:</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
-<th>Winning Run</th>
+<th>Task Type</th>
+<th>Suite &amp; Size</th>
+<th>What It Tests &amp; Representative Tasks</th>
+<th align="right">Episodes</th>
+<th align="right">Rounds</th>
+<th align="right">Reasoning Tokens</th>
+<th align="right">Wins</th>
+<th>Dominant Terminations</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Spatial</strong></td>
+<td><code>libero_spatial</code> (10 tasks)</td>
+<td>Relative placement among look-alike bowls (e.g., bowl between plate and ramekin → plate)</td>
+<td align="right">80</td>
+<td align="right">2,384</td>
+<td align="right">3.23M</td>
+<td align="right">0 (0.0%)</td>
+<td>Step budget exhausted (75)</td>
+</tr>
+<tr>
+<td><strong>Object</strong></td>
+<td><code>libero_object</code> (10 tasks)</td>
+<td>Identifying varied items on a cluttered table (salad dressing, soup, ketchup → basket)</td>
+<td align="right">95</td>
+<td align="right">3,459</td>
+<td align="right">2.97M</td>
+<td align="right">1 (1.1%)</td>
+<td>Step budget (45), round cap (37)</td>
+</tr>
+<tr>
+<td><strong>Goal</strong></td>
+<td><code>libero_goal</code> (10 tasks)</td>
+<td>Diverse interactions: turn on stove, open drawer, wine bottle onto cabinet, bowl onto stove</td>
+<td align="right">130</td>
+<td align="right">4,731</td>
+<td align="right">4.28M</td>
+<td align="right">3 (2.3%)</td>
+<td>Step budget (60), round cap (44)</td>
+</tr>
+<tr>
+<td><strong>Long</strong></td>
+<td><code>libero_10</code> (10 tasks)</td>
+<td>Multi-step sequences (put two items in basket, turn on stove then place moka pot)</td>
+<td align="right">94</td>
+<td align="right">3,846</td>
+<td align="right">4.59M</td>
+<td align="right">0 (0.0%)</td>
+<td>Round cap (49), controller blocked (28)</td>
+</tr>
+</tbody></table></div>
+<figure class="figure" id="fig-2"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 02: Left: episode volume, wins, and reasoning tokens across LIBERO batches and the four LIBERO-40 task suites. Right: physical replay funnel across all 705 zero-shot runs and paired full40 closest-approach comparison."><img src="../assets/experiment-scale-and-funnel.png" alt="Left: episode volume, wins, and reasoning tokens across LIBERO batches and the four LIBERO-40 task suites. Right: physical replay funnel across all 705 zero-shot runs and paired full40 closest-approach comparison." width="1920" height="1250" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 02</span><span class="fig-caption">Left: episode volume, wins, and reasoning tokens across LIBERO batches and the four LIBERO-40 task suites. Right: physical replay funnel across all 705 zero-shot runs and paired full40 closest-approach comparison.</span></figcaption></figure>
+<p>Looking past the sub-1% win rate via deterministic replay gives a clearer view of physical progress:</p>
+<ul>
+<li><strong>Most runs stall before grasping</strong>: In <strong>623 of 705 runs (88.4%)</strong>, the gripper never comes within 5 cm of the target; only 37 runs (5.2%) achieve finger contact or a grasp, and just 9 (1.3%) lift the object by at least 3 cm.</li>
+<li><strong>Thinking improves approach direction, not precision</strong>: Across 33 paired pick-and-place tasks in <code>full40</code>, <code>think</code> achieves a median closest approach of <strong>16.5 cm</strong> versus <strong>23.1 cm</strong> for <code>nothink</code>, getting at least 1 cm closer in <strong>26 pairs versus 6</strong> (<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.0005</mn></mrow><annotation encoding="application/x-tex">p = 0.0005</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.0005</span></span></span></span></span>). Because the gripper opens only 8 cm wide, however, a 16.5 cm miss still closes on empty air.</li>
+</ul>
+<h2 id="3-cot-analysis"><span class="sec-num" aria-hidden="true">04</span><span class="heading-text">3. CoT Analysis<a class="heading-anchor" href="#3-cot-analysis" aria-label="Link to section: 3. CoT Analysis">#</a></span></h2>
+<h3 id="31-where-reasoning-compute-is-wasted"><span class="heading-text">3.1 Where Reasoning Compute Is Wasted<a class="heading-anchor" href="#31-where-reasoning-compute-is-wasted" aria-label="Link to subsection: 3.1 Where Reasoning Compute Is Wasted">#</a></span></h3>
+<p>Across all 11,976 turns containing native CoT (98.5% from LIBERO-40), trace length is heavily skewed: the median is <strong>467 tokens</strong> and the mean is <strong>1,278</strong>, while the longest <strong>18.8%</strong> of turns (&gt;2,000 tokens) consume <strong>68.2%</strong> of total reasoning compute, peaking at <strong>56,137 tokens</strong> in one round.</p>
+<figure class="figure" id="fig-3"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 03: Left: share of thinking rounds vs. share of reasoning tokens by length bucket. Right: token share covered by recurring CoT patterns, plus adaptive lock-in and absolute-roll counts."><img src="../assets/cot-waste-heavy-tail.png" alt="Left: share of thinking rounds vs. share of reasoning tokens by length bucket. Right: token share covered by recurring CoT patterns, plus adaptive lock-in and absolute-roll counts." width="1920" height="1270" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 03</span><span class="fig-caption">Left: share of thinking rounds vs. share of reasoning tokens by length bucket. Right: token share covered by recurring CoT patterns, plus adaptive lock-in and absolute-roll counts.</span></figcaption></figure>
+<p>Four patterns absorb most of this budget:</p>
+<ol>
+<li><strong>Mental coordinate conversion</strong>: <strong>90.5%</strong> of thinking turns (<strong>98.4%</strong> of tokens, ~15.05M) deliberate how third-person and wrist views map onto robot base <code>x/y/z</code> axes and centimetre scales. In the worst case (<code>full40</code> BBQ sauce, round 1), the model spends <strong>56,137 tokens</strong> checking object identity and axis signs, breaks off mid-coordinate with empty final output, and executes <strong>0 steps</strong>. Across all runs, <strong>32 thinking turns</strong> produced zero motion (134.5k tokens).</li>
+<li><strong>Hesitation and re-checking loops</strong>: Turns containing <code>&quot;Wait&quot;</code> cover <strong>95.0%</strong> of all reasoning tokens; turns with three or more <code>&quot;Hmm&quot;</code> markers (23.6% of turns) consume <strong>73.4%</strong>; and 269 turns repeat the exact same numerical equation at least twice within a single trace.</li>
+<li><strong>Deliberating after controller stalls</strong>: <strong>8,405 of 26,164 turns (32.1%)</strong> end with <code>stopped</code>, absorbing <strong>45.3%</strong> (6.93M tokens) of all thinking. In one <code>nextmode200</code> run stuck at 55.5 cm height, the model spent <strong>24,828 tokens</strong> questioning what the <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi></mrow><annotation encoding="application/x-tex">z</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span></span> axis meant before issuing another move that stalled after 7 steps.</li>
+<li><strong>Adaptive mode locks onto slow thinking</strong>: Across 11,578 <code>adaptive_b</code> turns, Qwen requested <code>&quot;next_mode&quot;: &quot;slow&quot;</code> <strong>96.4%</strong> of the time (only 3.5% <code>fast</code>), rising to <strong>97.1%</strong> effective slow rounds after escalation guards. Under ongoing spatial uncertainty, an untrained model rarely switches to fast mode.</li>
+</ol>
+<h3 id="32-why-most-runs-fail"><span class="heading-text">3.2 Why Most Runs Fail<a class="heading-anchor" href="#32-why-most-runs-fail" aria-label="Link to subsection: 3.2 Why Most Runs Fail">#</a></span></h3>
+<p>Beyond running out of physics steps or rounds, three recurring errors dominate the traces:</p>
+<ul>
+<li><strong>Large anchor drift and absolute-angle mistakes</strong>: Geometric reasoning often sounds coherent while starting from a badly shifted coordinate estimate. In two traces stating explicit XY targets, estimates missed ground truth by <strong>9.8 cm</strong> (cream cheese) and <strong>21.0 cm</strong> (ketchup), leaving subsequent turns refining empty tabletop space. Meanwhile, <strong>817 turns</strong> pasted the observed absolute wrist roll (<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mo>±</mo><mn>3.14</mn><mtext> rad</mtext></mrow><annotation encoding="application/x-tex">\approx \pm 3.14\text{ rad}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4831em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord">±</span><span class="mord">3.14</span><span class="mord text"><span class="mord"> rad</span></span></span></span></span></span>) into a relative delta field, twisting the gripper sideways.</li>
+<li><strong>CoT intent contradicted by JSON signs</strong>: On round 3 of the <code>nextmode40</code> milk carton run, the CoT clearly states, <em>&quot;Width is still 7.9 (open). Let me close it.&quot;</em>—yet the JSON outputs <code>&quot;width&quot;: 3.0</code>, which commands opening and leaves the fingers stuck at 7.9 cm. As shown in the Appendix handover trials, similar unintended releases persist even when gripper signs are stated explicitly.</li>
+<li><strong>Repeated stalls on cluttered or multi-step tasks</strong>: On <code>Long</code> (<code>libero_10</code>), nearly 30% of episodes (28/94) ended due to repeated controller blocking, while <code>Spatial</code> spent 75/80 episodes exhausting its step budget on small exploratory moves among identical bowls.</li>
+</ul>
+<h3 id="33-how-all-5-successes-happened"><span class="heading-text">3.3 How All 5 Successes Happened<a class="heading-anchor" href="#33-how-all-5-successes-happened" aria-label="Link to subsection: 3.3 How All 5 Successes Happened">#</a></span></h3>
+<p>Inspecting every round of the 5 zero-shot wins separates them sharply into two groups:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Winning Episode</th>
 <th>Task</th>
 <th>Mode</th>
 <th align="right">Turns</th>
@@ -235,7 +283,7 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td><code>nothink</code></td>
 <td align="right">4</td>
 <td align="right">0</td>
-<td><strong>Accidental bump</strong>: aimed for the burner, never mentioned the knob, hit it descending</td>
+<td><strong>Accidental contact</strong>: tried to press the burner, never mentioned the knob, bumped it while descending</td>
 </tr>
 <tr>
 <td><code>easy_work40_fast</code> / <code>goal t7 tr49</code></td>
@@ -243,7 +291,7 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td><code>nothink</code></td>
 <td align="right">13</td>
 <td align="right">0</td>
-<td><strong>Contact trial-and-error</strong>: spotted the dial and twisted yaw across 8 stalled turns</td>
+<td><strong>Contact trial-and-error</strong>: spotted the black dial and toggled yaw across 8 stalled turns until it clicked</td>
 </tr>
 <tr>
 <td><code>libero90</code> / <code>t0 tr7</code></td>
@@ -251,7 +299,7 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td><code>nothink</code></td>
 <td align="right">22</td>
 <td align="right">0</td>
-<td><strong>Brute-force loop</strong>: repeated <code>[5, 15, 0, ...]</code> 18 stalled turns in a row</td>
+<td><strong>Repeated pushing</strong>: emitted verbatim <code>[5, 15, 0, ...]</code> for 18 consecutive stalled turns until it shut</td>
 </tr>
 <tr>
 <td><code>nextmode200</code> / <code>object t2 tr49</code></td>
@@ -259,7 +307,7 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td><code>adaptive_b</code></td>
 <td align="right">32</td>
 <td align="right">10,142</td>
-<td><strong>Genuine pick-and-place</strong>: recovered from 7 misses, grabbed the wide bulb, dropped in basket</td>
+<td><strong>Complete pick-and-place</strong>: fixed offset and grasp height across 7 misses, held the bulb, placed it in basket</td>
 </tr>
 <tr>
 <td><code>nextmode40</code> / <code>goal t2 tr23</code></td>
@@ -267,34 +315,34 @@ the bowl at (743, 621) sits between them. Hover over its right rim.
 <td><code>adaptive_b</code></td>
 <td align="right">28</td>
 <td align="right">26,323</td>
-<td><strong>Genuine pick-and-place</strong>: ran a single-axis probe to resolve X sign, cleared shelf onto cabinet</td>
+<td><strong>Complete pick-and-place</strong>: ran a single-axis probe for wrist X-axis sign, grasped the body, cleared the shelf</td>
 </tr>
 </tbody></table></div>
-<p>All 3 <code>nothink</code> wins were single-contact pushes or bumps; <strong>both real pick-and-place wins happened only with thinking enabled</strong>.</p>
+<p>All 3 <code>nothink</code> wins came from single-contact bumps or repetitive pushing with zero grasping; <strong>both genuine multi-stage pick-and-place wins occurred only with thinking enabled</strong>.</p>
 <h3 id="34-what-genuine-successful-cot-looks-like"><span class="heading-text">3.4 What Genuine Successful CoT Looks Like<a class="heading-anchor" href="#34-what-genuine-successful-cot-looks-like" aria-label="Link to subsection: 3.4 What Genuine Successful CoT Looks Like">#</a></span></h3>
-<figure class="figure" id="fig-4"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 04: Per-turn reasoning tokens for the two genuine pick-and-place wins (A, B) versus the 7-decision opus100 pointing structure (C). Dark peaks mark localization, miss diagnosis, and obstacle recovery; light valleys (29–86 tokens) are routine close and lift checks."><img src="../assets/success-vs-failure-token-profile.png" alt="Per-turn reasoning tokens for the two genuine pick-and-place wins (A, B) versus the 7-decision opus100 pointing structure (C). Dark peaks mark localization, miss diagnosis, and obstacle recovery; light valleys (29–86 tokens) are routine close and lift checks." width="1920" height="1310" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 04</span><span class="fig-caption">Per-turn reasoning tokens for the two genuine pick-and-place wins (A, B) versus the 7-decision opus100 pointing structure (C). Dark peaks mark localization, miss diagnosis, and obstacle recovery; light valleys (29–86 tokens) are routine close and lift checks.</span></figcaption></figure>
-<p>Those two genuine wins share three clear traits:</p>
+<p>Comparing the two genuine pick-and-place wins side-by-side with a failed trial on the exact same salad-dressing task (<code>nextmode200 · object t2 tr4</code>: 32 rounds, 30 stalls, 95,090 tokens) highlights three defining traits:</p>
+<figure class="figure" id="fig-4"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 04: Per-round reasoning token profiles for the two genuine wins (A, B) versus a failed trial on the exact same salad-dressing task (C). Successful runs stay calm (29–86 tokens) on routine steps and spike only during grounding and recovery; the failed run burns thousands of tokens across stalled turns."><img src="../assets/success-vs-failure-token-profile.png" alt="Per-round reasoning token profiles for the two genuine wins (A, B) versus a failed trial on the exact same salad-dressing task (C). Successful runs stay calm (29–86 tokens) on routine steps and spike only during grounding and recovery; the failed run burns thousands of tokens across stalled turns." width="1920" height="1350" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 04</span><span class="fig-caption">Per-round reasoning token profiles for the two genuine wins (A, B) versus a failed trial on the exact same salad-dressing task (C). Successful runs stay calm (29–86 tokens) on routine steps and spike only during grounding and recovery; the failed run burns thousands of tokens across stalled turns.</span></figcaption></figure>
 <ol>
-<li><strong>Short on routine steps, long only when stuck</strong>: Their medians were just <strong>159</strong> and <strong>108 tokens</strong>, with routine close and lift checks taking <strong>29–86 tokens</strong> (round 28 of the dressing win took 62 tokens: confirm the wide bulb is between the fingers and close). Long bursts only appeared at <strong>localization</strong>, <strong>diagnosing repeated misses</strong>, and <strong>clearing obstacles</strong>. By contrast, a failed run on the same dressing task (<code>t2 tr4</code>) burned <strong>95,090 tokens</strong> across 32 turns (median 2,576).</li>
-<li><strong>Checking width plus a test lift</strong>: Width dropping to <code>0.1–0.4 cm</code> with the bottle still on the table triggered a retry; only after fingers held at <strong><code>3.4 cm</code></strong> (dressing) and <strong><code>1.5 cm</code></strong> (wine) through a 12 cm lift did transport begin.</li>
-<li><strong>Revising hypotheses—and running a clean probe</strong>: After slipping off the neck, the dressing run shifted <code>+3 cm</code> forward and dropped 7 cm to the wider bulb. On round 20 of the wine run, unsure which way <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">+x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal">x</span></span></span></span></span> moved in the wrist view, the model designed a clean test:<blockquote>
-<p><em>&quot;Let me just do a clean test: from current (x=42, y=-3.5), move x by +3 only, open gripper, inspect... I&#39;ll just pick +3 and observe. Decisive.&quot;</em>
-Four turns later, it grasped the bottle and placed it on the cabinet.</p>
+<li><strong>Effort rises for hard steps and stays brief on routine ones</strong>: Although the two wins totaled 10,142 and 26,323 tokens, their medians were only <strong>159</strong> and <strong>108 tokens</strong>. Routine close and lift checks often took <strong>29–86 tokens</strong>—for instance, round 28 of the salad-dressing run used just 62 tokens:<blockquote>
+<p><em>&quot;The wrist view now shows the gripper is low and the wide glass bulb of the bottle is right between the two open fingers... Now close the gripper to grasp the bulb firmly.&quot;</em>
+Long bursts clustered strictly around initial localization, diagnosing repeated misses, and obstacle avoidance. By contrast, the same-task failure (Track C) had a median of <strong>2,576 tokens</strong> with 17 turns over 2,000 tokens and never converged.</p>
+</blockquote>
+</li>
+<li><strong>Closed-loop grasp verification before transport</strong>: Neither win jumped straight into moving after closing. When finger width dropped to <code>0.1–0.4 cm</code> and the bottle stayed on the table, the model recognized an empty grasp and reopened; transport began only after fingers held at <strong><code>3.4 cm</code></strong> (salad dressing) and <strong><code>1.5 cm</code></strong> (wine bottle) through a 12 cm test lift confirmed visually.</li>
+<li><strong>Hypothesis revision and active single-axis probing</strong>: After repeated slips on the dressing bottle&#39;s narrow neck, the model corrected <code>+3 cm</code> forward on round 16 and lowered another 7 cm on round 27 to grab the wider bulb. On round 20 of the wine-bottle run, unable to tell from earlier combined moves whether the wrist view&#39;s vertical axis mapped to <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">+x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord mathnormal">x</span></span></span></span></span> or <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">-x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord mathnormal">x</span></span></span></span></span>, it designed a clean single-axis test:<blockquote>
+<p><em>&quot;Let me just do a clean test: from current (x=42, y=-3.5), move x by +3 only, open gripper, inspect... If bottle moves down (toward fingers) → correct direction is +x... I&#39;ll just pick +3 and observe. Decisive.&quot;</em>
+Once axis direction was settled, it picked up the bottle and finished the task four turns later.</p>
 </blockquote>
 </li>
 </ol>
-<p>Even then, both wins needed 28–32 turns and 7–17 minutes fighting 7-D pose deltas. In our new pointing format (<code>opus100</code>, Panel C), a pick-and-place takes <strong>7 steps</strong>: two ~35-word <code>[short]</code> checks (<code>d0</code> and <code>d4</code>) and five zero-token <code>[none]</code> steps.</p>
-<h2 id="4-open-problems-and-next-steps"><span class="sec-num" aria-hidden="true">05</span><span class="heading-text">4. Open Problems and Next Steps<a class="heading-anchor" href="#4-open-problems-and-next-steps" aria-label="Link to section: 4. Open Problems and Next Steps">#</a></span></h2>
-<p>Four practical issues sit in front of us: the 0.71% zero-shot floor is too low to learn budget allocation directly; prompting alone does not fix <code>slow</code> lock-in or gripper drops; a single L20 GPU (40 GB cap) cannot fine-tune 27B, so we train same-family Qwen3.5-2B/4B models and keep 27B as a zero-shot reference; and pointing still misses occluded surfaces like drawers (Spatial task 4, 0/20) or deep baskets, which will need two-stage third-person-to-wrist moves.</p>
-<p>Our next four steps:</p>
-<ol>
-<li><strong>Cold-start SFT on pointing data</strong>: LoRA-tune Qwen3.5-2B first, then 4B, on <code>expert_spatial</code> (174/200) and <code>opus100</code> (100 concise CoT demos), targeting &gt;30% dev success and ≤5 cm median pointing error.</li>
-<li><strong>Fork the same state under different budgets</strong>: Restore decision snapshots on a working policy and run <code>[none]</code>, <code>[short]</code>, and <code>[long]</code> from the exact same state to measure where thinking truly helps physical progress.</li>
-<li><strong>Train the policy&#39;s own budget tag with closed-loop PPO</strong>: Optimize the tag, reasoning, and JSON action together under one per-step reward balancing physical progress against token count:</li>
-</ol>
-<div class="math-block" data-eq="1"><div class="math-viewport"><div class="math-scroll"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mi>t</mi></msub><mo>=</mo><mi mathvariant="normal">Φ</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mo>−</mo><mi mathvariant="normal">Φ</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>−</mo><mi>λ</mi><mtext> </mtext><msub><mi>c</mi><mi>t</mi></msub><mo>+</mo><mn mathvariant="double-struck">1</mn><mo stretchy="false">[</mo><mtext>terminal</mtext><mo stretchy="false">]</mo><mtext> </mtext><mi>S</mi></mrow><annotation encoding="application/x-tex">r_t = \Phi(s_{t+1}) - \Phi(s_t) - \lambda\, c_t + \mathbb{1}[\text{terminal}]\, S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Φ</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Φ</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord mathnormal">λ</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mopen">[</span><span class="mord text"><span class="mord">terminal</span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span></span></div></div><span class="math-num" aria-hidden="true">(1)</span></div>
-<p>   Here <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Φ</mi><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\Phi(s)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Φ</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></span> is simulator progress used only during training (never shown at test time), <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">c_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> is generated tokens, <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span></span> is task success, and <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span></span></span></span></span> adjusts with dev success while separate tag normalization and an entropy floor prevent mode collapse.
-4. <strong>Test on unseen starts and recovery faults</strong>: Compare against fixed budgets, uniform length penalties, random tags, and simple heuristics—aiming to preserve full-thinking success and grasp recovery at under 40% of its reasoning tokens.</p>
+<p>Even in these two best runs, however, Qwen still needed 28–32 rounds (7–17 minutes), spending most of its effort translating camera images into 7-D pose deltas.</p>
+<h2 id="appendix-exploratory-tests-and-the-opus-55-cot-attempt"><span class="sec-num" aria-hidden="true">05</span><span class="heading-text">Appendix: Exploratory Tests and the Opus 5.5 CoT Attempt<a class="heading-anchor" href="#appendix-exploratory-tests-and-the-opus-55-cot-attempt" aria-label="Link to section: Appendix: Exploratory Tests and the Opus 5.5 CoT Attempt">#</a></span></h2>
+<p>Alongside the standard LIBERO-40 and LIBERO-90 runs above, we carried out three supplementary exploratory checks:</p>
+<ul>
+<li><strong>A.1 Short-distance scenes and extended round cap (<code>easy_custom</code>, <code>long_unbounded2</code>)</strong>: To test whether failures stemmed from tabletop clutter or tight step limits, we built simplified scenes placing the bowl just 6 cm from the plate (30 <code>nothink</code> + 5 <code>think</code> episodes) and still saw <strong>0/35 successes</strong>. Raising a long-horizon episode cap to 150 rounds (<code>long_unbounded2</code>) likewise ended in drift and exhaustion—showing the bottleneck is zero-shot 3D localization rather than horizon length.</li>
+<li><strong>A.2 Expert intermediate handover checks (<code>hand32</code>, <code>grip16</code>)</strong>: To isolate post-grasp control, a scripted expert lifted the bowl first (<code>lifted</code>) and handed control to Qwen3.8-27B for 4 turns. In <code>hand32</code>, thinking branches recognized the held bowl and moved toward the plate, yet issued <code>+1.0</code> or <code>+1.2</code> width changes that <strong>dropped 4 of 4 bowls</strong>. Even after making the gripper sign rule explicit (<code>grip16</code>), thinking branches still dropped <strong>6 of 8</strong> while doubling average reasoning length to 12k–14k tokens.</li>
+<li><strong>A.3 Attempting to elicit expert-trajectory CoT from Claude Opus 5.5</strong>: While exploring ways to collect concise reasoning traces, we also tried asking Claude Opus 5.5 to write CoT rationales for privileged expert trajectories in simulation (as well as run brief interactive trials). Due to model behavior and output constraints, Opus 5.5 was reluctant to produce full, natural step-by-step CoT: in practice, it only generated brief, templated summaries (for instance, ~35-word notes per step across 100 expert episodes derived from projected coordinates without inspecting raw frames, and only 5 turns in live interactive testing). Those outputs therefore serve at most as formatting references rather than natural closed-loop CoT data.</li>
+</ul>
 </article>
 </div></div></main>
 <footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../../en/index.html">All Blogs</a><a href="../../../index.html">Home</a><a href="#top">Back to top ↑</a></div></footer>

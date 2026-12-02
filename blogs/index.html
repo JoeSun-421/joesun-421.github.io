@@ -25,14 +25,13 @@
 <link rel="stylesheet" href="blog.css">
 </head><body class="page-index">
 <div class="wrap">
-<header class="topbar" id="top"><a class="brand" href="../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>
-<div class="topbar-right"><nav class="nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
+<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></header>
 <main class="index-shell"><header class="index-header"><div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div><h1>Blogs</h1><p>关于模型、学习与机器人执行的系统性研究笔记。</p></header><ol class="post-list"><li class="post-item">
 <a class="post-card" href="cot-audit-zeroshot-to-pointing/index.html">
 <div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time></div>
 <div class="post-item-body">
-<h2>读完 705 局机械臂思维链：控制、浪费与真正成功的 CoT</h2>
-<p>把 Qwen3.8-27B 在 LIBERO 上跑的 705 局零样本轨迹和 1,530 万推理 token 真正读了一遍：看清 LLM 怎么写 JSON 控制机械臂、算力为什么浪费在心算坐标系与卡死上、5 次成功里 3 次碰巧与 2 次真抓真放的区别，以及接下来怎么改用指点接口并训练小模型。</p>
+<h2>Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察</h2>
+<p>以 LIBERO-40（399 局）为主、结合 LIBERO-90 与 1,530 万推理 token 的逐轮梳理，观察 Qwen3.8-27B 控制机械臂的方式、四类任务表现、算力浪费与失败原因，拆解全部 5 次成功案例，并在附录中记录补充探索与让 Opus 5.5 编写专家轨迹 CoT 的尝试。</p>
 <span class="post-read-more">阅读全文 <span aria-hidden="true">→</span></span>
 </div></a></li>
 <li class="post-item">
