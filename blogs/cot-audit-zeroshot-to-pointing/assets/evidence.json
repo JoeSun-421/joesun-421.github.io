@@ -2664,5 +2664,1480 @@
     "rounds": 11578,
     "thinking_enabled": 11239,
     "definition": "enable_thinking is true in merged adaptive_b rows, authored ref10 excluded. Includes two turns with empty native text."
+  },
+  "round_and_cot_audit_v2": {
+    "audited_at": "2026-12-02",
+    "notes": [
+      "All statistics computed read-only from the merged 2026-12-01 zero-shot CoT export (authored ref10 excluded), derived faithful MuJoCo replays (progress.jsonl), and episode trajectory.jsonl logs.",
+      "The >=30-round cohort (n=229 cap-50 adaptive_b; n=217 pick-and-place) fixes episode composition across rounds 1-30, but selecting on realized episode length >=30 still induces duration-based selection bias (e.g., the 28-round wine-bottle win is excluded).",
+      "Post-stopped token differences and large-roll stall differences are observational associations, not causally identified treatment effects; inside adaptive_b, stopped triggers forced slow(xhigh) escalation."
+    ],
+    "turn_totals": {
+      "full_pool_episodes": 705,
+      "full_pool_turns": 26164,
+      "full_pool_thinking_enabled_turns": 11978,
+      "full_pool_nonempty_cot_turns": 11976,
+      "full_pool_empty_thinking_turns": 2,
+      "full_pool_reasoning_tokens": 15299060,
+      "full_pool_mean_rtok_nonempty": 1277.48,
+      "libero40_episodes": 399,
+      "libero40_turns": 14420,
+      "libero40_thinking_enabled_turns": 11796,
+      "libero40_nonempty_cot_turns": 11794,
+      "libero40_empty_thinking_turns": 2,
+      "libero40_reasoning_tokens": 15067874,
+      "zero_controller_step_thinking_turns": 32,
+      "zero_controller_step_thinking_tokens": 134501
+    },
+    "libero40_suites": {
+      "libero_spatial": {
+        "episodes": 80,
+        "wins": 0,
+        "turns": 2384,
+        "median_rounds": 34.0,
+        "mean_rounds": 29.8,
+        "stall_turns": 599,
+        "stall_rate_pct": 25.1,
+        "terminations": {
+          "budget": 75,
+          "invalid_action:no_json_found": 1,
+          "max_rounds": 3,
+          "abort_busy:POST_CALL_PRESSURE kv=0.319 waiting=1": 1
+        }
+      },
+      "libero_object": {
+        "episodes": 95,
+        "wins": 1,
+        "turns": 3459,
+        "median_rounds": 43,
+        "mean_rounds": 36.4,
+        "stall_turns": 738,
+        "stall_rate_pct": 21.3,
+        "terminations": {
+          "max_rounds": 43,
+          "invalid_action:missing_part:gripper": 1,
+          "invalid_action:no_json_found": 5,
+          "budget": 45,
+          "done": 1
+        }
+      },
+      "libero_goal": {
+        "episodes": 130,
+        "wins": 3,
+        "turns": 4731,
+        "median_rounds": 42.0,
+        "mean_rounds": 36.4,
+        "stall_turns": 1433,
+        "stall_rate_pct": 30.3,
+        "terminations": {
+          "budget": 60,
+          "max_rounds": 55,
+          "done": 3,
+          "invalid_action:missing_part:gripper": 1,
+          "invalid_action:no_json_found": 10,
+          "abort_busy:POST_CALL_PRESSURE kv=0.243 waiting=1": 1
+        }
+      },
+      "libero_10": {
+        "episodes": 94,
+        "wins": 0,
+        "turns": 3846,
+        "median_rounds": 50.0,
+        "mean_rounds": 40.9,
+        "stall_turns": 1325,
+        "stall_rate_pct": 34.5,
+        "terminations": {
+          "invalid_action:no_json_found": 7,
+          "max_rounds": 77,
+          "invalid_action:missing_part:arm": 1,
+          "budget": 9
+        }
+      }
+    },
+    "heavy_tail_and_cot_markers": {
+      "scope": "all_nonempty_native_cot_turns (11,976 across 705 zero-shot episodes)",
+      "gt2000_turns": 2253,
+      "gt2000_turn_pct": 18.8,
+      "gt2000_tokens": 10443637,
+      "gt2000_token_pct": 68.3,
+      "axis_camera_mention_regex": "(\\+x|-x|\\+y|-y|camera|axis|coordinate|wrist view|fixed view)",
+      "axis_camera_mention_note": "Matches turns referencing camera/base axes or coordinate signs; does not separately distinguish full from-scratch derivation from brief axis references. Token shares sum whole-turn reasoning tokens.",
+      "full_pool_axis_mention_turn_pct": 90.5,
+      "full_pool_axis_mention_token_pct": 98.4,
+      "libero40_eps_ge5_thinking_turns": 312,
+      "libero40_eps_ge5_median_axis_mention_pct": 94.9,
+      "libero40_mid_turn_self_reversal_regex": "(wait.{0,80}(actually|no,|opposite|wrong|reversed|not \\+x|not -x|not \\+y|not -y))",
+      "libero40_mid_turn_self_reversal_turns": 1630,
+      "libero40_mid_turn_self_reversal_denominator": 11794,
+      "libero40_mid_turn_self_reversal_pct": 13.8
+    },
+    "physical_progress_and_paired_groups": {
+      "stage_definition": "From evidence/mode-pairs.json faithful MuJoCo replays (near_cm=5.0, lift_cm=3.0). Pick-and-place predicates use stages 0 (none: tool point never within 5 cm of object root and no two-finger contact), 1 (near <5 cm), 2 (grasped: two-finger contact), 3 (lifted >=3 cm while grasped), 4 (predicate satisfied), 5 (task success). Articulated predicates (open/close/turnon/turnoff) lack object-root distance/lift and use stages 0, 2 (any finger contact), 4, 5.",
+      "full_705_stage_highlights": {
+        "total_episodes": 705,
+        "stage_0_none_episodes": 623,
+        "stage_0_none_pct": 88.4,
+        "stage_2_contact_or_grasp_episodes": 37,
+        "stage_2_pct": 5.2,
+        "stage_3_lifted_ge3cm_episodes": 9,
+        "stage_3_pct": 1.3,
+        "stage_5_official_wins": 5,
+        "stage_5_pct": 0.71,
+        "episodes_with_pick_and_place_deef": 637,
+        "episodes_without_deef_articulated_only": 68
+      },
+      "full40_paired_pick_and_place": {
+        "think_valid_pnp_episodes": 33,
+        "nothink_valid_pnp_episodes": 36,
+        "matched_pairs_both_valid": 33,
+        "think_group_quartiles_cm": [
+          3.9,
+          12.1,
+          16.5,
+          22.8,
+          28.2
+        ],
+        "nothink_group_quartiles_cm": [
+          9.4,
+          16.5,
+          23.1,
+          34.9,
+          65.3
+        ],
+        "think_group_median_cm": 16.5,
+        "nothink_group_median_cm": 23.1,
+        "paired_diff_median_cm": -9.42,
+        "think_closer_gt1cm": 26,
+        "nothink_closer_gt1cm": 6,
+        "within_1cm_excluded_from_sign_test": 1,
+        "two_sided_exact_sign_test_n": 32,
+        "two_sided_exact_sign_test_p": 0.000535
+      },
+      "easy_work40_matched_starts_pnp": {
+        "adaptive_b_pnp_episodes": 32,
+        "adaptive_b_median_closest_cm": 13.1,
+        "nothink_pnp_episodes": 32,
+        "nothink_median_closest_cm": 20.2
+      }
+    },
+    "long_horizon_subset_r1_30": {
+      "selection_rule": "cap-50 adaptive_b runs (nextmode40, nextmode200, easy_work40; 279 total) lasting >= 30 rounds",
+      "total_cap50_adaptive_b_episodes": 279,
+      "selected_episodes_ge30": 229,
+      "excluded_episodes_lt30": 50,
+      "batch_counts": {
+        "nextmode40": 34,
+        "nextmode200": 161,
+        "easy_work40": 34
+      },
+      "axis_mention_regex": "(\\+x|-x|\\+y|-y|camera|axis|coordinate|wrist view|fixed view)",
+      "windows": {
+        "r1-1": {
+          "turns": 229,
+          "nonempty_cot_turns": 229,
+          "median_rtok": 2313,
+          "mean_rtok": 3462.8,
+          "stall_rate_pct": 16.6,
+          "axis_mention_pct": 100.0
+        },
+        "r2-5": {
+          "turns": 916,
+          "nonempty_cot_turns": 915,
+          "median_rtok": 133,
+          "mean_rtok": 398.8,
+          "stall_rate_pct": 20.9,
+          "axis_mention_pct": 85.5
+        },
+        "r6-10": {
+          "turns": 1145,
+          "nonempty_cot_turns": 1137,
+          "median_rtok": 241,
+          "mean_rtok": 706.7,
+          "stall_rate_pct": 21.0,
+          "axis_mention_pct": 85.6
+        },
+        "r11-20": {
+          "turns": 2290,
+          "nonempty_cot_turns": 2249,
+          "median_rtok": 416,
+          "mean_rtok": 1236.5,
+          "stall_rate_pct": 22.4,
+          "axis_mention_pct": 92.4
+        },
+        "r21-30": {
+          "turns": 2290,
+          "nonempty_cot_turns": 2238,
+          "median_rtok": 593.0,
+          "mean_rtok": 1456.1,
+          "stall_rate_pct": 27.8,
+          "axis_mention_pct": 95.5
+        }
+      },
+      "r41_50_libero40": {
+        "episodes": 208,
+        "batch_counts": {
+          "nextmode40": 26,
+          "nextmode200": 124,
+          "easy_work40": 30,
+          "easy_work40_fast": 28
+        },
+        "turns": 1735,
+        "nonempty_cot_turns": 1432,
+        "median_rtok": 592.5,
+        "mean_rtok": 1330.8,
+        "stall_rate_pct": 26.1
+      },
+      "r41_50_adapt50": {
+        "episodes": 180,
+        "batch_counts": {
+          "nextmode40": 26,
+          "nextmode200": 124,
+          "easy_work40": 30
+        },
+        "turns": 1476,
+        "nonempty_cot_turns": 1432,
+        "median_rtok": 592.5,
+        "mean_rtok": 1330.8,
+        "stall_rate_pct": 23.8
+      }
+    },
+    "pnp_distance_and_post_closest_rounds": {
+      "deef_definition": "Minimum Euclidean distance (cm) from the Panda end-effector tool site to the target object's MuJoCo root/body origin across task pick-and-place predicates; a proximity proxy, not grasp truth (e.g., wine-bottle win ends at d_eef=14.6 cm with two-finger contact).",
+      "adapt50_pnp": {
+        "pnp_n_ge5r": 258,
+        "med_init_cm": 31.1,
+        "med_best_cm": 12.9,
+        "med_final_cm": 20.8,
+        "all_post_closest_med_rounds": 14.0,
+        "all_post_closest_med_pct": 32.5,
+        "failed_no_lift_n": 245,
+        "failed_no_lift_post_closest_med_rounds": 14,
+        "failed_no_lift_post_closest_med_pct": 32.4,
+        "cohort30_pnp_n": 217,
+        "cohort30_init_med_cm": 30.9,
+        "cohort30_r1_med_cm": 27.6,
+        "cohort30_r5_med_cm": 22.0,
+        "cohort30_r12_med_cm": 19.0,
+        "cohort30_r20_med_cm": 19.5,
+        "cohort30_r30_med_cm": 18.9,
+        "cohort30_within_ep_delta_r0_to_r5_med_cm": -9.3,
+        "cohort30_within_ep_delta_r12_to_r30_med_cm": -0.4
+      },
+      "libero40_pnp": {
+        "pnp_n_ge5r": 357,
+        "med_init_cm": 30.9,
+        "med_best_cm": 14.7,
+        "med_final_cm": 21.6,
+        "all_post_closest_med_rounds": 13,
+        "all_post_closest_med_pct": 40.0,
+        "failed_no_lift_n": 343,
+        "failed_no_lift_post_closest_med_rounds": 13,
+        "failed_no_lift_post_closest_med_pct": 40.0,
+        "cohort30_pnp_n": 244,
+        "cohort30_init_med_cm": 30.6,
+        "cohort30_r1_med_cm": 27.1,
+        "cohort30_r5_med_cm": 22.0,
+        "cohort30_r12_med_cm": 19.8,
+        "cohort30_r20_med_cm": 20.2,
+        "cohort30_r30_med_cm": 19.8,
+        "cohort30_within_ep_delta_r0_to_r5_med_cm": -8.8,
+        "cohort30_within_ep_delta_r12_to_r30_med_cm": -0.2
+      }
+    },
+    "stopped_next_turn_association": {
+      "scope": "cap-50 adaptive_b (279 episodes)",
+      "nonempty_cot_only": {
+        "after_reached_n": 7761,
+        "after_reached_med": 282,
+        "after_reached_mean": 811,
+        "after_stopped_n": 3132,
+        "after_stopped_med": 1326,
+        "after_stopped_mean": 2298,
+        "median_ratio": 4.7
+      },
+      "all_next_turns_incl_fast": {
+        "after_reached_n": 7997,
+        "after_reached_med": 263,
+        "after_reached_mean": 787,
+        "after_stopped_n": 3134,
+        "after_stopped_med": 1324,
+        "after_stopped_mean": 2297
+      },
+      "by_effective_mode_and_effort": {
+        "after_reached_slow_medium": {
+          "n": 5478,
+          "med": 180,
+          "mean": 401
+        },
+        "after_reached_slow_xhigh": {
+          "n": 2283,
+          "med": 1087,
+          "mean": 1794
+        },
+        "after_stopped_slow_xhigh": {
+          "n": 3132,
+          "med": 1326,
+          "mean": 2298
+        }
+      },
+      "within_episode_nonempty_ratio": {
+        "n_episodes_with_both": 202,
+        "median_ratio": 3.61
+      }
+    },
+    "large_roll_delta_audit": {
+      "threshold": "|droll| >= 1.5 rad",
+      "libero40_399": {
+        "total_episodes": 399,
+        "pct_with_large_roll": 20.6,
+        "first_r1_count": 71,
+        "first_r1_pct": 86.6,
+        "first_r1_2_count": 75,
+        "first_r1_2_pct": 91.5,
+        "episodes_with_abs_droll_near_pi": 79,
+        "with_large_roll": {
+          "episodes": 82,
+          "wins": 0,
+          "turns": 2264,
+          "stall_rate_pct": 76.1,
+          "median_of_episode_median_rtok": 1078,
+          "pooled_turn_median_rtok": 1128
+        },
+        "without_large_roll": {
+          "episodes": 317,
+          "wins": 4,
+          "turns": 12156,
+          "stall_rate_pct": 19.5,
+          "median_of_episode_median_rtok": 350,
+          "pooled_turn_median_rtok": 372
+        }
+      },
+      "adapt50_279": {
+        "total_episodes": 279,
+        "pct_with_large_roll": 24.4,
+        "first_r1_count": 64,
+        "first_r1_pct": 94.1,
+        "first_r1_2_count": 66,
+        "first_r1_2_pct": 97.1,
+        "episodes_with_abs_droll_near_pi": 66,
+        "with_large_roll": {
+          "episodes": 68,
+          "wins": 0,
+          "turns": 2038,
+          "stall_rate_pct": 75.8,
+          "median_of_episode_median_rtok": 1136,
+          "pooled_turn_median_rtok": 1140
+        },
+        "without_large_roll": {
+          "episodes": 211,
+          "wins": 2,
+          "turns": 9390,
+          "stall_rate_pct": 17.2,
+          "median_of_episode_median_rtok": 353,
+          "pooled_turn_median_rtok": 379
+        }
+      }
+    },
+    "all_zero_action_audit": {
+      "libero40_399": {
+        "total_all_zero_turns": 563,
+        "episodes_ge3_consec_zero": 23,
+        "false_done_zero_episodes": 17,
+        "false_done_zero_turns": 259
+      },
+      "full_pool_705": {
+        "total_all_zero_turns": 1985,
+        "episodes_ge3_consec_zero": 52,
+        "false_done_zero_episodes": 23,
+        "false_done_zero_turns": 541
+      },
+      "case4_adaptive_b_example": {
+        "episode": "easy_work40/libero_goal_t7_tr24_adaptive_b",
+        "rounds": 50,
+        "consecutive_zero_span": "r06-r41",
+        "consecutive_zero_count": 36,
+        "requested_next_mode_on_zero_span": "fast (36/36)",
+        "effective_mode_fast_turns": 27,
+        "effective_mode_slow_forced_turns": 9,
+        "forced_reasons": {
+          "fast_streak_cap": 7,
+          "parse_recovery": 2
+        },
+        "forced_slow_rounds": [
+          9,
+          14,
+          19,
+          24,
+          25,
+          30,
+          35,
+          36,
+          41
+        ],
+        "reasoning_tokens_on_zero_span": 791,
+        "resumed_moving_round": 42,
+        "resumed_moving_reasoning_tokens": 2732
+      }
+    },
+    "all_5_wins_controller_summary": {
+      "full40/libero_goal_t7_tr0_nothink": {
+        "rounds": 4,
+        "mode": "nothink",
+        "total_rtok": 0,
+        "stops": 0,
+        "max_consec_stops": 0,
+        "outcomes": [
+          "reached",
+          "reached",
+          "reached",
+          "done"
+        ]
+      },
+      "nextmode40/libero_goal_t2_tr23_adaptive_b": {
+        "rounds": 28,
+        "mode": "adaptive_b",
+        "total_rtok": 26323,
+        "stops": 1,
+        "max_consec_stops": 1,
+        "outcomes": [
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "stopped",
+          "done"
+        ]
+      },
+      "easy_work40_fast/libero_goal_t7_tr49_nothink": {
+        "rounds": 13,
+        "mode": "nothink",
+        "total_rtok": 0,
+        "stops": 8,
+        "max_consec_stops": 8,
+        "outcomes": [
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "done"
+        ]
+      },
+      "nextmode200/libero_object_t2_tr49_adaptive_b": {
+        "rounds": 32,
+        "mode": "adaptive_b",
+        "total_rtok": 10142,
+        "stops": 3,
+        "max_consec_stops": 1,
+        "outcomes": [
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "stopped",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "stopped",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "reached",
+          "stopped",
+          "done"
+        ]
+      },
+      "libero90/libero_90_t0_tr7_nothink": {
+        "rounds": 22,
+        "mode": "nothink",
+        "total_rtok": 0,
+        "stops": 19,
+        "max_consec_stops": 19,
+        "outcomes": [
+          "reached",
+          "reached",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "stopped",
+          "done"
+        ]
+      }
+    },
+    "anatomy_round_profiles": {
+      "win1_salad_dressing": {
+        "id": "nextmode200/libero_object_t2_tr49_adaptive_b",
+        "rounds": 32,
+        "reasoning_tokens": 10142,
+        "final_release_note": "Closed gripper on r28; r29-r32 all sent gripper.width=0.0 (no open-jaw command recorded). Object separated from fingers and satisfied the official basket predicate at r32 (final width 0.4 cm, touch=0).",
+        "r27_to_r32": [
+          {
+            "r": 27,
+            "rtok": 751,
+            "ctrl": "reached",
+            "coords": [
+              0.0,
+              0.0,
+              -7.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 7.6,
+            "w_out": 7.8,
+            "z_in": 20.7,
+            "z_out": 13.8
+          },
+          {
+            "r": 28,
+            "rtok": 62,
+            "ctrl": "reached",
+            "coords": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -6.5
+            ],
+            "w_in": 7.8,
+            "w_out": 3.4,
+            "z_in": 13.8,
+            "z_out": 13.8
+          },
+          {
+            "r": 29,
+            "rtok": 67,
+            "ctrl": "reached",
+            "coords": [
+              0.0,
+              0.0,
+              12.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 3.4,
+            "w_out": 3.4,
+            "z_in": 13.8,
+            "z_out": 25.8
+          },
+          {
+            "r": 30,
+            "rtok": 365,
+            "ctrl": "reached",
+            "coords": [
+              -5.0,
+              30.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 3.4,
+            "w_out": 3.3,
+            "z_in": 25.8,
+            "z_out": 25.8
+          },
+          {
+            "r": 31,
+            "rtok": 121,
+            "ctrl": "stopped",
+            "coords": [
+              -2.0,
+              5.0,
+              -5.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 3.3,
+            "w_out": 4.2,
+            "z_in": 25.8,
+            "z_out": 24.4
+          },
+          {
+            "r": 32,
+            "rtok": 809,
+            "ctrl": "done",
+            "coords": [
+              3.0,
+              8.0,
+              -10.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 4.2,
+            "w_out": 0.4,
+            "z_in": 24.4,
+            "z_out": 17.6
+          }
+        ]
+      },
+      "win2_wine_bottle": {
+        "id": "nextmode40/libero_goal_t2_tr23_adaptive_b",
+        "rounds": 28,
+        "reasoning_tokens": 26323,
+        "timeline_note": "r05-r09 forgot to reopen closed jaws (width 0.1 cm); r20 ran a probe changing x=+3.0 while opening jaws (+6.7); r21-r23 retried grasp/lift/reposition; r24-r28 grasped, lifted, carried, and met official predicate on r28 with fingers still in two-finger contact (width 1.7 cm).",
+        "r20_to_r28": [
+          {
+            "r": 20,
+            "rtok": 6551,
+            "ctrl": "reached",
+            "coords": [
+              3.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.7
+            ],
+            "w_in": 0.3,
+            "w_out": 7.6,
+            "z_in": 16.0,
+            "z_out": 16.0
+          },
+          {
+            "r": 21,
+            "rtok": 51,
+            "ctrl": "reached",
+            "coords": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -7.0
+            ],
+            "w_in": 7.7,
+            "w_out": 0.4,
+            "z_in": 16.1,
+            "z_out": 16.1
+          },
+          {
+            "r": 22,
+            "rtok": 79,
+            "ctrl": "reached",
+            "coords": [
+              0.0,
+              0.0,
+              12.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 0.3,
+            "w_out": 0.1,
+            "z_in": 16.1,
+            "z_out": 27.8
+          },
+          {
+            "r": 23,
+            "rtok": 877,
+            "ctrl": "reached",
+            "coords": [
+              0.0,
+              0.0,
+              -14.8,
+              0.0,
+              0.0,
+              0.0,
+              6.7
+            ],
+            "w_in": 0.1,
+            "w_out": 7.8,
+            "z_in": 27.8,
+            "z_out": 13.2
+          },
+          {
+            "r": 24,
+            "rtok": 106,
+            "ctrl": "reached",
+            "coords": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -7.0
+            ],
+            "w_in": 7.8,
+            "w_out": 1.5,
+            "z_in": 13.3,
+            "z_out": 13.3
+          },
+          {
+            "r": 25,
+            "rtok": 64,
+            "ctrl": "reached",
+            "coords": [
+              0.0,
+              0.0,
+              12.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 1.5,
+            "w_out": 1.5,
+            "z_in": 13.3,
+            "z_out": 25.2
+          },
+          {
+            "r": 26,
+            "rtok": 458,
+            "ctrl": "reached",
+            "coords": [
+              3.0,
+              -15.0,
+              10.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 1.5,
+            "w_out": 1.8,
+            "z_in": 25.2,
+            "z_out": 35.3
+          },
+          {
+            "r": 27,
+            "rtok": 200,
+            "ctrl": "stopped",
+            "coords": [
+              6.0,
+              -12.0,
+              8.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 1.8,
+            "w_out": 1.7,
+            "z_in": 35.3,
+            "z_out": 43.5
+          },
+          {
+            "r": 28,
+            "rtok": 2916,
+            "ctrl": "done",
+            "coords": [
+              4.0,
+              -2.0,
+              -16.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 1.7,
+            "w_out": 1.7,
+            "z_in": 43.4,
+            "z_out": 36.2
+          }
+        ]
+      },
+      "fail1_salad_dressing": {
+        "id": "nextmode200/libero_object_t2_tr4_adaptive_b",
+        "rounds": 32,
+        "reasoning_tokens": 95090,
+        "stops": 30,
+        "per_round": [
+          {
+            "r": 1,
+            "rtok": 681,
+            "ctrl": "stopped",
+            "coords": [
+              48.0,
+              -8.0,
+              18.0,
+              -3.14,
+              0.06,
+              0.0,
+              7.7
+            ],
+            "w_in": 7.7,
+            "w_out": 8.0,
+            "z_in": 24.8,
+            "z_out": 46.4
+          },
+          {
+            "r": 2,
+            "rtok": 3211,
+            "ctrl": "stopped",
+            "coords": [
+              -38.6,
+              7.9,
+              -21.6,
+              -3.14,
+              -0.15,
+              0.01,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 7.9,
+            "z_in": 46.4,
+            "z_out": 27.6
+          },
+          {
+            "r": 3,
+            "rtok": 1194,
+            "ctrl": "stopped",
+            "coords": [
+              8.0,
+              -8.0,
+              0.0,
+              -0.48,
+              -0.09,
+              -0.09,
+              0.0
+            ],
+            "w_in": 7.9,
+            "w_out": 7.9,
+            "z_in": 27.6,
+            "z_out": 26.3
+          },
+          {
+            "r": 4,
+            "rtok": 359,
+            "ctrl": "stopped",
+            "coords": [
+              0.0,
+              0.0,
+              0.0,
+              -0.45,
+              0.16,
+              0.03,
+              0.0
+            ],
+            "w_in": 7.9,
+            "w_out": 7.9,
+            "z_in": 26.3,
+            "z_out": 25.7
+          },
+          {
+            "r": 5,
+            "rtok": 1741,
+            "ctrl": "stopped",
+            "coords": [
+              0.0,
+              0.0,
+              10.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 7.9,
+            "w_out": 7.9,
+            "z_in": 25.6,
+            "z_out": 34.8
+          },
+          {
+            "r": 6,
+            "rtok": 1109,
+            "ctrl": "stopped",
+            "coords": [
+              0.0,
+              0.0,
+              0.0,
+              -0.48,
+              0.15,
+              0.01,
+              0.0
+            ],
+            "w_in": 7.9,
+            "w_out": 8.0,
+            "z_in": 34.8,
+            "z_out": 34.3
+          },
+          {
+            "r": 7,
+            "rtok": 680,
+            "ctrl": "stopped",
+            "coords": [
+              15.0,
+              3.0,
+              6.0,
+              -0.45,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 7.9,
+            "z_in": 34.3,
+            "z_out": 37.6
+          },
+          {
+            "r": 8,
+            "rtok": 1683,
+            "ctrl": "stopped",
+            "coords": [
+              -33.9,
+              1.1,
+              -12.8,
+              -0.44,
+              0.19,
+              0.0,
+              0.0
+            ],
+            "w_in": 7.9,
+            "w_out": 8.0,
+            "z_in": 37.6,
+            "z_out": 54.5
+          },
+          {
+            "r": 9,
+            "rtok": 1706,
+            "ctrl": "stopped",
+            "coords": [
+              8.0,
+              -10.0,
+              0.0,
+              -0.24,
+              0.05,
+              -0.1,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.5,
+            "z_out": 54.5
+          },
+          {
+            "r": 10,
+            "rtok": 304,
+            "ctrl": "stopped",
+            "coords": [
+              6.0,
+              -6.0,
+              0.0,
+              -0.21,
+              0.09,
+              -0.01,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.5,
+            "z_out": 54.6
+          },
+          {
+            "r": 11,
+            "rtok": 3093,
+            "ctrl": "stopped",
+            "coords": [
+              4.0,
+              -4.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.6,
+            "z_out": 54.5
+          },
+          {
+            "r": 12,
+            "rtok": 167,
+            "ctrl": "stopped",
+            "coords": [
+              3.0,
+              -2.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.5,
+            "z_out": 54.5
+          },
+          {
+            "r": 13,
+            "rtok": 4361,
+            "ctrl": "stopped",
+            "coords": [
+              1.5,
+              -1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.5,
+            "z_out": 54.5
+          },
+          {
+            "r": 14,
+            "rtok": 7913,
+            "ctrl": "reached",
+            "coords": [
+              5.0,
+              5.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.5,
+            "z_out": 54.6
+          },
+          {
+            "r": 15,
+            "rtok": 172,
+            "ctrl": "stopped",
+            "coords": [
+              0.0,
+              0.0,
+              -30.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.6,
+            "z_out": 52.0
+          },
+          {
+            "r": 16,
+            "rtok": 1090,
+            "ctrl": "stopped",
+            "coords": [
+              4.0,
+              -4.0,
+              -8.0,
+              -0.3,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 52.0,
+            "z_out": 51.7
+          },
+          {
+            "r": 17,
+            "rtok": 3352,
+            "ctrl": "stopped",
+            "coords": [
+              1.0,
+              0.0,
+              -25.0,
+              -0.26,
+              0.17,
+              0.01,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 51.6,
+            "z_out": 49.4
+          },
+          {
+            "r": 18,
+            "rtok": 623,
+            "ctrl": "stopped",
+            "coords": [
+              0.0,
+              0.0,
+              -20.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 49.4,
+            "z_out": 48.4
+          },
+          {
+            "r": 19,
+            "rtok": 4960,
+            "ctrl": "stopped",
+            "coords": [
+              -6.6,
+              12.6,
+              -6.5,
+              -0.32,
+              0.01,
+              -0.04,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 48.5,
+            "z_out": 54.2
+          },
+          {
+            "r": 20,
+            "rtok": 3484,
+            "ctrl": "stopped",
+            "coords": [
+              1.0,
+              -6.0,
+              -15.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.2,
+            "z_out": 53.3
+          },
+          {
+            "r": 21,
+            "rtok": 5742,
+            "ctrl": "stopped",
+            "coords": [
+              -0.8,
+              17.6,
+              -28.5,
+              -0.25,
+              0.08,
+              0.02,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 53.3,
+            "z_out": 54.9
+          },
+          {
+            "r": 22,
+            "rtok": 3723,
+            "ctrl": "stopped",
+            "coords": [
+              6.0,
+              -3.0,
+              -12.0,
+              -0.1,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.9,
+            "z_out": 54.7
+          },
+          {
+            "r": 23,
+            "rtok": 2058,
+            "ctrl": "stopped",
+            "coords": [
+              10.0,
+              -5.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.7,
+            "z_out": 54.8
+          },
+          {
+            "r": 24,
+            "rtok": 6753,
+            "ctrl": "stopped",
+            "coords": [
+              -10.5,
+              9.4,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.8,
+            "z_out": 55.3
+          },
+          {
+            "r": 25,
+            "rtok": 5381,
+            "ctrl": "stopped",
+            "coords": [
+              22.0,
+              -6.0,
+              0.0,
+              -0.2,
+              0.1,
+              -0.1,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 55.3,
+            "z_out": 55.0
+          },
+          {
+            "r": 26,
+            "rtok": 1389,
+            "ctrl": "stopped",
+            "coords": [
+              0.0,
+              5.0,
+              -25.0,
+              -0.25,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 55.0,
+            "z_out": 55.8
+          },
+          {
+            "r": 27,
+            "rtok": 3121,
+            "ctrl": "stopped",
+            "coords": [
+              6.0,
+              -10.0,
+              -10.0,
+              -0.2,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 55.8,
+            "z_out": 56.0
+          },
+          {
+            "r": 28,
+            "rtok": 3292,
+            "ctrl": "stopped",
+            "coords": [
+              25.0,
+              -5.0,
+              0.0,
+              -0.1,
+              0.1,
+              -0.05,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 56.0,
+            "z_out": 55.8
+          },
+          {
+            "r": 29,
+            "rtok": 4248,
+            "ctrl": "stopped",
+            "coords": [
+              20.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 55.8,
+            "z_out": 56.1
+          },
+          {
+            "r": 30,
+            "rtok": 6634,
+            "ctrl": "stopped",
+            "coords": [
+              0.0,
+              0.0,
+              -30.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 56.1,
+            "z_out": 55.6
+          },
+          {
+            "r": 31,
+            "rtok": 10227,
+            "ctrl": "stopped",
+            "coords": [
+              30.0,
+              -3.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 55.6,
+            "z_out": 54.5
+          },
+          {
+            "r": 32,
+            "rtok": 639,
+            "ctrl": "budget",
+            "coords": [
+              0.0,
+              0.0,
+              -30.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "w_in": 8.0,
+            "w_out": 8.0,
+            "z_in": 54.5,
+            "z_out": 47.3
+          }
+        ]
+      }
+    },
+    "prompt_guide_ablation_v1_v2": {
+      "scope": "Single-episode (n=1) controlled prompt ablation on libero_object:2:4 (exact Video 03 failure), same 7-D pose-delta controller, adaptive_b, 50-round cap, 560 native physics step horizon (2x suite horizon).",
+      "baseline_video03": {
+        "run_id": "nextmode200",
+        "episode_id": "libero_object_t2_tr4_adaptive_b",
+        "rounds": 32,
+        "total_reasoning_tokens": 95090,
+        "avg_reasoning_tokens_per_round": 2971.6,
+        "stopped_turns": 30,
+        "stall_rate_pct": 93.8,
+        "large_roll_delta_turns": 1,
+        "task_success": false,
+        "termination_reason": "budget",
+        "highest_progress": "Stalled high above table; never grasped."
+      },
+      "prompt_guide1_v1": {
+        "run_id": "prompt_guide1",
+        "episode_id": "libero_object_t2_tr4_adaptive_b",
+        "rounds": 47,
+        "total_reasoning_tokens": 28686,
+        "avg_reasoning_tokens_per_round": 610.3,
+        "stopped_turns": 19,
+        "stall_rate_pct": 40.4,
+        "large_roll_delta_turns": 0,
+        "task_success": false,
+        "termination_reason": "budget",
+        "highest_progress": "Grasped bottle body on r44 (width 1.9 cm); slipped during r45 test lift."
+      },
+      "prompt_guide2_v2": {
+        "run_id": "prompt_guide2",
+        "episode_id": "libero_object_t2_tr4_adaptive_b",
+        "rounds": 47,
+        "total_reasoning_tokens": 26769,
+        "avg_reasoning_tokens_per_round": 569.6,
+        "stopped_turns": 15,
+        "stall_rate_pct": 31.9,
+        "large_roll_delta_turns": 0,
+        "task_success": false,
+        "termination_reason": "budget",
+        "highest_progress": "Grasped bottle body on r37 (width 2.9 cm), lifted 16 cm to z=20.5 cm on r38 (width 2.2 cm held), carried +18 cm toward basket on r39 before slipping mid-carry."
+      }
+    }
   }
 }
