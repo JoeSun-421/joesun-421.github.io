@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>intern daily report · Daily Report</title><style>
+:root { color-scheme:light; --paper:#f3f2ed; --ink:#191917; --muted:#5c5b55;
+  --line:#cecdc4; --white:#fdfdfa;
+  --serif:Georgia,"Noto Serif CJK SC",serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Noto Sans Mono CJK SC",monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:.9rem/1.75 var(--mono); }
+main { width:min(48rem,100%); padding:clamp(1.25rem,3.5vw,3rem); }
+.masthead { display:flex; justify-content:space-between; align-items:baseline;
+  gap:.5rem 1.5rem; flex-wrap:wrap; margin-bottom:2rem; }
+.brand { font:400 clamp(1.75rem,4vw,2.25rem)/1.2 var(--serif); text-decoration:none; }
+nav { display:flex; gap:.45rem 1rem; flex-wrap:wrap; font-size:.85rem; }
+header { margin-bottom:2rem; }
+.meta, .topic { font-size:.8rem; color:var(--muted); }
+.topic { margin:0 0 .3rem; }
+h1,h2,h3 { line-height:1.4; }
+h1,h2 { font-family:var(--serif); font-weight:400; }
+h1 { font-size:clamp(1.8rem,5vw,2.6rem); margin:.55rem 0 .25rem; }
+h2 { font-size:1.38rem; margin:0; }
+h3 { font-size:1rem; margin:0; overflow-wrap:anywhere; }
+a { color:inherit; text-underline-offset:.3em; overflow-wrap:anywhere; }
+a:hover { text-decoration-thickness:2px; }
+a:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+section { display:grid; gap:.9rem; margin-bottom:2.25rem; }
+.timeline { display:grid; gap:1rem; margin-left:.3rem; padding-left:1.1rem;
+  border-left:1px solid var(--line); }
+.entry { position:relative; display:grid; gap:.45rem; min-width:0; padding:.75rem;
+  border:1px solid var(--line); background:var(--white); }
+.entry::before { content:""; position:absolute; width:.4rem; height:.4rem;
+  top:1.1rem; left:calc(-1.1rem - .24rem); background:var(--ink);
+  border-radius:50%; }
+.reading .entry:first-child { border-color:var(--ink); box-shadow:3px 3px 0 var(--ink); }
+.entry-head { display:flex; justify-content:space-between; align-items:baseline;
+  flex-wrap:wrap; gap:.1rem .85rem; }
+time { font-variant-numeric:tabular-nums; }
+p { margin:0; max-width:65ch; }
+ul { margin:0; padding-inline-start:1.2rem; }
+li+li { margin-top:.5rem; }
+.archive { list-style:none; padding-inline-start:1.1rem; }
+.archive li { margin:0; }
+@media print { :root { --paper:#fff; } article { break-inside:avoid; } }
+</style></head>
+<body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
+<nav aria-label="日报导航"><a href="../">最新一期</a><a href="../archive/">日报归档</a></nav></div>
+<header>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-03">2026-12-03</time> · 北京时间 · AI / ROBOTICS</p></header>
+<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:02，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
+<section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
+<div class="timeline reading"><article class="entry"><p class="topic">机器人评测 / 泛化证据 · 回顾</p>
+<div class="entry-head"><h3>What Are We Actually Benchmarking in Robot Manipulation?</h3>
+<time class="meta" datetime="2026-06-02">2026-06-02</time></div><p class="meta">TTIC / Argonne National Laboratory / University of Chicago · CoRL 2026 主会论文 · 仿真基准审计</p>
+<p><strong>方法与结果</strong>　论文用捷径可解性、统计显著性、渐进过拟合和数据来源依赖四项诊断审计五个操作基准。约 90M 参数的 DINO+MLP 探针不读语言文本，而用任务 ID 查找嵌入；在 LIBERO 上，测试套件选最佳 checkpoint 的四套平均成功率为 97.6%，固定最终 checkpoint 为 95.1%。高分因此未必证明语言理解或开放环境泛化。</p>
+<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单。探针刻意调参并在测试套件上选 checkpoint，是用于证明捷径存在的审计设计，不是公平宣称全面优于其他策略。部分诊断只复现了少量有公开权重与脚本的模型；结果不能推断所有机器人基准无效，也不能替代独立任务、足量 rollout 与置信区间。</p>
+<p><a href="https://arxiv.org/html/2606.04233v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">奖励编辑 / 实机 RL 微调 · 回顾</p>
+<div class="entry-head"><h3>HiRE: Hindsight Reward Editing for Policy Finetuning</h3>
+<time class="meta" datetime="2026-09-22">2026-09-22</time></div><p class="meta">UC Berkeley / 香港中文大学 · CoRL 2026 主会论文 · 仿真与实机</p>
+<p><strong>方法与结果</strong>　HiRE 对照成功与失败 rollout，压低基础表征中看似接近目标却最终失败的陷阱状态，再结合势函数奖励整形指导 RL。两项 YAM 实机任务从相同的 20% 成功率底座起步，瓶子抓放达到约 67%，汉诺塔任务峰值达到 73.3%；该方法免去额外奖励模型训练，策略本身仍持续更新。</p>
+<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。实机实验的成功、失败由人工操作者判定，不能将免训练奖励表述为不依赖反馈或无人监督。两项任务和有限交互不能保证开放环境收益；二元结局也会遗漏过程信息，成功轨迹中仍可能含重试与低效片段，缓冲区选择会影响奖励校准。</p>
+<p><a href="https://arxiv.org/html/2609.27068v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">科学基础模型 / 预测到实验验证</p>
+<div class="entry-head"><h3>CellGemma: Predicting cell responses to help accelerate cancer research</h3>
+<time class="meta" datetime="2026-12-01">2026-12-01</time></div><p class="meta">Google DeepMind · 官方研究博客 · 计算评测与细胞实验</p>
+<p><strong>方法与结果</strong>　CellGemma 将基因表示为专用 token，结合药物结构或蛋白网络信息，预测相对平均反应的基因活动变化。官方研究中，它在 32 项评测均超过群体平均基线；模型还帮助筛选提高 GPNMB 表达的候选药物。在甲状腺癌细胞系中，药物预处理后再与相应 CAR T 细胞共培养，出现了单用 CAR T 未达到的清除效果。</p>
+<p><strong>证据范围</strong>　32 项结果是基因活动变化预测评测，并非临床治疗成功率；超过平均基线也不等于完整建模细胞机制。实验属于特定细胞系和共培养条件下的概念验证，不能外推到人体疗效、安全性或其他癌种。其研究价值在于把候选排序接到真实实验，而非证明所有模型建议都可靠。</p>
+<p><a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/">实验室官方来源</a></p></article></div></section>
+</main></body></html>
