@@ -1,6 +1,6 @@
-<!doctype html><html lang="en" data-theme="paper"><head><meta charset="utf-8">
+<!doctype html><html lang="en" data-theme="nocturne"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f6f4ee">
+<meta name="theme-color" content="#131210">
 <meta name="description" content="When reasoning LLMs and VLMs enter closed-loop embodied robotics (RUA), the latency overhead of long-chain thinking quickly becomes a bottleneck. This post focuses on one central question: can efficient hybrid-reasoning methods from LLMs, VLMs, and desktop CUAs transfer to RUA? Organizing five representative lines of work, we dissect the problem formulations and core mechanisms of RACE, R-4B, STEPWISE, Ada-R1, and DR-BOLT.">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="en_US">
@@ -9,16 +9,16 @@
 <meta property="og:description" content="When reasoning LLMs and VLMs enter closed-loop embodied robotics (RUA), the latency overhead of long-chain thinking quickly becomes a bottleneck. This post focuses on one central question: can efficient hybrid-reasoning methods from LLMs, VLMs, and desktop CUAs transfer to RUA? Organizing five representative lines of work, we dissect the problem formulations and core mechanisms of RACE, R-4B, STEPWISE, Ada-R1, and DR-BOLT.">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/dynamic-reasoning-robot-use/en/">
 <title>Towards Efficient Closed-Loop Agents via Hybrid Reasoning — Zhaoyuan Sun</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23171614%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23f6f4ee%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23131210%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23e08762%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/dynamic-reasoning-robot-use/en/">
-<link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/dynamic-reasoning-robot-use/">
 <link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/dynamic-reasoning-robot-use/en/">
-<link rel="alternate" hreflang="x-default" href="https://joesun-421.github.io/blogs/dynamic-reasoning-robot-use/">
+<link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/dynamic-reasoning-robot-use/">
+<link rel="alternate" hreflang="x-default" href="https://joesun-421.github.io/blogs/dynamic-reasoning-robot-use/en/">
 <script>(function(){
-  var valid = { paper: 1, ink: 1, nocturne: 1 };
-  var theme = "paper";
+  var valid = { nocturne: 1, paper: 1, ink: 1, blueprint: 1 };
+  var theme = "nocturne";
   try {
-    var m = location.search.match(/[?&]theme=(paper|ink|nocturne)\b/);
+    var m = location.search.match(/[?&]theme=(nocturne|paper|ink|blueprint)\b/);
     if (m && valid[m[1]]) {
       theme = m[1];
     } else {
@@ -28,7 +28,7 @@
   } catch (_) {}
   var root = document.documentElement;
   root.setAttribute("data-theme", theme);
-  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var colors = { nocturne: "#131210", paper: "#f6f4ee", ink: "#ffffff", blueprint: "#f1f5fa" };
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,17 +43,18 @@
 </head><body class="page-post">
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
-<header class="topbar" id="top"><div class="topbar-left"><a class="brand" href="../../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a><a href="../../../favorite-works.html">Works</a><a href="../../../mmlab-intern-guide.html">Guide</a></nav></div><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="Switch visual style"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
+<header class="topbar" id="top"><div class="topbar-left"><a class="brand" href="../../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a><a href="../../../favorite-works.html">Works</a><a href="../../../mmlab-intern-guide.html">Guide</a></nav></div><div class="topbar-controls"><button type="button" class="cmd-trigger" aria-label="Open quick navigation"><span>⌘K</span><span class="cmd-label">Jump</span></button><div class="theme-switch" role="group" aria-label="Switch visual style"><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="blueprint" aria-pressed="false"><span class="swatch swatch-blueprint" aria-hidden="true"></span>Grid</button></div><div class="lang-switch" role="group" aria-label="Language switch"><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a><span class="lang-sep" aria-hidden="true">/</span><a href="../index.html" data-lang="zh">中文</a></div></div></header>
 <main class="post-shell">
 <header class="post-header">
 <div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Mechanism Review · Research notes · Adaptive reasoning</div>
-<h1 class="hero-stagger hero-stagger-2">Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h1>
+<h1 class="hero-title-curtain">Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h1>
 <div class="post-meta hero-stagger hero-stagger-3"><span class="meta-group"><time datetime="2026-11-27">2026-11-27</time></span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">14 min read</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">7 figures</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">10 equations</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group"><a href="../source.en.md">Markdown source ↗</a></span></div>
 </header>
 <div class="article-layout">
 <aside class="toc-rail" aria-label="Table of contents">
 <div class="toc-rail-inner">
 <div class="toc-title">Contents</div>
+<div class="toc-progress-meta"><span class="toc-progress-pct">0%</span><span class="toc-progress-rem" data-total-min="14" data-tpl="{n} min left" data-done="Finished">14 min left</span></div>
 <nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#introduction" title="Introduction"><span class="toc-num">01</span><span class="toc-label">Introduction</span></a></li><li><a class="toc-sec-link" href="#multi-turn-step-level-rl-reasoning-control" title="Multi-Turn Step-Level RL Reasoning Control"><span class="toc-num">02</span><span class="toc-label">Multi-Turn Step-Level RL Reasoning Control</span></a><ul class="toc-sublist"><li><a href="#race-adaptive-reasoning-via-cross-turn-estimation">RACE</a></li></ul></li><li><a class="toc-sec-link" href="#bi-mode-annealing-and-balanced-rollout-rl-auto-thinking-mllms" title="Bi-Mode Annealing and Balanced-Rollout RL — Auto-Thinking MLLMs"><span class="toc-num">03</span><span class="toc-label">Bi-Mode Annealing and Balanced-Rollout RL</span></a><ul class="toc-sublist"><li><a href="#r-4b-auto-thinking-mllm-via-bi-mode-annealing-and-bi-mode-policy-optimization">R-4B</a></li></ul></li><li><a class="toc-sec-link" href="#dynamic-reasoning-via-fastslow-routing-event-driven-cascade" title="Dynamic Reasoning via Fast–Slow Routing — Event-Driven Cascade"><span class="toc-num">04</span><span class="toc-label">Dynamic Reasoning via Fast–Slow Routing</span></a><ul class="toc-sublist"><li><a href="#stepwise-event-driven-fastslow-cascade-for-computer-use-agents">STEPWISE</a></li></ul></li><li><a class="toc-sec-link" href="#model-merging-for-hybrid-reasoning-weight-fusion-and-bi-level-dpo" title="Model Merging for Hybrid Reasoning — Weight Fusion and Bi-Level DPO"><span class="toc-num">05</span><span class="toc-label">Model Merging for Hybrid Reasoning</span></a><ul class="toc-sublist"><li><a href="#ada-r1-hybrid-cot-via-bi-level-adaptive-reasoning-optimization">Ada-R1</a></li></ul></li><li><a class="toc-sec-link" href="#dual-reference-offline-alignment-boltzmann-projection-for-fastslow-vlms" title="Dual-Reference Offline Alignment — Boltzmann Projection for Fast–Slow VLMs"><span class="toc-num">06</span><span class="toc-label">Dual-Reference Offline Alignment</span></a><ul class="toc-sublist"><li><a href="#dr-bolt-dual-reference-offline-optimization-for-adaptive-vlm-reasoning">DR-BOLT</a></li></ul></li><li><a class="toc-sec-link" href="#synthesis-composing-the-five-hybrid-reasoning-paradigms" title="Synthesis — Composing the Five Hybrid-Reasoning Paradigms"><span class="toc-num">07</span><span class="toc-label">Synthesis</span></a></li><li><a class="toc-sec-link" href="#references" title="References"><span class="toc-num">08</span><span class="toc-label">References</span></a></li></ol></nav>
 <a class="toc-top" href="#top">↑ Back to top</a>
 </div></aside>
@@ -224,7 +225,7 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
 </section></article>
 <nav class="post-pager" aria-label="Adjacent essays"><a class="pager-link is-prev" href="../../frontier-adaptive-reasoning-robot-use/en/index.html"><span class="pager-dir">← Newer essay</span><span class="pager-title">Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</span></a></nav>
 </div></div></main>
-<footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../../en/index.html">All Blogs</a><a href="../../../index.html">Home</a><a href="#top">Back to top ↑</a></div></footer>
+<footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../../index.html">All Blogs</a><a href="../../../index.html">Home</a><a href="#top">Back to top ↑</a></div></footer>
 </div>
 <a class="floating-top" href="#top" aria-label="Back to top">↑</a>
 <dialog id="figure-lightbox" class="lightbox" aria-label="Figure viewer">
@@ -279,6 +280,14 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
       var max = Math.max(1, doc.scrollHeight - window.innerHeight);
       var ratio = Math.min(1, Math.max(0, y / max));
       if (bar) bar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+      var pctEl = document.querySelector(".toc-progress-pct");
+      var remEl = document.querySelector(".toc-progress-rem");
+      if (pctEl) pctEl.textContent = Math.round(ratio * 100) + "%";
+      if (remEl) {
+        var totalMin = Number(remEl.getAttribute("data-total-min")) || 1;
+        var leftMin = Math.max(0, Math.ceil(totalMin * (1 - ratio)));
+        remEl.textContent = leftMin === 0 ? (remEl.getAttribute("data-done") || "Done") : (remEl.getAttribute("data-tpl") || "{n}m").replace("{n}", leftMin);
+      }
       if (backBtn) {
         var scrollingUp = y < lastY - 4;
         var nearBottom = (window.innerHeight + y) >= doc.scrollHeight - 180;
@@ -308,6 +317,30 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
   mathBlocks.forEach(function(block) {
     var sc = block.querySelector(".math-scroll");
     if (sc) sc.addEventListener("scroll", updateMathScrollCues, { passive: true });
+  });
+
+  // Copy heading anchor link with toast feedback
+  var toast = document.createElement("div");
+  toast.className = "copy-toast";
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
+  document.body.appendChild(toast);
+  var toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("is-visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { toast.classList.remove("is-visible"); }, 1700);
+  }
+  document.querySelectorAll(".heading-anchor").forEach(function(a) {
+    a.addEventListener("click", function() {
+      var fullUrl = location.origin + location.pathname + a.getAttribute("href");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullUrl).then(function() {
+          showToast("Copied ✓");
+        }).catch(function() {});
+      }
+    });
   });
 
   // Code block copy buttons
@@ -436,8 +469,9 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
 })();</script>
 <script>(function(){
   var root = document.documentElement;
-  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var colors = { nocturne: "#131210", paper: "#f6f4ee", ink: "#ffffff", blueprint: "#f1f5fa" };
   var themeBtns = Array.prototype.slice.call(document.querySelectorAll(".theme-switch button[data-theme-set]"));
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var switchTimer = null;
 
   function syncThemeButtons(theme) {
@@ -448,25 +482,112 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
     if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
   }
 
-  function applyTheme(theme, animate) {
-    if (!colors[theme]) return;
-    if (animate) {
-      root.classList.add("is-theme-switching");
-      clearTimeout(switchTimer);
-      switchTimer = setTimeout(function() {
-        root.classList.remove("is-theme-switching");
-      }, 320);
-    }
+  function commitTheme(theme) {
     root.setAttribute("data-theme", theme);
     syncThemeButtons(theme);
     try { localStorage.setItem("blog_theme", theme); } catch (_) {}
   }
 
-  syncThemeButtons(root.getAttribute("data-theme") || "paper");
+  function applyTheme(theme, originEl) {
+    if (!colors[theme]) return;
+    if (!reducedMotion && typeof document.startViewTransition === "function") {
+      if (originEl && originEl.getBoundingClientRect) {
+        var r = originEl.getBoundingClientRect();
+        root.style.setProperty("--ripple-x", Math.round(r.left + r.width / 2) + "px");
+        root.style.setProperty("--ripple-y", Math.round(r.top + r.height / 2) + "px");
+      }
+      document.startViewTransition(function() { commitTheme(theme); });
+    } else {
+      root.classList.add("is-theme-switching");
+      clearTimeout(switchTimer);
+      switchTimer = setTimeout(function() {
+        root.classList.remove("is-theme-switching");
+      }, 320);
+      commitTheme(theme);
+    }
+  }
+
+  syncThemeButtons(root.getAttribute("data-theme") || "nocturne");
   themeBtns.forEach(function(btn) {
     btn.addEventListener("click", function() {
-      applyTheme(btn.getAttribute("data-theme-set"), true);
+      applyTheme(btn.getAttribute("data-theme-set"), btn);
     });
+  });
+
+  // Command Palette (⌘K) searching pages, essays, in-page headings, and visual themes
+  var baseItems = [{"label":"Home — Zhaoyuan Sun","tag":"Page","href":"../../../index.html"},{"label":"Blogs — All Research Essays","tag":"Page","href":"../../../blogs/index.html"},{"label":"Ideas — Research Notebook","tag":"Page","href":"../../../ideas.html"},{"label":"Favorite Works","tag":"Page","href":"../../../favorite-works.html"},{"label":"MMLab Intern Guide","tag":"Page","href":"../../../mmlab-intern-guide.html"},{"label":"Observations on Qwen3.8-27B's Chain of Thought in LIBERO Simulation","tag":"Empirical Audit","href":"../../../blogs/cot-audit-zeroshot-to-pointing/en/index.html"},{"label":"Think Where It Matters: Training Reasoning Budgets from Execution Outcomes","tag":"Research Proposal","href":"../../../blogs/execution-grounded-reasoning-budget/en/index.html"},{"label":"When Should a Robot Think One Step Further?","tag":"Research Proposal","href":"../../../blogs/when-should-a-robot-think/en/index.html"},{"label":"Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe","tag":"Mechanism Review","href":"../../../blogs/frontier-adaptive-reasoning-robot-use/en/index.html"},{"label":"Towards Efficient Closed-Loop Agents via Hybrid Reasoning","tag":"Mechanism Review","href":"../../../blogs/dynamic-reasoning-robot-use/en/index.html"},{"label":"Theme: Nocturne (Warm Dark)","tag":"Style","theme":"nocturne"},{"label":"Theme: Paper (Warm Archival)","tag":"Style","theme":"paper"},{"label":"Theme: Ink (Swiss Monochrome)","tag":"Style","theme":"ink"},{"label":"Theme: Grid (Blueprint)","tag":"Style","theme":"blueprint"}];
+  var headingItems = Array.prototype.slice.call(document.querySelectorAll(".prose h2[id], .prose h3[id]")).map(function(h) {
+    var clone = h.cloneNode(true);
+    var anc = clone.querySelector(".heading-anchor");
+    if (anc) anc.remove();
+    var num = clone.querySelector(".sec-num");
+    if (num) num.remove();
+    return { label: (clone.textContent || "").trim(), tag: h.tagName, hash: "#" + h.id };
+  });
+  var cmdItems = headingItems.concat(baseItems);
+  var cmdDialog = document.createElement("dialog");
+  cmdDialog.className = "cmd-dialog";
+  cmdDialog.setAttribute("aria-label", "Quick navigation");
+  cmdDialog.innerHTML =
+    '<div class="cmd-head"><input class="cmd-input" type="search" placeholder="Jump to section, essay, or theme…" autocomplete="off" aria-label="Search"><span class="cmd-esc">ESC</span></div>' +
+    '<ul class="cmd-list" role="listbox"></ul>';
+  document.body.appendChild(cmdDialog);
+  var cmdInput = cmdDialog.querySelector(".cmd-input");
+  var cmdList = cmdDialog.querySelector(".cmd-list");
+  var cmdFiltered = cmdItems.slice();
+  var cmdSel = 0;
+
+  function renderCmd() {
+    var q = (cmdInput.value || "").trim().toLowerCase();
+    cmdFiltered = cmdItems.filter(function(it) {
+      return !q || it.label.toLowerCase().indexOf(q) !== -1 || it.tag.toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 18);
+    cmdSel = Math.min(cmdSel, Math.max(0, cmdFiltered.length - 1));
+    if (!cmdFiltered.length) {
+      cmdList.innerHTML = '<li class="cmd-empty">No matches</li>';
+      return;
+    }
+    cmdList.innerHTML = cmdFiltered.map(function(it, i) {
+      return '<li><div class="cmd-item' + (i === cmdSel ? " is-selected" : "") + '" role="option" data-idx="' + i + '"><span>' +
+        it.label.replace(/&/g,"&amp;").replace(/</g,"&lt;") + '</span><span class="cmd-item-tag">' + it.tag + '</span></div></li>';
+    }).join("");
+  }
+
+  function execCmd(it) {
+    if (!it) return;
+    cmdDialog.close();
+    if (it.theme) applyTheme(it.theme);
+    else if (it.hash) location.hash = it.hash;
+    else if (it.href) location.href = it.href;
+  }
+
+  function openCmd() {
+    if (typeof cmdDialog.showModal !== "function") return;
+    cmdInput.value = "";
+    cmdSel = 0;
+    renderCmd();
+    cmdDialog.showModal();
+    cmdInput.focus();
+  }
+
+  cmdInput.addEventListener("input", function() { cmdSel = 0; renderCmd(); });
+  cmdInput.addEventListener("keydown", function(e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdSel = Math.min(cmdFiltered.length - 1, cmdSel + 1); renderCmd(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); cmdSel = Math.max(0, cmdSel - 1); renderCmd(); }
+    else if (e.key === "Enter") { e.preventDefault(); execCmd(cmdFiltered[cmdSel]); }
+  });
+  cmdList.addEventListener("click", function(e) {
+    var item = e.target.closest(".cmd-item");
+    if (item) execCmd(cmdFiltered[Number(item.getAttribute("data-idx"))]);
+  });
+  cmdDialog.addEventListener("click", function(e) { if (e.target === cmdDialog) cmdDialog.close(); });
+  document.querySelectorAll(".cmd-trigger").forEach(function(b) { b.addEventListener("click", openCmd); });
+  document.addEventListener("keydown", function(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (cmdDialog.open) cmdDialog.close();
+      else openCmd();
+    }
   });
 
   document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link) {

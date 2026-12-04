@@ -1,17 +1,28 @@
 <!doctype html>
-<html lang="en" data-theme="paper">
+<html lang="en" data-theme="nocturne">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f6f4ee">
+  <meta name="theme-color" content="#131210">
   <meta name="description" content="Zhaoyuan Sun — Computer Science student at CUHK, researching machine learning, adaptive reasoning, and embodied AI agents.">
   <title>Zhaoyuan Sun — Personal Homepage</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23171614%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23f6f4ee%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
-  <script>(function(){var v={paper:1,ink:1,nocturne:1},t="paper";try{var m=location.search.match(/[?&]theme=(paper|ink|nocturne)\b/);if(m&&v[m[1]])t=m[1];else{var s=localStorage.getItem("blog_theme");if(s&&v[s])t=s;}}catch(_){}var r=document.documentElement;r.setAttribute("data-theme",t);var c={paper:"#f6f4ee",ink:"#ffffff",nocturne:"#131210"},mt=document.querySelector('meta[name="theme-color"]');if(mt&&c[t])mt.setAttribute("content",c[t]);if(window.IntersectionObserver&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))r.classList.add("has-reveal");})();</script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23131210%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23e08762%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+  <script>(function(){var v={nocturne:1,paper:1,ink:1,blueprint:1},t="nocturne";try{var m=location.search.match(/[?&]theme=(nocturne|paper|ink|blueprint)\b/);if(m&&v[m[1]])t=m[1];else{var s=localStorage.getItem("blog_theme");if(s&&v[s])t=s;}}catch(_){}var r=document.documentElement;r.setAttribute("data-theme",t);var c={nocturne:"#131210",paper:"#f6f4ee",ink:"#ffffff",blueprint:"#f1f5fa"},mt=document.querySelector('meta[name="theme-color"]');if(mt&&c[t])mt.setAttribute("content",c[t]);if(window.IntersectionObserver&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))r.classList.add("has-reveal");})();</script>
   <link rel="stylesheet" href="assets/vendor/cormorant-garamond/font.css">
   <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
+  <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress-bar"></div></div>
+
+  <nav class="chapter-rail" aria-label="Page sections">
+    <a href="#writing"><span class="rail-label">01 Writing</span><span class="rail-dot"></span></a>
+    <a href="#work"><span class="rail-label">02 Work</span><span class="rail-dot"></span></a>
+    <a href="#research"><span class="rail-label">03 Curiosities</span><span class="rail-dot"></span></a>
+    <a href="#collections"><span class="rail-label">04 Collections</span><span class="rail-dot"></span></a>
+    <a href="#about"><span class="rail-label">05 Background</span><span class="rail-dot"></span></a>
+    <a href="#contact"><span class="rail-label">06 Contact</span><span class="rail-dot"></span></a>
+  </nav>
+
   <div class="wrap page-shell">
     <header class="topbar" id="top">
       <div class="topbar-left">
@@ -24,32 +35,56 @@
           <a href="mmlab-intern-guide.html">Guide</a>
         </nav>
       </div>
-      <div class="theme-switch" role="group" aria-label="Switch visual style">
-        <button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button>
-        <button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button>
-        <button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button>
+      <div class="topbar-right">
+        <button type="button" class="cmd-trigger" aria-label="Open quick navigation"><span>⌘K</span><span class="cmd-label">Jump</span></button>
+        <div class="theme-switch" role="group" aria-label="Switch visual style">
+          <button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button>
+          <button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button>
+          <button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button>
+          <button type="button" data-theme-set="blueprint" aria-pressed="false"><span class="swatch swatch-blueprint" aria-hidden="true"></span>Grid</button>
+        </div>
       </div>
     </header>
 
     <main>
-      <section class="hero" aria-labelledby="intro-title">
-        <div>
-          <div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Computer Science · CUHK · ELITE Stream</div>
-          <h1 id="intro-title" class="hero-stagger hero-stagger-2">Zhaoyuan Sun</h1>
-          <p class="hero-intro hero-stagger hero-stagger-3">I am a Computer Science student at The Chinese University of Hong Kong. I enjoy building intelligent systems, focusing on adaptive reasoning, machine learning, and embodied AI agents that interact with the physical world.</p>
-          <div class="hero-actions hero-stagger hero-stagger-4">
-            <a class="btn btn-primary" href="blogs/">Read research blog <span class="arrow" aria-hidden="true">→</span></a>
-            <a class="btn" href="https://github.com/JoeSun-421">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
-            <a class="btn" href="#work">Selected work <span class="arrow" aria-hidden="true">↓</span></a>
+      <div class="hero-stage">
+        <canvas id="hero-field" class="hero-canvas" aria-hidden="true"></canvas>
+        <section class="hero" aria-labelledby="intro-title">
+          <div>
+            <div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Computer Science · CUHK · ELITE Stream</div>
+            <h1 id="intro-title" class="hero-title-curtain">Zhaoyuan Sun</h1>
+            <p class="hero-intro hero-stagger hero-stagger-3">I am a Computer Science student at The Chinese University of Hong Kong. I enjoy building intelligent systems, focusing on adaptive reasoning, machine learning, and embodied AI agents that interact with the physical world.</p>
+            <div class="hero-actions hero-stagger hero-stagger-4">
+              <a class="btn btn-primary" href="blogs/">Read research blog <span class="arrow" aria-hidden="true">→</span></a>
+              <a class="btn" href="https://github.com/JoeSun-421">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+              <a class="btn" href="#work">Selected work <span class="arrow" aria-hidden="true">↓</span></a>
+            </div>
           </div>
+          <aside class="hero-aside spotlight-card hero-stagger hero-stagger-3">
+            <span class="aside-label">Currently</span>
+            <strong>Learning by building.</strong>
+            <p>Studying Computer Science at CUHK, investigating execution-grounded reasoning budgets and closed-loop robot-use agents.</p>
+            <span class="availability">Open to thoughtful collaborations</span>
+          </aside>
+        </section>
+      </div>
+
+      <div class="ticker-band" aria-hidden="true">
+        <div class="ticker-track">
+          <span class="ticker-item"><strong>705</strong> MuJoCo Replays</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>15.30M</strong> Reasoning Tokens Audited</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>LIBERO-40</strong> Closed-Loop Control</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>VoT</strong> Execution-Grounded Budgets</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>CUHK</strong> BEng CS · ELITE Stream</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>5</strong> Bilingual Research Essays</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>705</strong> MuJoCo Replays</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>15.30M</strong> Reasoning Tokens Audited</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>LIBERO-40</strong> Closed-Loop Control</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>VoT</strong> Execution-Grounded Budgets</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>CUHK</strong> BEng CS · ELITE Stream</span><span class="ticker-sep">✦</span>
+          <span class="ticker-item"><strong>5</strong> Bilingual Research Essays</span><span class="ticker-sep">✦</span>
         </div>
-        <aside class="hero-aside hero-stagger hero-stagger-3">
-          <span class="aside-label">Currently</span>
-          <strong>Learning by building.</strong>
-          <p>Studying Computer Science at CUHK, investigating execution-grounded reasoning budgets and closed-loop robot-use agents.</p>
-          <span class="availability">Open to thoughtful collaborations</span>
-        </aside>
-      </section>
+      </div>
 
       <section id="writing" class="band" aria-labelledby="writing-heading">
         <div class="band-aside">
@@ -60,21 +95,21 @@
         <div class="band-main">
           <ol class="writing-list">
             <li class="writing-item">
-              <a class="writing-link" href="blogs/cot-audit-zeroshot-to-pointing/index.html">
+              <a class="writing-link" href="blogs/cot-audit-zeroshot-to-pointing/en/index.html">
                 <div class="writing-meta"><time datetime="2026-12-02">2026-12-02</time><span class="badge">Empirical Audit</span></div>
-                <h3>Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察</h3>
+                <h3>Observations on Qwen3.8-27B's Chain of Thought in LIBERO Simulation</h3>
                 <p>705 deterministic MuJoCo replays and 15.30M native reasoning tokens auditing JSON control, adaptive routing, four CoT error classes, and rollout videos.</p>
               </a>
             </li>
             <li class="writing-item">
-              <a class="writing-link" href="blogs/execution-grounded-reasoning-budget/index.html">
+              <a class="writing-link" href="blogs/execution-grounded-reasoning-budget/en/index.html">
                 <div class="writing-meta"><time datetime="2026-12-01">2026-12-01</time><span class="badge">Research Proposal</span></div>
-                <h3>让机器人只在值得的地方思考：用执行结果训练推理预算</h3>
+                <h3>Think Where It Matters: Training Reasoning Budgets from Execution Outcomes</h3>
                 <p>Measuring the physical value of thinking via paired simulator forks, pairing it with an image-pointing interface, and training budget tags with PPO on a single L20 GPU.</p>
               </a>
             </li>
             <li class="writing-item">
-              <a class="writing-link" href="blogs/dynamic-reasoning-robot-use/index.html">
+              <a class="writing-link" href="blogs/dynamic-reasoning-robot-use/en/index.html">
                 <div class="writing-meta"><time datetime="2026-11-27">2026-11-27</time><span class="badge">Mechanism Review</span></div>
                 <h3>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h3>
                 <p>Dissecting five orthogonal fast–slow reasoning mechanisms—RACE, R-4B, STEPWISE, Ada-R1, and DR-BOLT—and testing how they transfer to closed-loop robotics.</p>
@@ -92,7 +127,7 @@
           <p class="band-desc">A research direction I am currently exploring.</p>
         </div>
         <div class="band-main">
-          <a class="feature-card" href="https://joesun-421.github.io/proposal4rsi/proposal/verified-rsi.html">
+          <a class="feature-card spotlight-card" href="https://joesun-421.github.io/proposal4rsi/proposal/verified-rsi.html">
             <div class="feature-top">
               <span class="badge">Research Proposal</span>
               <span aria-hidden="true">↗</span>
@@ -130,25 +165,25 @@
         </div>
         <div class="band-main">
           <div class="collection-grid">
-            <a class="collection-card" href="blogs/">
+            <a class="collection-card spotlight-card" href="blogs/">
               <span class="collection-label">Technical writing</span>
               <h3>Blogs</h3>
               <p>Bilingual essays on adaptive reasoning, simulation audits, and robot-use agents.</p>
               <span class="card-cta">Read the blog ↗</span>
             </a>
-            <a class="collection-card" href="ideas.html">
+            <a class="collection-card spotlight-card" href="ideas.html">
               <span class="collection-label">Research notebook</span>
               <h3>Ideas</h3>
               <p>Questions, early hypotheses, and directions across embodied learning and VLA systems.</p>
               <span class="card-cta">Browse ideas ↗</span>
             </a>
-            <a class="collection-card" href="mmlab-intern-guide.html">
+            <a class="collection-card spotlight-card" href="mmlab-intern-guide.html">
               <span class="collection-label">Practical guide</span>
               <h3>MMLab Intern Guide</h3>
               <p>A growing guide to preparing for research internships and making the most of them.</p>
               <span class="card-cta">Open guide ↗</span>
             </a>
-            <a class="collection-card" href="favorite-works.html">
+            <a class="collection-card spotlight-card" href="favorite-works.html">
               <span class="collection-label">Reading shelf</span>
               <h3>Favorite Works</h3>
               <p>Papers, projects, and technical writing that shaped how I think about intelligent systems.</p>

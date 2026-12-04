@@ -99,16 +99,16 @@ function readImageDimensions(filePath) {
 
 const FAVICON = "data:image/svg+xml," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
-  '<rect width="64" height="64" fill="#171614"/>' +
+  '<rect width="64" height="64" fill="#131210"/>' +
   '<text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" ' +
-  'fill="#f6f4ee" font-family="Georgia,serif" font-size="30" font-style="italic">ZS.</text></svg>'
+  'fill="#e08762" font-family="Georgia,serif" font-size="30" font-style="italic">ZS.</text></svg>'
 );
 
 const HEAD_BOOT_SCRIPT = `(function(){
-  var valid = { paper: 1, ink: 1, nocturne: 1 };
-  var theme = "paper";
+  var valid = { nocturne: 1, paper: 1, ink: 1, blueprint: 1 };
+  var theme = "nocturne";
   try {
-    var m = location.search.match(/[?&]theme=(paper|ink|nocturne)\\b/);
+    var m = location.search.match(/[?&]theme=(nocturne|paper|ink|blueprint)\\b/);
     if (m && valid[m[1]]) {
       theme = m[1];
     } else {
@@ -118,7 +118,7 @@ const HEAD_BOOT_SCRIPT = `(function(){
   } catch (_) {}
   var root = document.documentElement;
   root.setAttribute("data-theme", theme);
-  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var colors = { nocturne: "#131210", paper: "#f6f4ee", ink: "#ffffff", blueprint: "#f1f5fa" };
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -129,17 +129,36 @@ const HEAD_BOOT_SCRIPT = `(function(){
 
 const INDEX_PREF_REDIRECT_SCRIPT = `(function(){
   try {
-    if (localStorage.getItem("blog_lang") === "en" && !/[?&]lang=zh\\b/.test(location.search)) {
-      location.replace("en/index.html" + location.search + location.hash);
+    if (localStorage.getItem("blog_lang") === "zh" && !/[?&]lang=en\\b/.test(location.search)) {
+      location.replace("zh/index.html" + location.search + location.hash);
     }
   } catch (_) {}
 })();`;
 
-function buildSharedUiScript() {
+function buildSharedUiScript(rootPrefix, lang) {
+  const isEn = lang === "en";
+  const navEntries = [
+    { label: "Home — Zhaoyuan Sun", tag: "Page", href: rootPrefix + "index.html" },
+    { label: isEn ? "Blogs — All Research Essays" : "全部博客文章", tag: "Page", href: rootPrefix + (isEn ? "blogs/index.html" : "blogs/zh/index.html") },
+    { label: "Ideas — Research Notebook", tag: "Page", href: rootPrefix + "ideas.html" },
+    { label: "Favorite Works", tag: "Page", href: rootPrefix + "favorite-works.html" },
+    { label: "MMLab Intern Guide", tag: "Page", href: rootPrefix + "mmlab-intern-guide.html" }
+  ].concat(posts.map(p => ({
+    label: isEn ? (p.title_en || p.title) : p.title,
+    tag: isEn ? (p.category_en || "Essay") : (p.category || "文章"),
+    href: rootPrefix + "blogs/" + p.slug + (isEn ? "/en/index.html" : "/index.html")
+  }))).concat([
+    { label: "Theme: Nocturne (Warm Dark)", tag: "Style", theme: "nocturne" },
+    { label: "Theme: Paper (Warm Archival)", tag: "Style", theme: "paper" },
+    { label: "Theme: Ink (Swiss Monochrome)", tag: "Style", theme: "ink" },
+    { label: "Theme: Grid (Blueprint)", tag: "Style", theme: "blueprint" }
+  ]);
+
   return `(function(){
   var root = document.documentElement;
-  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var colors = { nocturne: "#131210", paper: "#f6f4ee", ink: "#ffffff", blueprint: "#f1f5fa" };
   var themeBtns = Array.prototype.slice.call(document.querySelectorAll(".theme-switch button[data-theme-set]"));
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var switchTimer = null;
 
   function syncThemeButtons(theme) {
@@ -150,25 +169,112 @@ function buildSharedUiScript() {
     if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
   }
 
-  function applyTheme(theme, animate) {
-    if (!colors[theme]) return;
-    if (animate) {
-      root.classList.add("is-theme-switching");
-      clearTimeout(switchTimer);
-      switchTimer = setTimeout(function() {
-        root.classList.remove("is-theme-switching");
-      }, 320);
-    }
+  function commitTheme(theme) {
     root.setAttribute("data-theme", theme);
     syncThemeButtons(theme);
     try { localStorage.setItem("blog_theme", theme); } catch (_) {}
   }
 
-  syncThemeButtons(root.getAttribute("data-theme") || "paper");
+  function applyTheme(theme, originEl) {
+    if (!colors[theme]) return;
+    if (!reducedMotion && typeof document.startViewTransition === "function") {
+      if (originEl && originEl.getBoundingClientRect) {
+        var r = originEl.getBoundingClientRect();
+        root.style.setProperty("--ripple-x", Math.round(r.left + r.width / 2) + "px");
+        root.style.setProperty("--ripple-y", Math.round(r.top + r.height / 2) + "px");
+      }
+      document.startViewTransition(function() { commitTheme(theme); });
+    } else {
+      root.classList.add("is-theme-switching");
+      clearTimeout(switchTimer);
+      switchTimer = setTimeout(function() {
+        root.classList.remove("is-theme-switching");
+      }, 320);
+      commitTheme(theme);
+    }
+  }
+
+  syncThemeButtons(root.getAttribute("data-theme") || "nocturne");
   themeBtns.forEach(function(btn) {
     btn.addEventListener("click", function() {
-      applyTheme(btn.getAttribute("data-theme-set"), true);
+      applyTheme(btn.getAttribute("data-theme-set"), btn);
     });
+  });
+
+  // Command Palette (⌘K) searching pages, essays, in-page headings, and visual themes
+  var baseItems = ${JSON.stringify(navEntries)};
+  var headingItems = Array.prototype.slice.call(document.querySelectorAll(".prose h2[id], .prose h3[id]")).map(function(h) {
+    var clone = h.cloneNode(true);
+    var anc = clone.querySelector(".heading-anchor");
+    if (anc) anc.remove();
+    var num = clone.querySelector(".sec-num");
+    if (num) num.remove();
+    return { label: (clone.textContent || "").trim(), tag: h.tagName, hash: "#" + h.id };
+  });
+  var cmdItems = headingItems.concat(baseItems);
+  var cmdDialog = document.createElement("dialog");
+  cmdDialog.className = "cmd-dialog";
+  cmdDialog.setAttribute("aria-label", "Quick navigation");
+  cmdDialog.innerHTML =
+    '<div class="cmd-head"><input class="cmd-input" type="search" placeholder=${JSON.stringify(isEn ? "Jump to section, essay, or theme…" : "搜索章节、文章或切换视觉风格…")} autocomplete="off" aria-label="Search"><span class="cmd-esc">ESC</span></div>' +
+    '<ul class="cmd-list" role="listbox"></ul>';
+  document.body.appendChild(cmdDialog);
+  var cmdInput = cmdDialog.querySelector(".cmd-input");
+  var cmdList = cmdDialog.querySelector(".cmd-list");
+  var cmdFiltered = cmdItems.slice();
+  var cmdSel = 0;
+
+  function renderCmd() {
+    var q = (cmdInput.value || "").trim().toLowerCase();
+    cmdFiltered = cmdItems.filter(function(it) {
+      return !q || it.label.toLowerCase().indexOf(q) !== -1 || it.tag.toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 18);
+    cmdSel = Math.min(cmdSel, Math.max(0, cmdFiltered.length - 1));
+    if (!cmdFiltered.length) {
+      cmdList.innerHTML = '<li class="cmd-empty">No matches</li>';
+      return;
+    }
+    cmdList.innerHTML = cmdFiltered.map(function(it, i) {
+      return '<li><div class="cmd-item' + (i === cmdSel ? " is-selected" : "") + '" role="option" data-idx="' + i + '"><span>' +
+        it.label.replace(/&/g,"&amp;").replace(/</g,"&lt;") + '</span><span class="cmd-item-tag">' + it.tag + '</span></div></li>';
+    }).join("");
+  }
+
+  function execCmd(it) {
+    if (!it) return;
+    cmdDialog.close();
+    if (it.theme) applyTheme(it.theme);
+    else if (it.hash) location.hash = it.hash;
+    else if (it.href) location.href = it.href;
+  }
+
+  function openCmd() {
+    if (typeof cmdDialog.showModal !== "function") return;
+    cmdInput.value = "";
+    cmdSel = 0;
+    renderCmd();
+    cmdDialog.showModal();
+    cmdInput.focus();
+  }
+
+  cmdInput.addEventListener("input", function() { cmdSel = 0; renderCmd(); });
+  cmdInput.addEventListener("keydown", function(e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdSel = Math.min(cmdFiltered.length - 1, cmdSel + 1); renderCmd(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); cmdSel = Math.max(0, cmdSel - 1); renderCmd(); }
+    else if (e.key === "Enter") { e.preventDefault(); execCmd(cmdFiltered[cmdSel]); }
+  });
+  cmdList.addEventListener("click", function(e) {
+    var item = e.target.closest(".cmd-item");
+    if (item) execCmd(cmdFiltered[Number(item.getAttribute("data-idx"))]);
+  });
+  cmdDialog.addEventListener("click", function(e) { if (e.target === cmdDialog) cmdDialog.close(); });
+  document.querySelectorAll(".cmd-trigger").forEach(function(b) { b.addEventListener("click", openCmd); });
+  document.addEventListener("keydown", function(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (cmdDialog.open) cmdDialog.close();
+      else openCmd();
+    }
   });
 
   document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link) {
@@ -368,6 +474,14 @@ function buildArticleScript(ui) {
       var max = Math.max(1, doc.scrollHeight - window.innerHeight);
       var ratio = Math.min(1, Math.max(0, y / max));
       if (bar) bar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+      var pctEl = document.querySelector(".toc-progress-pct");
+      var remEl = document.querySelector(".toc-progress-rem");
+      if (pctEl) pctEl.textContent = Math.round(ratio * 100) + "%";
+      if (remEl) {
+        var totalMin = Number(remEl.getAttribute("data-total-min")) || 1;
+        var leftMin = Math.max(0, Math.ceil(totalMin * (1 - ratio)));
+        remEl.textContent = leftMin === 0 ? (remEl.getAttribute("data-done") || "Done") : (remEl.getAttribute("data-tpl") || "{n}m").replace("{n}", leftMin);
+      }
       if (backBtn) {
         var scrollingUp = y < lastY - 4;
         var nearBottom = (window.innerHeight + y) >= doc.scrollHeight - 180;
@@ -397,6 +511,30 @@ function buildArticleScript(ui) {
   mathBlocks.forEach(function(block) {
     var sc = block.querySelector(".math-scroll");
     if (sc) sc.addEventListener("scroll", updateMathScrollCues, { passive: true });
+  });
+
+  // Copy heading anchor link with toast feedback
+  var toast = document.createElement("div");
+  toast.className = "copy-toast";
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
+  document.body.appendChild(toast);
+  var toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("is-visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { toast.classList.remove("is-visible"); }, 1700);
+  }
+  document.querySelectorAll(".heading-anchor").forEach(function(a) {
+    a.addEventListener("click", function() {
+      var fullUrl = location.origin + location.pathname + a.getAttribute("href");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullUrl).then(function() {
+          showToast(${JSON.stringify(ui.copiedLabel)});
+        }).catch(function() {});
+      }
+    });
   });
 
   // Code block copy buttons
@@ -541,22 +679,24 @@ function frame(title, description, canonical, body, opts) {
   } = opts || {};
   const ui = UI[lang];
   const themeSwitchHtml =
+    '<button type="button" class="cmd-trigger" aria-label="Open quick navigation"><span>⌘K</span><span class="cmd-label">' + (lang === "en" ? "Jump" : "速跳") + '</span></button>' +
     '<div class="theme-switch" role="group" aria-label="' + escape(ui.themeAria) + '">' +
+      '<button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button>' +
       '<button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button>' +
       '<button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button>' +
-      '<button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button>' +
+      '<button type="button" data-theme-set="blueprint" aria-pressed="false"><span class="swatch swatch-blueprint" aria-hidden="true"></span>Grid</button>' +
     "</div>";
   const langSwitchHtml =
     '<div class="lang-switch" role="group" aria-label="' + escape(ui.langAria) + '">' +
-      '<a href="' + zhHref + '" data-lang="zh"' + (lang === "zh" ? ' class="is-active" aria-current="true"' : "") + '>中文</a>' +
-      '<span class="lang-sep" aria-hidden="true">/</span>' +
       '<a href="' + enHref + '" data-lang="en"' + (lang === "en" ? ' class="is-active" aria-current="true"' : "") + '>EN</a>' +
+      '<span class="lang-sep" aria-hidden="true">/</span>' +
+      '<a href="' + zhHref + '" data-lang="zh"' + (lang === "zh" ? ' class="is-active" aria-current="true"' : "") + '>中文</a>' +
     "</div>";
 
   return [
-    '<!doctype html><html lang="' + ui.htmlLang + '" data-theme="paper"><head><meta charset="utf-8">',
+    '<!doctype html><html lang="' + ui.htmlLang + '" data-theme="nocturne"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    '<meta name="theme-color" content="#f6f4ee">',
+    '<meta name="theme-color" content="#131210">',
     '<meta name="description" content="' + escape(description) + '">',
     '<meta property="og:type" content="' + (isArticle ? "article" : "website") + '">',
     '<meta property="og:locale" content="' + ui.ogLocale + '">',
@@ -567,11 +707,11 @@ function frame(title, description, canonical, body, opts) {
     '<title>' + escape(title) + '</title>',
     '<link rel="icon" type="image/svg+xml" href="' + FAVICON + '">',
     '<link rel="canonical" href="' + canonical + '">',
-    altZh ? '<link rel="alternate" hreflang="zh-CN" href="' + altZh + '">' : "",
     altEn ? '<link rel="alternate" hreflang="en" href="' + altEn + '">' : "",
-    altZh ? '<link rel="alternate" hreflang="x-default" href="' + altZh + '">' : "",
+    altZh ? '<link rel="alternate" hreflang="zh-CN" href="' + altZh + '">' : "",
+    altEn ? '<link rel="alternate" hreflang="x-default" href="' + altEn + '">' : "",
     "<script>" + HEAD_BOOT_SCRIPT + "</script>",
-    isIndex && lang === "zh" ? "<script>" + INDEX_PREF_REDIRECT_SCRIPT + "</script>" : "",
+    isIndex && opts.isDefaultRootIndex ? "<script>" + INDEX_PREF_REDIRECT_SCRIPT + "</script>" : "",
     '<link rel="stylesheet" href="' + rootPrefix + 'assets/vendor/cormorant-garamond/font.css">',
     '<link rel="stylesheet" href="' + blogCss + '">',
     isArticle ? '<link rel="stylesheet" href="' + rootPrefix + 'assets/vendor/katex-0.19.1/katex.min.css">' : "",
@@ -616,7 +756,7 @@ function frame(title, description, canonical, body, opts) {
       '</div></dialog>',
       "<script>" + buildArticleScript(ui) + "</script>"
     ].join("\n") : "",
-    "<script>" + buildSharedUiScript() + "</script>",
+    "<script>" + buildSharedUiScript(rootPrefix, lang) + "</script>",
     "</body></html>"
   ].filter(Boolean).join("\n");
 }
@@ -868,13 +1008,14 @@ function buildArticlePage(post, postIndex, lang, dir, sourceFilename) {
     '<main class="post-shell">',
     '<header class="post-header">',
     '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(categoryLabel) + " · " + escape(ui.postEyebrow) + "</div>",
-    '<h1 class="hero-stagger hero-stagger-2">' + escape(title) + "</h1>",
+    '<h1 class="hero-title-curtain">' + escape(title) + "</h1>",
     '<div class="post-meta hero-stagger hero-stagger-3">' + metaGroups + "</div>",
     "</header>",
     '<div class="article-layout">',
     '<aside class="toc-rail" aria-label="' + escape(ui.tocAria) + '">',
     '<div class="toc-rail-inner">',
     '<div class="toc-title">' + escape(ui.tocTitle) + "</div>",
+    '<div class="toc-progress-meta"><span class="toc-progress-pct">0%</span><span class="toc-progress-rem" data-total-min="' + compiled.readingMinutes + '" data-tpl="' + (isEn ? '{n} min left' : '约剩 {n} 分钟') + '" data-done="' + (isEn ? 'Finished' : '已读完') + '">' + escape(isEn ? compiled.readingMinutes + ' min left' : '约剩 ' + compiled.readingMinutes + ' 分钟') + '</span></div>',
     '<nav class="toc-nav">' + tocMarkup + "</nav>",
     '<a class="toc-top" href="#top">↑ ' + escape(ui.backToTop) + "</a>",
     "</div></aside>",
@@ -900,7 +1041,7 @@ function buildArticlePage(post, postIndex, lang, dir, sourceFilename) {
       isIndex: false,
       lang,
       rootPrefix: isEn ? "../../../" : "../../",
-      blogsIndex: isEn ? "../../en/index.html" : "../index.html",
+      blogsIndex: isEn ? "../../index.html" : "../zh/index.html",
       blogCss: isEn ? "../../blog.css" : "../blog.css",
       zhHref: isEn ? "../index.html" : "index.html",
       enHref: isEn ? "index.html" : "en/index.html",
@@ -922,9 +1063,11 @@ function buildArticlePage(post, postIndex, lang, dir, sourceFilename) {
   return compiled;
 }
 
-function buildIndexPage(lang, statsByLang) {
+function buildIndexPage(lang, statsByLang, opts) {
+  const { outSubdir = "", isDefaultRootIndex = false } = opts || {};
   const ui = UI[lang];
   const isEn = lang === "en";
+  const isNested = Boolean(outSubdir);
   const seenCats = new Map();
   posts.forEach(p => {
     if (p.category_key && !seenCats.has(p.category_key)) {
@@ -945,7 +1088,8 @@ function buildIndexPage(lang, statsByLang) {
     const summary = isEn ? (post.summary_en || post.summary) : post.summary;
     const catLabel = isEn ? (post.category_en || "") : (post.category || "");
     const catKey = post.category_key || "other";
-    const href = isEn ? "../" + post.slug + "/en/index.html" : post.slug + "/index.html";
+    const relPrefix = isNested ? "../" : "";
+    const href = isEn ? relPrefix + post.slug + "/en/index.html" : relPrefix + post.slug + "/index.html";
     const st = statsByLang && statsByLang.get(post.slug);
     const statBits = [];
     if (st) {
@@ -968,29 +1112,33 @@ function buildIndexPage(lang, statsByLang) {
     ].join("\n");
   }).join("\n");
 
-  const outDir = isEn ? path.join(root, "blogs/en") : path.join(root, "blogs");
+  const outDir = isNested ? path.join(root, "blogs", outSubdir) : path.join(root, "blogs");
   fs.mkdirSync(outDir, { recursive: true });
-  const altZh = site + "/blogs/";
-  const altEn = site + "/blogs/en/";
+  const altEn = site + "/blogs/";
+  const altZh = site + "/blogs/zh/";
+  const zhHref = isNested ? (outSubdir === "zh" ? "index.html" : "../zh/index.html") : "zh/index.html";
+  const enHref = isNested ? "../index.html" : "index.html";
+
   fs.writeFileSync(path.join(outDir, "index.html"), frame(
     ui.indexTitle,
     ui.indexDesc,
     isEn ? altEn : altZh,
     '<main class="index-shell"><header class="index-header">' +
     '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.indexEyebrow) + "</div>" +
-    '<h1 class="hero-stagger hero-stagger-2">Blogs</h1>' +
+    '<h1 class="hero-title-curtain">Blogs</h1>' +
     '<p class="hero-stagger hero-stagger-3">' + escape(ui.indexLead) + "</p>" +
     filterBar + "</header>" +
     '<ol class="post-list">' + entries + "</ol></main>",
     {
       isArticle: false,
       isIndex: true,
+      isDefaultRootIndex,
       lang,
-      rootPrefix: isEn ? "../../" : "../",
+      rootPrefix: isNested ? "../../" : "../",
       blogsIndex: "index.html",
-      blogCss: isEn ? "../blog.css" : "blog.css",
-      zhHref: isEn ? "../index.html" : "index.html",
-      enHref: isEn ? "index.html" : "en/index.html",
+      blogCss: isNested ? "../blog.css" : "blog.css",
+      zhHref,
+      enHref,
       altZh,
       altEn
     }
@@ -1032,7 +1180,9 @@ posts.forEach((post, postIndex) => {
   });
 });
 
-buildIndexPage("zh", zhStats);
-buildIndexPage("en", enStats);
+// Default /blogs/ index is English; /blogs/zh/ is Chinese; /blogs/en/ preserved for backwards compatibility
+buildIndexPage("en", enStats, { outSubdir: "", isDefaultRootIndex: true });
+buildIndexPage("zh", zhStats, { outSubdir: "zh" });
+buildIndexPage("en", enStats, { outSubdir: "en" });
 
 console.log(JSON.stringify(reports, null, 2));
