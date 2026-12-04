@@ -5,13 +5,34 @@
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var switchTimer = null;
 
+  var themeSwitch = document.querySelector(".theme-switch");
+  var themeThumb = null;
+  if (themeSwitch) {
+    themeThumb = document.createElement("span");
+    themeThumb.className = "theme-thumb";
+    themeThumb.setAttribute("aria-hidden", "true");
+    themeSwitch.insertBefore(themeThumb, themeSwitch.firstChild);
+    themeSwitch.classList.add("has-thumb");
+  }
+
+  function positionThemeThumb() {
+    if (!themeThumb || !themeSwitch) return;
+    var active = themeSwitch.querySelector('button[aria-pressed="true"]');
+    if (!active) return;
+    themeThumb.style.width = active.offsetWidth + "px";
+    themeThumb.style.transform = "translateX(" + active.offsetLeft + "px)";
+    themeThumb.style.opacity = "1";
+  }
+
   function syncThemeButtons(theme) {
     themeBtns.forEach(function (btn) {
       btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === theme ? "true" : "false");
     });
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+    requestAnimationFrame(positionThemeThumb);
   }
+  window.addEventListener("resize", positionThemeThumb, { passive: true });
 
   function commitTheme(theme) {
     root.setAttribute("data-theme", theme);

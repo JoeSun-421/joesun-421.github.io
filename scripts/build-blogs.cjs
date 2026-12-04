@@ -161,13 +161,34 @@ function buildSharedUiScript(rootPrefix, lang) {
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var switchTimer = null;
 
+  var themeSwitch = document.querySelector(".theme-switch");
+  var themeThumb = null;
+  if (themeSwitch) {
+    themeThumb = document.createElement("span");
+    themeThumb.className = "theme-thumb";
+    themeThumb.setAttribute("aria-hidden", "true");
+    themeSwitch.insertBefore(themeThumb, themeSwitch.firstChild);
+    themeSwitch.classList.add("has-thumb");
+  }
+
+  function positionThemeThumb() {
+    if (!themeThumb || !themeSwitch) return;
+    var active = themeSwitch.querySelector('button[aria-pressed="true"]');
+    if (!active) return;
+    themeThumb.style.width = active.offsetWidth + "px";
+    themeThumb.style.transform = "translateX(" + active.offsetLeft + "px)";
+    themeThumb.style.opacity = "1";
+  }
+
   function syncThemeButtons(theme) {
     themeBtns.forEach(function(btn) {
       btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === theme ? "true" : "false");
     });
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+    requestAnimationFrame(positionThemeThumb);
   }
+  window.addEventListener("resize", positionThemeThumb, { passive: true });
 
   function commitTheme(theme) {
     root.setAttribute("data-theme", theme);
@@ -808,10 +829,10 @@ function frame(title, description, canonical, body, opts) {
   const themeSwitchHtml =
     '<button type="button" class="cmd-trigger" aria-label="Open quick navigation"><span>⌘K</span><span class="cmd-label">' + (lang === "en" ? "Jump" : "速跳") + '</span></button>' +
     '<div class="theme-switch" role="group" aria-label="' + escape(ui.themeAria) + '">' +
-      '<button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button>' +
-      '<button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button>' +
-      '<button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button>' +
-      '<button type="button" data-theme-set="blueprint" aria-pressed="false"><span class="swatch swatch-blueprint" aria-hidden="true"></span>Grid</button>' +
+      '<button type="button" data-theme-set="nocturne" aria-pressed="false" title="Nocturne (Dark)"><span class="swatch swatch-nocturne" aria-hidden="true"></span><span class="theme-name">Nocturne</span></button>' +
+      '<button type="button" data-theme-set="paper" aria-pressed="false" title="Paper (Warm Light)"><span class="swatch swatch-paper" aria-hidden="true"></span><span class="theme-name">Paper</span></button>' +
+      '<button type="button" data-theme-set="ink" aria-pressed="false" title="Ink (Monochrome)"><span class="swatch swatch-ink" aria-hidden="true"></span><span class="theme-name">Ink</span></button>' +
+      '<button type="button" data-theme-set="blueprint" aria-pressed="false" title="Grid (Blueprint)"><span class="swatch swatch-blueprint" aria-hidden="true"></span><span class="theme-name">Grid</span></button>' +
     "</div>";
   const langSwitchHtml =
     '<div class="lang-switch" role="group" aria-label="' + escape(ui.langAria) + '">' +
