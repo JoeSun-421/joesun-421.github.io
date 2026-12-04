@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>intern daily report · Daily Report</title><style>
+:root { color-scheme:light; --paper:#f3f2ed; --ink:#191917; --muted:#5c5b55;
+  --line:#cecdc4; --white:#fdfdfa;
+  --serif:Georgia,"Noto Serif CJK SC",serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Noto Sans Mono CJK SC",monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:.9rem/1.75 var(--mono); }
+main { width:min(48rem,100%); padding:clamp(1.25rem,3.5vw,3rem); }
+.masthead { display:flex; justify-content:space-between; align-items:baseline;
+  gap:.5rem 1.5rem; flex-wrap:wrap; margin-bottom:2rem; }
+.brand { font:400 clamp(1.75rem,4vw,2.25rem)/1.2 var(--serif); text-decoration:none; }
+nav { display:flex; gap:.45rem 1rem; flex-wrap:wrap; font-size:.85rem; }
+header { margin-bottom:2rem; }
+.meta, .topic { font-size:.8rem; color:var(--muted); }
+.topic { margin:0 0 .3rem; }
+h1,h2,h3 { line-height:1.4; }
+h1,h2 { font-family:var(--serif); font-weight:400; }
+h1 { font-size:clamp(1.8rem,5vw,2.6rem); margin:.55rem 0 .25rem; }
+h2 { font-size:1.38rem; margin:0; }
+h3 { font-size:1rem; margin:0; overflow-wrap:anywhere; }
+a { color:inherit; text-underline-offset:.3em; overflow-wrap:anywhere; }
+a:hover { text-decoration-thickness:2px; }
+a:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+section { display:grid; gap:.9rem; margin-bottom:2.25rem; }
+.timeline { display:grid; gap:1rem; margin-left:.3rem; padding-left:1.1rem;
+  border-left:1px solid var(--line); }
+.entry { position:relative; display:grid; gap:.45rem; min-width:0; padding:.75rem;
+  border:1px solid var(--line); background:var(--white); }
+.entry::before { content:""; position:absolute; width:.4rem; height:.4rem;
+  top:1.1rem; left:calc(-1.1rem - .24rem); background:var(--ink);
+  border-radius:50%; }
+.reading .entry:first-child { border-color:var(--ink); box-shadow:3px 3px 0 var(--ink); }
+.entry-head { display:flex; justify-content:space-between; align-items:baseline;
+  flex-wrap:wrap; gap:.1rem .85rem; }
+time { font-variant-numeric:tabular-nums; }
+p { margin:0; max-width:65ch; }
+ul { margin:0; padding-inline-start:1.2rem; }
+li+li { margin-top:.5rem; }
+.archive { list-style:none; padding-inline-start:1.1rem; }
+.archive li { margin:0; }
+@media print { :root { --paper:#fff; } article { break-inside:avoid; } }
+</style></head>
+<body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
+<nav aria-label="日报导航"><a href="../">最新一期</a><a href="../archive/">日报归档</a></nav></div>
+<header>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-04">2026-12-04</time> · 北京时间 · AI / ROBOTICS</p></header>
+<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:03，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
+<section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
+<div class="timeline reading"><article class="entry"><p class="topic">实机评测 / 自动任务生成与评分</p>
+<div class="entry-head"><h3>ScaleEvals: Scaling Generalist Policy Evaluation through Reset-Free Autonomous Play</h3>
+<time class="meta" datetime="2026-11-20">2026-11-20</time></div><p class="meta">NVIDIA · CoRL 2026 主会论文 · 持续实机评测</p>
+<p><strong>方法与结果</strong>　ScaleEvals 用 VLM 根据当前场景生成任务、拆分评分条件，并将持续实机执行汇总为策略排名与技能诊断。论文在 DROID、YAM 累计超过 3,000 次 rollout；单站净吞吐由人工基线的 14.8 提至每小时 23.0 次，每百次 rollout 的主动人工投入由 4 小时降至约 5 分钟。DROID 五策略排名与独立人工评测的 Pearson 相关为 0.94。</p>
+<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单。90.7% 是逐项评分与人工的一致率，不是完整任务成功率；评分仍可能过度给分。持续执行会改变后续场景与任务难度，策略之间的比较未完全消除漂移；YAM 只做内部一致性分析，没有独立人工基线。该流程适合筛查候选，不能代替受控初态和人工抽查。</p>
+<p><a href="https://arxiv.org/abs/2611.28411">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">离线策略评测 / 回报估计 · 回顾</p>
+<div class="entry-head"><h3>RoboFQE: Rollout-Free Evaluation of Visual Robot Policies from Offline Trajectories</h3>
+<time class="meta" datetime="2026-10-13">2026-10-13</time></div><p class="meta">University of Wisconsin–Madison · CoRL 2026 主会论文 · 仿真与实机离线评测</p>
+<p><strong>方法与结果</strong>　RoboFQE 将拟合 Q 评估与预训练视觉编码器、学习式终局成功标注结合，直接从离线轨迹估计目标策略回报，不生成新评测轨迹。SO-101 的三个堆积木任务使用 150 条遥操作示范和 100 条数据采集策略轨迹；其回报估计误差 ARE 为 7.5%±5.0%（三种子、95% 置信区间半宽），策略排名 Pearson 相关为 0.90。</p>
+<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。免 rollout 指评估器不新增目标策略 rollout，不代表无需离线数据或实机真值对照。离线数据不足以覆盖目标策略状态、动作时，Q 值会外推失准；成功标注器误差和部分可观测性也会传播。三项相近堆积木任务的结果，尚未证明对离线数据中不存在的新任务也能可靠排序或校准绝对性能。</p>
+<p><a href="https://arxiv.org/html/2610.18699v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article></div></section>
+</main></body></html>

@@ -44,25 +44,20 @@ li+li { margin-top:.5rem; }
 @media print { :root { --paper:#fff; } article { break-inside:avoid; } }
 </style></head>
 <body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
-<nav aria-label="日报导航"><a href="2026-12-03/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
+<nav aria-label="日报导航"><a href="2026-12-04/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
 <header>
-<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-03">2026-12-03</time> · 北京时间 · AI / ROBOTICS</p></header>
-<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:02，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-04">2026-12-04</time> · 北京时间 · AI / ROBOTICS</p></header>
+<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:03，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
 <section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
-<div class="timeline reading"><article class="entry"><p class="topic">机器人评测 / 泛化证据 · 回顾</p>
-<div class="entry-head"><h3>What Are We Actually Benchmarking in Robot Manipulation?</h3>
-<time class="meta" datetime="2026-06-02">2026-06-02</time></div><p class="meta">TTIC / Argonne National Laboratory / University of Chicago · CoRL 2026 主会论文 · 仿真基准审计</p>
-<p><strong>方法与结果</strong>　论文用捷径可解性、统计显著性、渐进过拟合和数据来源依赖四项诊断审计五个操作基准。约 90M 参数的 DINO+MLP 探针不读语言文本，而用任务 ID 查找嵌入；在 LIBERO 上，测试套件选最佳 checkpoint 的四套平均成功率为 97.6%，固定最终 checkpoint 为 95.1%。高分因此未必证明语言理解或开放环境泛化。</p>
-<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单。探针刻意调参并在测试套件上选 checkpoint，是用于证明捷径存在的审计设计，不是公平宣称全面优于其他策略。部分诊断只复现了少量有公开权重与脚本的模型；结果不能推断所有机器人基准无效，也不能替代独立任务、足量 rollout 与置信区间。</p>
-<p><a href="https://arxiv.org/html/2606.04233v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">奖励编辑 / 实机 RL 微调 · 回顾</p>
-<div class="entry-head"><h3>HiRE: Hindsight Reward Editing for Policy Finetuning</h3>
-<time class="meta" datetime="2026-09-22">2026-09-22</time></div><p class="meta">UC Berkeley / 香港中文大学 · CoRL 2026 主会论文 · 仿真与实机</p>
-<p><strong>方法与结果</strong>　HiRE 对照成功与失败 rollout，压低基础表征中看似接近目标却最终失败的陷阱状态，再结合势函数奖励整形指导 RL。两项 YAM 实机任务从相同的 20% 成功率底座起步，瓶子抓放达到约 67%，汉诺塔任务峰值达到 73.3%；该方法免去额外奖励模型训练，策略本身仍持续更新。</p>
-<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。实机实验的成功、失败由人工操作者判定，不能将免训练奖励表述为不依赖反馈或无人监督。两项任务和有限交互不能保证开放环境收益；二元结局也会遗漏过程信息，成功轨迹中仍可能含重试与低效片段，缓冲区选择会影响奖励校准。</p>
-<p><a href="https://arxiv.org/html/2609.27068v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">科学基础模型 / 预测到实验验证</p>
-<div class="entry-head"><h3>CellGemma: Predicting cell responses to help accelerate cancer research</h3>
-<time class="meta" datetime="2026-12-01">2026-12-01</time></div><p class="meta">Google DeepMind · 官方研究博客 · 计算评测与细胞实验</p>
-<p><strong>方法与结果</strong>　CellGemma 将基因表示为专用 token，结合药物结构或蛋白网络信息，预测相对平均反应的基因活动变化。官方研究中，它在 32 项评测均超过群体平均基线；模型还帮助筛选提高 GPNMB 表达的候选药物。在甲状腺癌细胞系中，药物预处理后再与相应 CAR T 细胞共培养，出现了单用 CAR T 未达到的清除效果。</p>
-<p><strong>证据范围</strong>　32 项结果是基因活动变化预测评测，并非临床治疗成功率；超过平均基线也不等于完整建模细胞机制。实验属于特定细胞系和共培养条件下的概念验证，不能外推到人体疗效、安全性或其他癌种。其研究价值在于把候选排序接到真实实验，而非证明所有模型建议都可靠。</p>
-<p><a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/">实验室官方来源</a></p></article></div></section>
+<div class="timeline reading"><article class="entry"><p class="topic">实机评测 / 自动任务生成与评分</p>
+<div class="entry-head"><h3>ScaleEvals: Scaling Generalist Policy Evaluation through Reset-Free Autonomous Play</h3>
+<time class="meta" datetime="2026-11-20">2026-11-20</time></div><p class="meta">NVIDIA · CoRL 2026 主会论文 · 持续实机评测</p>
+<p><strong>方法与结果</strong>　ScaleEvals 用 VLM 根据当前场景生成任务、拆分评分条件，并将持续实机执行汇总为策略排名与技能诊断。论文在 DROID、YAM 累计超过 3,000 次 rollout；单站净吞吐由人工基线的 14.8 提至每小时 23.0 次，每百次 rollout 的主动人工投入由 4 小时降至约 5 分钟。DROID 五策略排名与独立人工评测的 Pearson 相关为 0.94。</p>
+<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单。90.7% 是逐项评分与人工的一致率，不是完整任务成功率；评分仍可能过度给分。持续执行会改变后续场景与任务难度，策略之间的比较未完全消除漂移；YAM 只做内部一致性分析，没有独立人工基线。该流程适合筛查候选，不能代替受控初态和人工抽查。</p>
+<p><a href="https://arxiv.org/abs/2611.28411">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">离线策略评测 / 回报估计 · 回顾</p>
+<div class="entry-head"><h3>RoboFQE: Rollout-Free Evaluation of Visual Robot Policies from Offline Trajectories</h3>
+<time class="meta" datetime="2026-10-13">2026-10-13</time></div><p class="meta">University of Wisconsin–Madison · CoRL 2026 主会论文 · 仿真与实机离线评测</p>
+<p><strong>方法与结果</strong>　RoboFQE 将拟合 Q 评估与预训练视觉编码器、学习式终局成功标注结合，直接从离线轨迹估计目标策略回报，不生成新评测轨迹。SO-101 的三个堆积木任务使用 150 条遥操作示范和 100 条数据采集策略轨迹；其回报估计误差 ARE 为 7.5%±5.0%（三种子、95% 置信区间半宽），策略排名 Pearson 相关为 0.90。</p>
+<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。免 rollout 指评估器不新增目标策略 rollout，不代表无需离线数据或实机真值对照。离线数据不足以覆盖目标策略状态、动作时，Q 值会外推失准；成功标注器误差和部分可观测性也会传播。三项相近堆积木任务的结果，尚未证明对离线数据中不存在的新任务也能可靠排序或校准绝对性能。</p>
+<p><a href="https://arxiv.org/html/2610.18699v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article></div></section>
 </main></body></html>
