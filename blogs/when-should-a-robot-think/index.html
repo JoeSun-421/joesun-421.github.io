@@ -45,11 +45,12 @@
 <div class="wrap">
 <header class="topbar" id="top"><div class="topbar-left"><a class="brand" href="../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../zh/index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a><a href="../../favorite-works.html">Works</a><a href="../../mmlab-intern-guide.html">Guide</a></nav></div><div class="topbar-controls"><button type="button" class="cmd-trigger" aria-label="Open quick navigation"><span>⌘K</span><span class="cmd-label">速跳</span></button><div class="theme-switch" role="group" aria-label="切换视觉风格"><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="blueprint" aria-pressed="false"><span class="swatch swatch-blueprint" aria-hidden="true"></span>Grid</button></div><div class="lang-switch" role="group" aria-label="切换语言"><a href="en/index.html" data-lang="en">EN</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a></div></div></header>
 <main class="post-shell">
+<div class="hero-stage"><canvas id="blog-hero-field" class="hero-canvas" aria-hidden="true"></canvas>
 <header class="post-header">
 <div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>方法提案 · Research notes · Adaptive reasoning</div>
 <h1 class="hero-title-curtain">机器人什么时候值得多想一步？</h1>
 <div class="post-meta hero-stagger hero-stagger-3"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time></span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">约 21 分钟阅读</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">3 张图</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">1 个公式</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group"><a href="source.md">Markdown 源码 ↗</a></span></div>
-</header>
+</header></div>
 <div class="article-layout">
 <aside class="toc-rail" aria-label="文章目录">
 <div class="toc-rail-inner">
@@ -508,6 +509,7 @@
     root.setAttribute("data-theme", theme);
     syncThemeButtons(theme);
     try { localStorage.setItem("blog_theme", theme); } catch (_) {}
+    window.dispatchEvent(new CustomEvent("blog:themechange", { detail: { theme: theme } }));
   }
 
   function applyTheme(theme, originEl) {
@@ -535,6 +537,132 @@
       applyTheme(btn.getAttribute("data-theme-set"), btn);
     });
   });
+
+  // Interactive constellation starfield canvas inside blog hero stage
+  var heroCanvas = document.getElementById("blog-hero-field");
+  if (heroCanvas && !reducedMotion) {
+    var hctx = heroCanvas.getContext("2d");
+    var hstage = heroCanvas.parentElement;
+    var hw = 0, hh = 0, hdpr = Math.min(window.devicePixelRatio || 1, 2);
+    var stars = [];
+    var hptr = { x: -999, y: -999, active: false };
+    var hripples = [];
+    var hvis = true;
+    var hAccentRgb = "224, 135, 98";
+    var hNodeRgb = "240, 237, 230";
+
+    function syncStarColors() {
+      var cs = getComputedStyle(root);
+      hAccentRgb = (cs.getPropertyValue("--accent-rgb") || "224, 135, 98").trim();
+      var th = root.getAttribute("data-theme") || "nocturne";
+      hNodeRgb = th === "nocturne" ? "240, 237, 230" : (th === "blueprint" ? "29, 78, 216" : "23, 22, 20");
+    }
+
+    function resizeStars() {
+      if (!hstage) return;
+      hw = hstage.clientWidth;
+      hh = hstage.clientHeight;
+      heroCanvas.width = Math.max(1, Math.floor(hw * hdpr));
+      heroCanvas.height = Math.max(1, Math.floor(hh * hdpr));
+      hctx.setTransform(hdpr, 0, 0, hdpr, 0, 0);
+      var count = Math.min(38, Math.max(18, Math.floor(hw / 38)));
+      stars = [];
+      for (var i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * hw,
+          y: Math.random() * hh,
+          vx: (Math.random() - 0.5) * 0.32,
+          vy: (Math.random() - 0.5) * 0.26,
+          r: 1.2 + Math.random() * 1.5,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    hstage.addEventListener("pointermove", function(e) {
+      var rect = hstage.getBoundingClientRect();
+      hptr.x = e.clientX - rect.left;
+      hptr.y = e.clientY - rect.top;
+      hptr.active = true;
+    }, { passive: true });
+    hstage.addEventListener("pointerleave", function() { hptr.active = false; });
+    hstage.addEventListener("click", function(e) {
+      if (e.target.closest("a, button")) return;
+      var rect = hstage.getBoundingClientRect();
+      hripples.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, r: 0, alpha: 0.45 });
+    });
+
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function(entries) {
+        hvis = entries[0] && entries[0].isIntersecting;
+      }).observe(hstage);
+    }
+
+    window.addEventListener("blog:themechange", syncStarColors);
+    window.addEventListener("resize", resizeStars, { passive: true });
+    syncStarColors();
+    resizeStars();
+
+    function tickStars(ts) {
+      if (hvis && hw > 0) {
+        hctx.clearRect(0, 0, hw, hh);
+        var t = (ts || 0) * 0.0014;
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.x < 0 || s.x > hw) s.vx *= -1;
+          if (s.y < 0 || s.y > hh) s.vy *= -1;
+
+          for (var j = i + 1; j < stars.length; j++) {
+            var m = stars[j];
+            var d = Math.hypot(s.x - m.x, s.y - m.y);
+            if (d < 145) {
+              hctx.strokeStyle = "rgba(" + hNodeRgb + "," + ((1 - d / 145) * 0.13).toFixed(3) + ")";
+              hctx.lineWidth = 0.8;
+              hctx.beginPath();
+              hctx.moveTo(s.x, s.y);
+              hctx.lineTo(m.x, m.y);
+              hctx.stroke();
+            }
+          }
+
+          if (hptr.active) {
+            var pd = Math.hypot(s.x - hptr.x, s.y - hptr.y);
+            if (pd < 195) {
+              var alpha = (1 - pd / 195) * 0.46;
+              hctx.strokeStyle = "rgba(" + hAccentRgb + "," + alpha.toFixed(3) + ")";
+              hctx.lineWidth = 1.05;
+              hctx.beginPath();
+              hctx.moveTo(hptr.x, hptr.y);
+              hctx.quadraticCurveTo((hptr.x + s.x) / 2, (hptr.y + s.y) / 2 - 14, s.x, s.y);
+              hctx.stroke();
+            }
+          }
+
+          var twinkle = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(t + s.phase));
+          hctx.fillStyle = "rgba(" + hNodeRgb + "," + twinkle.toFixed(3) + ")";
+          hctx.beginPath();
+          hctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          hctx.fill();
+        }
+
+        for (var k = hripples.length - 1; k >= 0; k--) {
+          var rp = hripples[k];
+          rp.r += 4.2;
+          rp.alpha *= 0.94;
+          if (rp.alpha < 0.015) { hripples.splice(k, 1); continue; }
+          hctx.strokeStyle = "rgba(" + hAccentRgb + "," + rp.alpha.toFixed(3) + ")";
+          hctx.lineWidth = 1.2;
+          hctx.beginPath();
+          hctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          hctx.stroke();
+        }
+      }
+      requestAnimationFrame(tickStars);
+    }
+    requestAnimationFrame(tickStars);
+  }
 
   // Command Palette (⌘K) searching pages, essays, in-page headings, and visual themes
   var baseItems = [{"label":"Home — Zhaoyuan Sun","tag":"Page","href":"../../index.html"},{"label":"全部博客文章","tag":"Page","href":"../../blogs/zh/index.html"},{"label":"Ideas — Research Notebook","tag":"Page","href":"../../ideas.html"},{"label":"Favorite Works","tag":"Page","href":"../../favorite-works.html"},{"label":"MMLab Intern Guide","tag":"Page","href":"../../mmlab-intern-guide.html"},{"label":"Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察","tag":"实证审计","href":"../../blogs/cot-audit-zeroshot-to-pointing/index.html"},{"label":"让机器人只在值得的地方思考：用执行结果训练推理预算","tag":"方法提案","href":"../../blogs/execution-grounded-reasoning-budget/index.html"},{"label":"机器人什么时候值得多想一步？","tag":"方法提案","href":"../../blogs/when-should-a-robot-think/index.html"},{"label":"Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe","tag":"机制综述","href":"../../blogs/frontier-adaptive-reasoning-robot-use/index.html"},{"label":"Towards Efficient Closed-Loop Agents via Hybrid Reasoning","tag":"机制综述","href":"../../blogs/dynamic-reasoning-robot-use/index.html"},{"label":"Theme: Nocturne (Warm Dark)","tag":"Style","theme":"nocturne"},{"label":"Theme: Paper (Warm Archival)","tag":"Style","theme":"paper"},{"label":"Theme: Ink (Swiss Monochrome)","tag":"Style","theme":"ink"},{"label":"Theme: Grid (Blueprint)","tag":"Style","theme":"blueprint"}];

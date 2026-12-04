@@ -165,7 +165,8 @@
           y: Math.random() * height,
           vx: (Math.random() - 0.5) * 0.34,
           vy: (Math.random() - 0.5) * 0.28,
-          r: 1.5 + Math.random() * 1.4
+          r: 1.3 + Math.random() * 1.5,
+          phase: Math.random() * Math.PI * 2
         });
       }
     }
@@ -195,9 +196,10 @@
     syncCanvasColors();
     resize();
 
-    function tick() {
+    function tick(ts) {
       if (visible && width > 0) {
         ctx.clearRect(0, 0, width, height);
+        var t = (ts || 0) * 0.0014;
         for (var i = 0; i < nodes.length; i++) {
           var n = nodes[i];
           n.x += n.vx;
@@ -210,7 +212,7 @@
             var dx = n.x - m.x, dy = n.y - m.y;
             var dist = Math.hypot(dx, dy);
             if (dist < 145) {
-              ctx.strokeStyle = "rgba(" + nodeRgb + "," + ((1 - dist / 145) * 0.11).toFixed(3) + ")";
+              ctx.strokeStyle = "rgba(" + nodeRgb + "," + ((1 - dist / 145) * 0.13).toFixed(3) + ")";
               ctx.lineWidth = 0.8;
               ctx.beginPath();
               ctx.moveTo(n.x, n.y);
@@ -221,8 +223,8 @@
 
           if (pointer.active) {
             var pd = Math.hypot(n.x - pointer.x, n.y - pointer.y);
-            if (pd < 190) {
-              var alpha = (1 - pd / 190) * 0.42;
+            if (pd < 195) {
+              var alpha = (1 - pd / 195) * 0.46;
               ctx.strokeStyle = "rgba(" + accentRgb + "," + alpha.toFixed(3) + ")";
               ctx.lineWidth = 1.05;
               ctx.beginPath();
@@ -232,7 +234,8 @@
             }
           }
 
-          ctx.fillStyle = "rgba(" + nodeRgb + ", 0.24)";
+          var twinkle = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(t + n.phase));
+          ctx.fillStyle = "rgba(" + nodeRgb + "," + twinkle.toFixed(3) + ")";
           ctx.beginPath();
           ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
           ctx.fill();

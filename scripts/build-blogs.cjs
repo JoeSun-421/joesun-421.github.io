@@ -173,6 +173,7 @@ function buildSharedUiScript(rootPrefix, lang) {
     root.setAttribute("data-theme", theme);
     syncThemeButtons(theme);
     try { localStorage.setItem("blog_theme", theme); } catch (_) {}
+    window.dispatchEvent(new CustomEvent("blog:themechange", { detail: { theme: theme } }));
   }
 
   function applyTheme(theme, originEl) {
@@ -200,6 +201,132 @@ function buildSharedUiScript(rootPrefix, lang) {
       applyTheme(btn.getAttribute("data-theme-set"), btn);
     });
   });
+
+  // Interactive constellation starfield canvas inside blog hero stage
+  var heroCanvas = document.getElementById("blog-hero-field");
+  if (heroCanvas && !reducedMotion) {
+    var hctx = heroCanvas.getContext("2d");
+    var hstage = heroCanvas.parentElement;
+    var hw = 0, hh = 0, hdpr = Math.min(window.devicePixelRatio || 1, 2);
+    var stars = [];
+    var hptr = { x: -999, y: -999, active: false };
+    var hripples = [];
+    var hvis = true;
+    var hAccentRgb = "224, 135, 98";
+    var hNodeRgb = "240, 237, 230";
+
+    function syncStarColors() {
+      var cs = getComputedStyle(root);
+      hAccentRgb = (cs.getPropertyValue("--accent-rgb") || "224, 135, 98").trim();
+      var th = root.getAttribute("data-theme") || "nocturne";
+      hNodeRgb = th === "nocturne" ? "240, 237, 230" : (th === "blueprint" ? "29, 78, 216" : "23, 22, 20");
+    }
+
+    function resizeStars() {
+      if (!hstage) return;
+      hw = hstage.clientWidth;
+      hh = hstage.clientHeight;
+      heroCanvas.width = Math.max(1, Math.floor(hw * hdpr));
+      heroCanvas.height = Math.max(1, Math.floor(hh * hdpr));
+      hctx.setTransform(hdpr, 0, 0, hdpr, 0, 0);
+      var count = Math.min(38, Math.max(18, Math.floor(hw / 38)));
+      stars = [];
+      for (var i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * hw,
+          y: Math.random() * hh,
+          vx: (Math.random() - 0.5) * 0.32,
+          vy: (Math.random() - 0.5) * 0.26,
+          r: 1.2 + Math.random() * 1.5,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    hstage.addEventListener("pointermove", function(e) {
+      var rect = hstage.getBoundingClientRect();
+      hptr.x = e.clientX - rect.left;
+      hptr.y = e.clientY - rect.top;
+      hptr.active = true;
+    }, { passive: true });
+    hstage.addEventListener("pointerleave", function() { hptr.active = false; });
+    hstage.addEventListener("click", function(e) {
+      if (e.target.closest("a, button")) return;
+      var rect = hstage.getBoundingClientRect();
+      hripples.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, r: 0, alpha: 0.45 });
+    });
+
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function(entries) {
+        hvis = entries[0] && entries[0].isIntersecting;
+      }).observe(hstage);
+    }
+
+    window.addEventListener("blog:themechange", syncStarColors);
+    window.addEventListener("resize", resizeStars, { passive: true });
+    syncStarColors();
+    resizeStars();
+
+    function tickStars(ts) {
+      if (hvis && hw > 0) {
+        hctx.clearRect(0, 0, hw, hh);
+        var t = (ts || 0) * 0.0014;
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.x < 0 || s.x > hw) s.vx *= -1;
+          if (s.y < 0 || s.y > hh) s.vy *= -1;
+
+          for (var j = i + 1; j < stars.length; j++) {
+            var m = stars[j];
+            var d = Math.hypot(s.x - m.x, s.y - m.y);
+            if (d < 145) {
+              hctx.strokeStyle = "rgba(" + hNodeRgb + "," + ((1 - d / 145) * 0.13).toFixed(3) + ")";
+              hctx.lineWidth = 0.8;
+              hctx.beginPath();
+              hctx.moveTo(s.x, s.y);
+              hctx.lineTo(m.x, m.y);
+              hctx.stroke();
+            }
+          }
+
+          if (hptr.active) {
+            var pd = Math.hypot(s.x - hptr.x, s.y - hptr.y);
+            if (pd < 195) {
+              var alpha = (1 - pd / 195) * 0.46;
+              hctx.strokeStyle = "rgba(" + hAccentRgb + "," + alpha.toFixed(3) + ")";
+              hctx.lineWidth = 1.05;
+              hctx.beginPath();
+              hctx.moveTo(hptr.x, hptr.y);
+              hctx.quadraticCurveTo((hptr.x + s.x) / 2, (hptr.y + s.y) / 2 - 14, s.x, s.y);
+              hctx.stroke();
+            }
+          }
+
+          var twinkle = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(t + s.phase));
+          hctx.fillStyle = "rgba(" + hNodeRgb + "," + twinkle.toFixed(3) + ")";
+          hctx.beginPath();
+          hctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          hctx.fill();
+        }
+
+        for (var k = hripples.length - 1; k >= 0; k--) {
+          var rp = hripples[k];
+          rp.r += 4.2;
+          rp.alpha *= 0.94;
+          if (rp.alpha < 0.015) { hripples.splice(k, 1); continue; }
+          hctx.strokeStyle = "rgba(" + hAccentRgb + "," + rp.alpha.toFixed(3) + ")";
+          hctx.lineWidth = 1.2;
+          hctx.beginPath();
+          hctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          hctx.stroke();
+        }
+      }
+      requestAnimationFrame(tickStars);
+    }
+    requestAnimationFrame(tickStars);
+  }
 
   // Command Palette (⌘K) searching pages, essays, in-page headings, and visual themes
   var baseItems = ${JSON.stringify(navEntries)};
@@ -1006,11 +1133,12 @@ function buildArticlePage(post, postIndex, lang, dir, sourceFilename) {
 
   const body = [
     '<main class="post-shell">',
+    '<div class="hero-stage"><canvas id="blog-hero-field" class="hero-canvas" aria-hidden="true"></canvas>',
     '<header class="post-header">',
     '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(categoryLabel) + " · " + escape(ui.postEyebrow) + "</div>",
     '<h1 class="hero-title-curtain">' + escape(title) + "</h1>",
     '<div class="post-meta hero-stagger hero-stagger-3">' + metaGroups + "</div>",
-    "</header>",
+    "</header></div>",
     '<div class="article-layout">',
     '<aside class="toc-rail" aria-label="' + escape(ui.tocAria) + '">',
     '<div class="toc-rail-inner">',
@@ -1123,11 +1251,11 @@ function buildIndexPage(lang, statsByLang, opts) {
     ui.indexTitle,
     ui.indexDesc,
     isEn ? altEn : altZh,
-    '<main class="index-shell"><header class="index-header">' +
+    '<main class="index-shell"><div class="hero-stage"><canvas id="blog-hero-field" class="hero-canvas" aria-hidden="true"></canvas><header class="index-header">' +
     '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.indexEyebrow) + "</div>" +
     '<h1 class="hero-title-curtain">Blogs</h1>' +
     '<p class="hero-stagger hero-stagger-3">' + escape(ui.indexLead) + "</p>" +
-    filterBar + "</header>" +
+    filterBar + "</header></div>" +
     '<ol class="post-list">' + entries + "</ol></main>",
     {
       isArticle: false,
