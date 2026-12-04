@@ -219,7 +219,15 @@ $$
 
 ## Synthesis — Composing the Five Hybrid-Reasoning Paradigms
 
-上述五项工作从五个正交层次切入闭环 agent 的快慢混合推理，在介入时机、训练成本与多模态扩展性上形成清晰互补。在多轮在线 RL 层面，RACE 通过跨轮动作 log-likelihood 覆盖估计与 Masked GRPO 实现按轮按需的思考剪枝；在通用多模态双模训练层面，R-4B 通过 Bi-Mode Annealing 统一双模底座并以强制等量 rollout 的 BPO 仅凭数学规则 reward 激发跨领域 auto-thinking；在外置 routing 层面，STEPWISE 面向桌面长视界任务以轻量事件 monitor 级联大小模型，无需微调底座权重即可按事件唤醒强模型；在单模型 offline 后训练层面，Ada-R1 经由长短参数线性 weight merging 与 bi-level DPO、DR-BOLT 经由双参考 Boltzmann 投影分别从权重空间与分布空间赋予单模型内生的快慢切换能力。五类机制分别作用于步级策略学习、退火与双模采样、外置级联调度、参数融合与分布对齐，共同构成了面向闭环 agent 的高效混合推理技术栈。
+上述五项工作从五个正交层次切入闭环 agent 的快慢混合推理，在介入时机、训练成本与多模态扩展性上形成清晰互补：
+
+- **多轮在线 RL（RACE）**：通过跨轮动作 log-likelihood 覆盖估计与 Masked GRPO 实现按轮按需的思考剪枝；
+- **通用多模态双模训练（R-4B）**：通过 Bi-Mode Annealing 统一双模底座，并以强制等量 rollout 的 BPO 仅凭数学规则 reward 激发跨领域 auto-thinking；
+- **外置级联路由（STEPWISE）**：面向桌面长视界任务以轻量事件 monitor 级联大小模型，无需微调底座权重即可按事件唤醒强模型；
+- **权重空间融合（Ada-R1）**：经由长短参数线性 weight merging 与 bi-level DPO 在单模型权重内融合快慢能力；
+- **分布空间对齐（DR-BOLT）**：经由双参考 Boltzmann 投影从分布层面赋予单模型内生的快慢切换能力。
+
+五类机制分别作用于步级策略学习、退火与双模采样、外置级联调度、参数融合与分布对齐，共同构成了面向闭环 agent 的高效混合推理技术栈。
 
 ## References
 

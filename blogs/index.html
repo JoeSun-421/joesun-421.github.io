@@ -47,42 +47,42 @@
 <link rel="stylesheet" href="blog.css">
 </head><body class="page-index">
 <div class="wrap">
-<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../ideas.html">Ideas</a></nav><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="切换视觉风格"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
-<main class="index-shell"><header class="index-header"><div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div><h1 class="hero-stagger hero-stagger-2">Blogs</h1><p class="hero-stagger hero-stagger-3">关于模型、学习与机器人执行的系统性研究笔记。</p></header><ol class="post-list"><li class="post-item">
+<header class="topbar" id="top"><div class="topbar-left"><a class="brand" href="../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a><nav class="nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../ideas.html">Ideas</a><a href="../favorite-works.html">Works</a><a href="../mmlab-intern-guide.html">Guide</a></nav></div><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="切换视觉风格"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
+<main class="index-shell"><header class="index-header"><div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div><h1 class="hero-stagger hero-stagger-2">Blogs</h1><p class="hero-stagger hero-stagger-3">关于模型、学习与机器人执行的系统性研究笔记。</p><div class="filter-bar hero-stagger hero-stagger-3" role="group" aria-label="按文章类型筛选"><button type="button" class="filter-btn" data-filter="all" aria-pressed="true">全部 (5)</button><button type="button" class="filter-btn" data-filter="audit" aria-pressed="false">实证审计</button><button type="button" class="filter-btn" data-filter="proposal" aria-pressed="false">方法提案</button><button type="button" class="filter-btn" data-filter="review" aria-pressed="false">机制综述</button></div></header><ol class="post-list"><li class="post-item" data-category="audit">
 <a class="post-card" href="cot-audit-zeroshot-to-pointing/index.html">
-<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time><span class="post-item-stats">约 32 分钟阅读 · 8 张图</span></div>
+<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time><span class="post-item-stats">约 32 分钟阅读 · 8 张图</span><span class="post-badge">实证审计</span></div>
 <div class="post-item-body">
 <h2>Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察</h2>
 <p>以 LIBERO-40（399 局）为主、结合 705 局全库重放与 1,530 万原生推理 token，细粒度分析 Qwen3.8-27B 的 JSON 控制、自设 adaptive_b 路由、逐轮演化、CoT 原文四类失误与 5 次官方成功（附仿真重放视频与单局详细提示词对照消融）。</p>
 <span class="post-read-more">阅读全文 <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li>
-<li class="post-item">
+<li class="post-item" data-category="proposal">
 <a class="post-card" href="execution-grounded-reasoning-budget/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">约 13 分钟阅读 · 2 张图</span></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">约 13 分钟阅读 · 2 张图</span><span class="post-badge">方法提案</span></div>
 <div class="post-item-body">
 <h2>让机器人只在值得的地方思考：用执行结果训练推理预算</h2>
 <p>机器人使用智能体每一步都在长篇思考。我们在仿真里恢复同一个决策、用不同推理预算各执行一次，测出思考对物理结果的作用；用图像指点接口让决策少且可核验，再用 PPO 直接训练小模型自己的预算标签。实验按一张 L20 的预算设计。</p>
 <span class="post-read-more">阅读全文 <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li>
-<li class="post-item">
+<li class="post-item" data-category="proposal">
 <a class="post-card" href="when-should-a-robot-think/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">约 21 分钟阅读 · 3 张图</span></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">约 21 分钟阅读 · 3 张图</span><span class="post-badge">方法提案</span></div>
 <div class="post-item-body">
 <h2>机器人什么时候值得多想一步？</h2>
 <p>从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。</p>
 <span class="post-read-more">阅读全文 <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li>
-<li class="post-item">
+<li class="post-item" data-category="review">
 <a class="post-card" href="frontier-adaptive-reasoning-robot-use/index.html">
-<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time><span class="post-item-stats">约 18 分钟阅读 · 7 张图</span></div>
+<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time><span class="post-item-stats">约 18 分钟阅读 · 7 张图</span><span class="post-badge">机制综述</span></div>
 <div class="post-item-body">
 <h2>Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</h2>
 <p>机器人在定位目标、修正位姿和从失败中恢复时，需要的推理深度各不相同。何时值得多想一步，取决于它能否提高任务成功率，以及会增加多少执行时间。</p>
 <span class="post-read-more">阅读全文 <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li>
-<li class="post-item">
+<li class="post-item" data-category="review">
 <a class="post-card" href="dynamic-reasoning-robot-use/index.html">
-<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time><span class="post-item-stats">约 14 分钟阅读 · 7 张图</span></div>
+<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time><span class="post-item-stats">约 14 分钟阅读 · 7 张图</span><span class="post-badge">机制综述</span></div>
 <div class="post-item-body">
 <h2>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h2>
 <p>当推理型 LLM 与 VLM 走进具身机器人闭环（RUA），长链思考带来的延迟开销迅速成为瓶颈。本文聚焦一个核心问题：LLM、VLM 与桌面 CUA 领域的高效混合推理方法能否迁移到 RUA？围绕五条代表性路线，逐篇拆解 RACE、R-4B、STEPWISE、Ada-R1 与 DR-BOLT 的问题建模与核心机制。</p>
@@ -130,6 +130,25 @@
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
     });
   });
+
+  // Interactive category filter on blog index
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
+  var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
+  if (filterBtns.length && postItems.length) {
+    filterBtns.forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var cat = btn.getAttribute("data-filter");
+        filterBtns.forEach(function(b) {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        postItems.forEach(function(item) {
+          var match = cat === "all" || item.getAttribute("data-category") === cat;
+          item.classList.toggle("is-filtered-out", !match);
+          if (match) item.classList.add("is-revealed");
+        });
+      });
+    });
+  }
 
   // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
   var revealSelector = [

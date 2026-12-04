@@ -39,14 +39,14 @@
 <link rel="stylesheet" href="../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../blog.css">
 <link rel="stylesheet" href="../../assets/vendor/katex-0.19.1/katex.min.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察","datePublished":"2026-12-02","dateModified":"2026-12-02","inLanguage":"zh-CN","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察","datePublished":"2026-12-02","dateModified":"2026-12-04","inLanguage":"zh-CN","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/"}</script>
 </head><body class="page-post">
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
-<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="切换视觉风格"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
+<header class="topbar" id="top"><div class="topbar-left"><a class="brand" href="../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a><a href="../../favorite-works.html">Works</a><a href="../../mmlab-intern-guide.html">Guide</a></nav></div><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="切换视觉风格"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
 <main class="post-shell">
 <header class="post-header">
-<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
+<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>实证审计 · Research notes · Adaptive reasoning</div>
 <h1 class="hero-stagger hero-stagger-2">Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察</h1>
 <div class="post-meta hero-stagger hero-stagger-3"><span class="meta-group"><time datetime="2026-12-02">2026-12-02</time></span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">约 32 分钟阅读</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">8 张图</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group"><a href="source.md">Markdown 源码 ↗</a></span></div>
 </header>
@@ -84,7 +84,7 @@
 <ol>
 <li><strong>读取双视角画面与机械臂状态</strong>：仿真器渲染两张 512×512 图像——固定第三人称视角看清桌面布局和容器位置，腕部相机贴近手指看局部对齐——同时附上任务指令、当前末端位姿与夹爪宽度，以及此前各轮的简短回复（历史上下文不保留旧的思维链，避免上下文无限膨胀）。</li>
 <li><strong>输出思维链与动作 JSON</strong>：在开启原生思考的轮次里，模型先生成原生 CoT，再输出一句状态说明和一个 JSON 动作块；关闭原生思考时仍会输出状态说明与 JSON（并非完全无文字输出）。</li>
-<li><strong>底层控制器平滑执行</strong>：解析器将 JSON 中的 7 维控制指令交给 MuJoCo 的操作空间控制器（OSC）。控制器不是单步跳变，而是按限速连续执行数十个物理仿真步，直到返回五种结果之一：<code>reached</code>（到位）、<code>stopped</code>（碰撞或触及关节限位停滞）、<code>timeout</code>（动作超时）、<code>budget</code>（耗尽整局物理步数上限）或 <code>done</code>（任务达成）。</li>
+<li><strong>底层控制器平滑执行</strong>：解析器将 JSON 中的 7 维控制指令交给 MuJoCo 的操作空间控制器（OSC）。控制器以限速方式连续执行数十个物理仿真步（非单步瞬移），直到返回五种结果之一：<code>reached</code>（到位）、<code>stopped</code>（碰撞或触及关节限位停滞）、<code>timeout</code>（动作超时）、<code>budget</code>（耗尽整局物理步数上限）或 <code>done</code>（任务达成）。</li>
 <li><strong>回传反馈进入下一轮</strong>：将最新画面、位姿和执行状态送回模型，循环直至任务成功或触达上限。</li>
 </ol>
 <h3 id="13-输出格式示例"><span class="heading-text">1.3 输出格式示例<a class="heading-anchor" href="#13-输出格式示例" aria-label="Link to subsection: 1.3 输出格式示例">#</a></span></h3>
@@ -507,6 +507,7 @@
 <p>该组仅为单局探针（<code>n = 1</code>），不能推算全套件成功率；但它直观展示了两端边界：在当前接口下，明确标定的系统提示词可将这一局的滚转/格式错误清零、把单轮平均思考量压缩至原来的约五分之一，并将原本卡在高空的失败推进到成功抬起与搬运阶段；但即便如此，在无深度标定的 7 维位姿增量接口下，对准 1–2 cm 的抓持位置仍耗费了数十轮试错，尚未稳定完成放篮。</p>
 </blockquote>
 </article>
+<nav class="post-pager" aria-label="Adjacent essays"><a class="pager-link is-next" href="../execution-grounded-reasoning-budget/index.html"><span class="pager-dir">下一篇 →</span><span class="pager-title">让机器人只在值得的地方思考：用执行结果训练推理预算</span></a></nav>
 </div></div></main>
 <footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../index.html">全部文章</a><a href="../../index.html">Home</a><a href="#top">返回顶部 ↑</a></div></footer>
 </div>
@@ -758,6 +759,25 @@
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
     });
   });
+
+  // Interactive category filter on blog index
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
+  var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
+  if (filterBtns.length && postItems.length) {
+    filterBtns.forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var cat = btn.getAttribute("data-filter");
+        filterBtns.forEach(function(b) {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        postItems.forEach(function(item) {
+          var match = cat === "all" || item.getAttribute("data-category") === cat;
+          item.classList.toggle("is-filtered-out", !match);
+          if (match) item.classList.add("is-revealed");
+        });
+      });
+    });
+  }
 
   // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
   var revealSelector = [

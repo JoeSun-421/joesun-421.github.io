@@ -39,14 +39,14 @@
 <link rel="stylesheet" href="../../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../../blog.css">
 <link rel="stylesheet" href="../../../assets/vendor/katex-0.19.1/katex.min.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Observations on Qwen3.8-27B's Chain of Thought in LIBERO Simulation","datePublished":"2026-12-02","dateModified":"2026-12-02","inLanguage":"en","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/en/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Observations on Qwen3.8-27B's Chain of Thought in LIBERO Simulation","datePublished":"2026-12-02","dateModified":"2026-12-04","inLanguage":"en","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/cot-audit-zeroshot-to-pointing/en/"}</script>
 </head><body class="page-post">
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
-<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a></nav><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="Switch visual style"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
+<header class="topbar" id="top"><div class="topbar-left"><a class="brand" href="../../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a><a href="../../../favorite-works.html">Works</a><a href="../../../mmlab-intern-guide.html">Guide</a></nav></div><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="Switch visual style"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
 <main class="post-shell">
 <header class="post-header">
-<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
+<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Empirical Audit · Research notes · Adaptive reasoning</div>
 <h1 class="hero-stagger hero-stagger-2">Observations on Qwen3.8-27B&#39;s Chain of Thought in LIBERO Simulation</h1>
 <div class="post-meta hero-stagger hero-stagger-3"><span class="meta-group"><time datetime="2026-12-02">2026-12-02</time></span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">27 min read</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">8 figures</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group"><a href="../source.en.md">Markdown source ↗</a></span></div>
 </header>
@@ -507,6 +507,7 @@ After one further grasp-lift-reposition retry across rounds 21–23, rounds 24�
 <p>As an <code>n = 1</code> single-episode probe, this does not establish suite-level success rates. Still, it illustrates both sides clearly: calibrated system-prompt guidance eliminated roll/format errors on this episode, cut mean reasoning tokens per turn by ~5×, and advanced a high-altitude failure into an actual grasp, 16 cm lift, and 18 cm carry; yet sub-2 cm 3D grasp alignment under the pose-delta interface still required dozens of corrective rounds and remained brittle during transport.</p>
 </blockquote>
 </article>
+<nav class="post-pager" aria-label="Adjacent essays"><a class="pager-link is-next" href="../../execution-grounded-reasoning-budget/en/index.html"><span class="pager-dir">Older essay →</span><span class="pager-title">Think Where It Matters: Training Reasoning Budgets from Execution Outcomes</span></a></nav>
 </div></div></main>
 <footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../../en/index.html">All Blogs</a><a href="../../../index.html">Home</a><a href="#top">Back to top ↑</a></div></footer>
 </div>
@@ -758,6 +759,25 @@ After one further grasp-lift-reposition retry across rounds 21–23, rounds 24�
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
     });
   });
+
+  // Interactive category filter on blog index
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
+  var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
+  if (filterBtns.length && postItems.length) {
+    filterBtns.forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var cat = btn.getAttribute("data-filter");
+        filterBtns.forEach(function(b) {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        postItems.forEach(function(item) {
+          var match = cat === "all" || item.getAttribute("data-category") === cat;
+          item.classList.toggle("is-filtered-out", !match);
+          if (match) item.classList.add("is-revealed");
+        });
+      });
+    });
+  }
 
   // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
   var revealSelector = [

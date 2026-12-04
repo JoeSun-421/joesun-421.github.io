@@ -43,7 +43,11 @@ const UI = {
     copyLabel: "复制",
     copiedLabel: "已复制 ✓",
     langAria: "切换语言",
-    themeAria: "切换视觉风格"
+    themeAria: "切换视觉风格",
+    filterAria: "按文章类型筛选",
+    filterAll: "全部",
+    prevPost: "← 上一篇",
+    nextPost: "下一篇 →"
   },
   en: {
     htmlLang: "en",
@@ -70,7 +74,11 @@ const UI = {
     copyLabel: "Copy",
     copiedLabel: "Copied ✓",
     langAria: "Language switch",
-    themeAria: "Switch visual style"
+    themeAria: "Switch visual style",
+    filterAria: "Filter essays by category",
+    filterAll: "All",
+    prevPost: "← Newer essay",
+    nextPost: "Older essay →"
   }
 };
 
@@ -168,6 +176,25 @@ function buildSharedUiScript() {
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
     });
   });
+
+  // Interactive category filter on blog index
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
+  var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
+  if (filterBtns.length && postItems.length) {
+    filterBtns.forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var cat = btn.getAttribute("data-filter");
+        filterBtns.forEach(function(b) {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        postItems.forEach(function(item) {
+          var match = cat === "all" || item.getAttribute("data-category") === cat;
+          item.classList.toggle("is-filtered-out", !match);
+          if (match) item.classList.add("is-revealed");
+        });
+      });
+    });
+  }
 
   // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
   var revealSelector = [
@@ -554,11 +581,16 @@ function frame(title, description, canonical, body, opts) {
     isArticle ? '<div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>' : "",
     '<div class="wrap">',
     '<header class="topbar" id="top">' +
-      '<nav class="nav" aria-label="Main navigation">' +
-        '<a href="' + rootPrefix + 'index.html">Home</a>' +
-        '<a href="' + blogsIndex + '"' + (isIndex ? ' aria-current="page"' : (isArticle ? ' class="is-section"' : "")) + '>Blogs</a>' +
-        '<a href="' + rootPrefix + 'ideas.html">Ideas</a>' +
-      "</nav>" +
+      '<div class="topbar-left">' +
+        '<a class="brand" href="' + rootPrefix + 'index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>' +
+        '<nav class="nav" aria-label="Main navigation">' +
+          '<a href="' + rootPrefix + 'index.html">Home</a>' +
+          '<a href="' + blogsIndex + '"' + (isIndex ? ' aria-current="page"' : (isArticle ? ' class="is-section"' : "")) + '>Blogs</a>' +
+          '<a href="' + rootPrefix + 'ideas.html">Ideas</a>' +
+          '<a href="' + rootPrefix + 'favorite-works.html">Works</a>' +
+          '<a href="' + rootPrefix + 'mmlab-intern-guide.html">Guide</a>' +
+        "</nav>" +
+      "</div>" +
       '<div class="topbar-controls">' + themeSwitchHtml + langSwitchHtml + "</div>" +
     "</header>",
     body,
@@ -778,7 +810,7 @@ function renderTocList(outline) {
   }).join("") + "</ol>";
 }
 
-function buildArticlePage(post, lang, dir, sourceFilename) {
+function buildArticlePage(post, postIndex, lang, dir, sourceFilename) {
   const ui = UI[lang];
   const isEn = lang === "en";
   const source = fs.readFileSync(path.join(dir, sourceFilename), "utf8");
@@ -787,10 +819,36 @@ function buildArticlePage(post, lang, dir, sourceFilename) {
 
   const title = isEn ? (post.title_en || post.title) : post.title;
   const summary = isEn ? (post.summary_en || post.summary) : post.summary;
+  const categoryLabel = isEn ? (post.category_en || ui.postEyebrow) : (post.category || ui.postEyebrow);
   const altZh = site + "/blogs/" + post.slug + "/";
   const altEn = site + "/blogs/" + post.slug + "/en/";
   const canonical = isEn ? altEn : altZh;
   const tocMarkup = renderTocList(compiled.outline);
+
+  const prevPost = postIndex > 0 ? posts[postIndex - 1] : null;
+  const nextPost = postIndex < posts.length - 1 ? posts[postIndex + 1] : null;
+  const pagerLinks = [];
+  if (prevPost) {
+    const pTitle = isEn ? (prevPost.title_en || prevPost.title) : prevPost.title;
+    const pHref = isEn ? "../../" + prevPost.slug + "/en/index.html" : "../" + prevPost.slug + "/index.html";
+    pagerLinks.push(
+      '<a class="pager-link is-prev" href="' + pHref + '">' +
+      '<span class="pager-dir">' + escape(ui.prevPost) + "</span>" +
+      '<span class="pager-title">' + escape(pTitle) + "</span></a>"
+    );
+  }
+  if (nextPost) {
+    const nTitle = isEn ? (nextPost.title_en || nextPost.title) : nextPost.title;
+    const nHref = isEn ? "../../" + nextPost.slug + "/en/index.html" : "../" + nextPost.slug + "/index.html";
+    pagerLinks.push(
+      '<a class="pager-link is-next" href="' + nHref + '">' +
+      '<span class="pager-dir">' + escape(ui.nextPost) + "</span>" +
+      '<span class="pager-title">' + escape(nTitle) + "</span></a>"
+    );
+  }
+  const pagerHtml = pagerLinks.length
+    ? '<nav class="post-pager" aria-label="Adjacent essays">' + pagerLinks.join("") + "</nav>"
+    : "";
 
   const metaParts = [
     '<span class="meta-group"><time datetime="' + post.date + '">' + post.date + "</time></span>",
@@ -809,7 +867,7 @@ function buildArticlePage(post, lang, dir, sourceFilename) {
   const body = [
     '<main class="post-shell">',
     '<header class="post-header">',
-    '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.postEyebrow) + "</div>",
+    '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(categoryLabel) + " · " + escape(ui.postEyebrow) + "</div>",
     '<h1 class="hero-stagger hero-stagger-2">' + escape(title) + "</h1>",
     '<div class="post-meta hero-stagger hero-stagger-3">' + metaGroups + "</div>",
     "</header>",
@@ -826,6 +884,7 @@ function buildArticlePage(post, lang, dir, sourceFilename) {
     '<nav class="toc-nav">' + tocMarkup + "</nav>",
     "</details>",
     '<article class="prose">' + compiled.html + "</article>",
+    pagerHtml,
     "</div></div></main>"
   ].filter(Boolean).join("\n");
 
@@ -866,9 +925,26 @@ function buildArticlePage(post, lang, dir, sourceFilename) {
 function buildIndexPage(lang, statsByLang) {
   const ui = UI[lang];
   const isEn = lang === "en";
+  const seenCats = new Map();
+  posts.forEach(p => {
+    if (p.category_key && !seenCats.has(p.category_key)) {
+      seenCats.set(p.category_key, isEn ? (p.category_en || p.category_key) : (p.category || p.category_key));
+    }
+  });
+  const filterBar = seenCats.size > 1
+    ? '<div class="filter-bar hero-stagger hero-stagger-3" role="group" aria-label="' + escape(ui.filterAria) + '">' +
+        '<button type="button" class="filter-btn" data-filter="all" aria-pressed="true">' + escape(ui.filterAll) + ' (' + posts.length + ')</button>' +
+        Array.from(seenCats.entries()).map(([key, label]) =>
+          '<button type="button" class="filter-btn" data-filter="' + escape(key) + '" aria-pressed="false">' + escape(label) + "</button>"
+        ).join("") +
+      "</div>"
+    : "";
+
   const entries = posts.map(post => {
     const title = isEn ? (post.title_en || post.title) : post.title;
     const summary = isEn ? (post.summary_en || post.summary) : post.summary;
+    const catLabel = isEn ? (post.category_en || "") : (post.category || "");
+    const catKey = post.category_key || "other";
     const href = isEn ? "../" + post.slug + "/en/index.html" : post.slug + "/index.html";
     const st = statsByLang && statsByLang.get(post.slug);
     const statBits = [];
@@ -879,10 +955,11 @@ function buildIndexPage(lang, statsByLang) {
     const statLine = statBits.length
       ? '<span class="post-item-stats">' + escape(statBits.join(" · ")) + "</span>"
       : "";
+    const badgeLine = catLabel ? '<span class="post-badge">' + escape(catLabel) + "</span>" : "";
     return [
-      '<li class="post-item">',
+      '<li class="post-item" data-category="' + escape(catKey) + '">',
       '<a class="post-card" href="' + href + '">',
-      '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time>" + statLine + "</div>",
+      '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time>" + statLine + badgeLine + "</div>",
       '<div class="post-item-body">',
       "<h2>" + escape(title) + "</h2>",
       "<p>" + escape(summary) + "</p>",
@@ -902,7 +979,8 @@ function buildIndexPage(lang, statsByLang) {
     '<main class="index-shell"><header class="index-header">' +
     '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.indexEyebrow) + "</div>" +
     '<h1 class="hero-stagger hero-stagger-2">Blogs</h1>' +
-    '<p class="hero-stagger hero-stagger-3">' + escape(ui.indexLead) + "</p></header>" +
+    '<p class="hero-stagger hero-stagger-3">' + escape(ui.indexLead) + "</p>" +
+    filterBar + "</header>" +
     '<ol class="post-list">' + entries + "</ol></main>",
     {
       isArticle: false,
@@ -923,15 +1001,15 @@ const reports = [];
 const zhStats = new Map();
 const enStats = new Map();
 
-for (const post of posts) {
+posts.forEach((post, postIndex) => {
   const dir = path.join(root, "blogs", post.slug);
-  const zhCompiled = buildArticlePage(post, "zh", dir, "source.md");
+  const zhCompiled = buildArticlePage(post, postIndex, "zh", dir, "source.md");
   zhStats.set(post.slug, zhCompiled);
 
   const enSourcePath = path.join(dir, "source.en.md");
   let enCompiled = null;
   if (fs.existsSync(enSourcePath)) {
-    enCompiled = buildArticlePage(post, "en", dir, "source.en.md");
+    enCompiled = buildArticlePage(post, postIndex, "en", dir, "source.en.md");
     enStats.set(post.slug, enCompiled);
   }
 
@@ -952,7 +1030,7 @@ for (const post of posts) {
       readingMinutes: enCompiled.readingMinutes
     } : null
   });
-}
+});
 
 buildIndexPage("zh", zhStats);
 buildIndexPage("en", enStats);

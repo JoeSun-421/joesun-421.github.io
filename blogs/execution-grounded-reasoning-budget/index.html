@@ -39,14 +39,14 @@
 <link rel="stylesheet" href="../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../blog.css">
 <link rel="stylesheet" href="../../assets/vendor/katex-0.19.1/katex.min.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"让机器人只在值得的地方思考：用执行结果训练推理预算","datePublished":"2026-12-01","dateModified":"2026-12-01","inLanguage":"zh-CN","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"让机器人只在值得的地方思考：用执行结果训练推理预算","datePublished":"2026-12-01","dateModified":"2026-12-04","inLanguage":"zh-CN","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/"}</script>
 </head><body class="page-post">
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
-<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="切换视觉风格"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
+<header class="topbar" id="top"><div class="topbar-left"><a class="brand" href="../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a><a href="../../favorite-works.html">Works</a><a href="../../mmlab-intern-guide.html">Guide</a></nav></div><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="切换视觉风格"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
 <main class="post-shell">
 <header class="post-header">
-<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
+<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>方法提案 · Research notes · Adaptive reasoning</div>
 <h1 class="hero-stagger hero-stagger-2">让机器人只在值得的地方思考：用执行结果训练推理预算</h1>
 <div class="post-meta hero-stagger hero-stagger-3"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time></span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">约 13 分钟阅读</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">2 张图</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">1 个公式</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group"><a href="source.md">Markdown 源码 ↗</a></span></div>
 </header>
@@ -63,7 +63,8 @@
 <nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#推理很贵而且被平均地花掉" title="推理很贵，而且被平均地花掉"><span class="toc-num">02</span><span class="toc-label">推理很贵，而且被平均地花掉</span></a></li><li><a class="toc-sec-link" href="#零样本模型告诉了我们什么" title="零样本模型告诉了我们什么"><span class="toc-num">03</span><span class="toc-label">零样本模型告诉了我们什么</span></a></li><li><a class="toc-sec-link" href="#现有工作做到了哪里" title="现有工作做到了哪里"><span class="toc-num">04</span><span class="toc-label">现有工作做到了哪里</span></a></li><li><a class="toc-sec-link" href="#本研究要检验的区别" title="本研究要检验的区别"><span class="toc-num">05</span><span class="toc-label">本研究要检验的区别</span></a></li><li><a class="toc-sec-link" href="#我们的做法" title="我们的做法"><span class="toc-num">06</span><span class="toc-label">我们的做法</span></a><ul class="toc-sublist"><li><a href="#让机器人指着做">让机器人&quot;指&quot;着做</a></li><li><a href="#用改写的高效推理数据冷启动">用改写的高效推理数据冷启动</a></li><li><a href="#在同一状态下分叉测出思考的价值">在同一状态下分叉，测出思考的价值</a></li><li><a href="#用-ppo-直接训练策略自己的预算">用 PPO 直接训练策略自己的预算</a></li></ul></li><li><a class="toc-sec-link" href="#基础模型的预算训练能迁移什么" title="基础模型的预算训练能迁移什么"><span class="toc-num">07</span><span class="toc-label">基础模型的预算训练能迁移什么</span></a></li><li><a class="toc-sec-link" href="#怎么判断成败" title="怎么判断成败"><span class="toc-num">08</span><span class="toc-label">怎么判断成败</span></a></li><li><a class="toc-sec-link" href="#全部在一张-l20-上" title="全部在一张 L20 上"><span class="toc-num">09</span><span class="toc-label">全部在一张 L20 上</span></a></li><li><a class="toc-sec-link" href="#现在走到了哪一步" title="现在走到了哪一步"><span class="toc-num">10</span><span class="toc-label">现在走到了哪一步</span></a></li></ol></nav>
 </details>
 <article class="prose"><h2 id="摘要"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">摘要<a class="heading-anchor" href="#摘要" aria-label="Link to section: 摘要">#</a></span></h2>
-<p>机器人使用智能体（robot-use agent, RUA）是用文字控制机械臂的语言模型：它看两路相机画面，可以先写一段思维链，再写出下一条指令。思考让它更容易成功，也让它变慢。开源的 PEAR 在 LIBERO 上用最高推理强度能做到 74.4%，低强度只有 21.9%，代价是每条指令前约 3.2k 个推理 token。已有方法通过统一压缩、动作一致性或推理时刻标注来控制开销，也有机器人工作从实际执行中学习如何恢复。我们关心的是当前指点动作前的语言推理预算。我们想回答的是：每一步该想多少，能不能直接由这一步的执行结果来教？在仿真里可以：把同一个决策时刻恢复出来，用不同的推理预算各执行一次，比较物理进展，就得到这一步&quot;思考的价值&quot;。为了让这种测量便宜且干净，我们把动作接口改成&quot;在图像上指一个点&quot;加上离散的开合夹爪，由我们自己的控制器把像素换算成三维目标。在这个接口上，我们用改写过的高效推理数据冷启动一个 2B 到 4B 的视觉语言模型，再用 PPO 直接训练它自己写下的预算标签、推理和动作。实验按单张 L20 的算力设计。下文分别列出已观测的物理结果与仍待评测的训练假设。</p>
+<p>机器人使用智能体（robot-use agent, RUA）是用文字控制机械臂的语言模型：它看两路相机画面，可以先写一段思维链，再写出下一条指令。思考让它更容易成功，也让它变慢。开源的 PEAR 在 LIBERO 上用最高推理强度能做到 74.4%，低强度只有 21.9%，代价是每条指令前约 3.2k 个推理 token。已有方法通过统一压缩、动作一致性或推理时刻标注来控制开销，也有机器人工作从实际执行中学习如何恢复。</p>
+<p>我们关心的是当前指点动作前的语言推理预算：每一步该想多少，能不能直接由这一步的执行结果来教？在仿真里可以——把同一个决策时刻恢复出来，用不同的推理预算各执行一次，比较物理进展，就得到这一步“思考的价值”。为了让这种测量便宜且干净，我们把动作接口改成“在图像上指一个点”加上离散的开合夹爪，由我们自己的控制器把像素换算成三维目标。在这个接口上，我们用改写过的高效推理数据冷启动一个 2B 到 4B 的视觉语言模型，再用 PPO 直接训练它自己写下的预算标签、推理和动作。实验按单张 L20 的算力设计；下文分别列出已观测的物理结果与仍待评测的训练假设。</p>
 <h2 id="推理很贵而且被平均地花掉"><span class="sec-num" aria-hidden="true">02</span><span class="heading-text">推理很贵，而且被平均地花掉<a class="heading-anchor" href="#推理很贵而且被平均地花掉" aria-label="Link to section: 推理很贵，而且被平均地花掉">#</a></span></h2>
 <ul>
 <li>PEAR 把 Qwen3.8-27B 训练成直接输出末端位姿的智能体。每轮约 0.86k 个推理 token 时成功率 21.9%，约 3.23k 时 74.4%；最高强度下一轮约 4.3 秒，个别推理链长到 32k token。作者把&quot;缩短推理而不损失成功率&quot;留作未来工作（<a href="https://arxiv.org/abs/2611.18562">PEAR</a>）。</li>
@@ -213,6 +214,7 @@
 <h2 id="现在走到了哪一步"><span class="sec-num" aria-hidden="true">10</span><span class="heading-text">现在走到了哪一步<a class="heading-anchor" href="#现在走到了哪一步" aria-label="Link to section: 现在走到了哪一步">#</a></span></h2>
 <p>接口、执行器、专家和示范数据已经完成，LIBERO-Spatial 的专家成功率 87%；冷启动训练、闭环评测和 PPO 的代码已经写好并通过单元测试，87% 对应脚本专家的成功率。SFT 和 PPO 学生的收益需要独立闭环测试。下一个门槛是：冷启动后的策略在开发划分上达到 30% 以上的成功率，指点的三维误差中位数不超过 5 cm，而零样本位姿智能体的成功率是 0.7%。</p>
 </article>
+<nav class="post-pager" aria-label="Adjacent essays"><a class="pager-link is-prev" href="../cot-audit-zeroshot-to-pointing/index.html"><span class="pager-dir">← 上一篇</span><span class="pager-title">Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察</span></a><a class="pager-link is-next" href="../when-should-a-robot-think/index.html"><span class="pager-dir">下一篇 →</span><span class="pager-title">机器人什么时候值得多想一步？</span></a></nav>
 </div></div></main>
 <footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../index.html">全部文章</a><a href="../../index.html">Home</a><a href="#top">返回顶部 ↑</a></div></footer>
 </div>
@@ -464,6 +466,25 @@
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
     });
   });
+
+  // Interactive category filter on blog index
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
+  var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
+  if (filterBtns.length && postItems.length) {
+    filterBtns.forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var cat = btn.getAttribute("data-filter");
+        filterBtns.forEach(function(b) {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        postItems.forEach(function(item) {
+          var match = cat === "all" || item.getAttribute("data-category") === cat;
+          item.classList.toggle("is-filtered-out", !match);
+          if (match) item.classList.add("is-revealed");
+        });
+      });
+    });
+  }
 
   // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
   var revealSelector = [

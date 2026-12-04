@@ -1,16 +1,72 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="paper">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f0e8"><title>Ideas — Zhaoyuan Sun</title>
-  <style>
-    :root{--paper:#f3f0e8;--ink:#24231f;--muted:#706e67;--line:#d8d4ca;--accent:#4d4a43;--white:#fbfaf6;--serif:Georgia,'Times New Roman',serif;--sans:Arial,'Helvetica Neue',sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.7 var(--sans)}a{color:inherit;text-underline-offset:4px}.wrap{width:min(820px,calc(100% - 40px));margin:auto}.top{padding:22px 0;border-bottom:1px solid var(--line);font-size:13px}.top a{text-decoration:none}.hero{padding:72px 0 42px}.label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}.hero h1{font:52px/1.05 var(--serif);letter-spacing:-.04em;margin:13px 0}.hero p{max-width:600px;color:var(--muted)}.entry{padding:25px 0;border-top:1px solid var(--line)}.entry h2{font:26px var(--serif);margin:6px 0}.entry p{max-width:650px;color:var(--muted)}.link{display:inline-block;margin-top:8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em}.footer{margin-top:40px;padding:25px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="A working notebook for research questions, early hypotheses, and directions worth testing.">
+  <title>Ideas — Zhaoyuan Sun</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23171614%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23f6f4ee%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+  <script>(function(){var v={paper:1,ink:1,nocturne:1},t="paper";try{var m=location.search.match(/[?&]theme=(paper|ink|nocturne)\b/);if(m&&v[m[1]])t=m[1];else{var s=localStorage.getItem("blog_theme");if(s&&v[s])t=s;}}catch(_){}var r=document.documentElement;r.setAttribute("data-theme",t);var c={paper:"#f6f4ee",ink:"#ffffff",nocturne:"#131210"},mt=document.querySelector('meta[name="theme-color"]');if(mt&&c[t])mt.setAttribute("content",c[t]);if(window.IntersectionObserver&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))r.classList.add("has-reveal");})();</script>
+  <link rel="stylesheet" href="assets/vendor/cormorant-garamond/font.css">
+  <link rel="stylesheet" href="assets/site.css">
 </head>
-<body><main class="wrap">
-  <header class="top"><a href="index.html">← Zhaoyuan Sun</a></header>
-  <section class="hero"><span class="label">Research notebook</span><h1>Ideas</h1><p>A working notebook for research questions, early hypotheses, and directions worth testing. These are evolving ideas, not claims of completed results.</p></section>
-  <article class="entry"><span class="label">Embodied learning</span><h2>Verified RSI</h2><p>Can an embodied agent use grounded imagination and environment feedback to recover from failure, then improve how it chooses what to learn next?</p><a class="link" href="https://joesun-421.github.io/proposal4rsi/proposal/verified-rsi.html">Read the proposal ↗</a></article>
-  <article class="entry"><span class="label">Vision-language-action models</span><h2>Research directions</h2><p>A collection of candidate directions around physical VLA systems, learning from experience, and tool use.</p><a class="link" href="https://joesun-421.github.io/proposal4rsi/research-ideas/2026-11-06_vla-five-research-directions.html">Browse the directions ↗</a></article>
-  <footer class="footer"><a href="index.html">Back to homepage</a></footer>
-</main></body></html>
+<body>
+  <div class="wrap page-shell">
+    <header class="topbar" id="top">
+      <div class="topbar-left">
+        <a class="brand" href="index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="blogs/">Blogs</a>
+          <a href="ideas.html" aria-current="page">Ideas</a>
+          <a href="favorite-works.html">Works</a>
+          <a href="mmlab-intern-guide.html">Guide</a>
+        </nav>
+      </div>
+      <div class="theme-switch" role="group" aria-label="Switch visual style">
+        <button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button>
+        <button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button>
+        <button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button>
+      </div>
+    </header>
+
+    <main>
+      <header class="page-hero">
+        <div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Research notebook</div>
+        <h1 class="hero-stagger hero-stagger-2">Ideas</h1>
+        <p class="hero-stagger hero-stagger-3">A working notebook for research questions, early hypotheses, and directions worth testing. These are evolving ideas, not claims of completed results.</p>
+      </header>
+
+      <div class="subpage-list">
+        <article class="subpage-entry">
+          <div><span class="badge">Embodied learning</span></div>
+          <div>
+            <h2>Verified RSI</h2>
+            <p>Can an embodied agent use grounded imagination and environment feedback to recover from failure, then improve how it chooses what to learn next?</p>
+            <a class="card-cta" href="https://joesun-421.github.io/proposal4rsi/proposal/verified-rsi.html">Read the proposal ↗</a>
+          </div>
+        </article>
+        <article class="subpage-entry">
+          <div><span class="badge">VLA systems</span></div>
+          <div>
+            <h2>Research directions</h2>
+            <p>A collection of candidate directions around physical VLA systems, learning from experience, and tool use.</p>
+            <a class="card-cta" href="https://joesun-421.github.io/proposal4rsi/research-ideas/2026-11-06_vla-five-research-directions.html">Browse the directions ↗</a>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>© 2026 Zhaoyuan Sun</span>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="blogs/">Blogs</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+  <script src="assets/site.js"></script>
+</body>
+</html>

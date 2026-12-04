@@ -1,119 +1,213 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="paper">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f2ed">
-  <meta name="description" content="Zhaoyuan Sun — Computer Science student at CUHK, interested in machine learning and agent systems.">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="Zhaoyuan Sun — Computer Science student at CUHK, researching machine learning, adaptive reasoning, and embodied AI agents.">
   <title>Zhaoyuan Sun — Personal Homepage</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --paper: #f3f2ed;
-      --ink: #191917;
-      --muted: #5c5b55;
-      --line: #cecdc4;
-      --white: #fdfdfa;
-      --serif: Georgia, "Noto Serif CJK SC", serif;
-      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
-      --gutter: clamp(1.25rem, 3.5vw, 3rem);
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--paper); color: var(--ink); font: .9rem/1.75 var(--mono); }
-    .wrap { width: min(48rem, 100%); padding-inline: var(--gutter); }
-    a { color: inherit; text-underline-offset: .3em; overflow-wrap: anywhere; }
-    a:hover { text-decoration-thickness: 2px; }
-    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-    p { max-width: 65ch; margin: 0; }
-    h1, h2, h3 { line-height: 1.4; margin: 0; }
-    h1, h2, .brand { font-family: var(--serif); font-weight: 400; }
-    h1 { font-size: clamp(2rem, 5vw, 2.8rem); margin-block: .3rem .65rem; }
-    h2 { font-size: 1.38rem; }
-    h3 { font-size: 1rem; }
-    .topbar { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
-      gap: .5rem 1.5rem; padding-top: var(--gutter); margin-bottom: 2rem; }
-    .brand { font-size: clamp(1.4rem, 4vw, 1.85rem); line-height: 1.2; text-decoration: none; }
-    .nav, .actions { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; }
-    .hero, .section { display: grid; gap: .85rem; margin-bottom: 2.25rem; }
-    .actions { margin-top: .75rem; }
-    .hero-aside { border-left: 1px solid var(--line); padding-left: 1rem; margin-top: .35rem; }
-    .hero-aside strong { display: block; font-weight: 600; }
-    .eyebrow, .label, .meta, .date, .footer, .availability { color: var(--muted); font-size: .8rem; }
-    .availability { margin-top: .25rem; }
-    .cards, .collection-grid, .timeline {
-      display: grid; gap: .9rem; margin: .85rem 0 0 .3rem; padding-left: 1.1rem;
-      border-left: 1px solid var(--line);
-    }
-    .card, .collection-card, .item {
-      position: relative; display: grid; gap: .35rem; min-width: 0; padding: .75rem;
-      border: 1px solid var(--line); background: var(--white);
-    }
-    .card { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
-    .card::before, .collection-card::before, .item::before {
-      content: ""; position: absolute; width: .4rem; height: .4rem;
-      top: 1.1rem; left: calc(-1.1rem - .24rem); background: var(--ink); border-radius: 50%;
-    }
-    .card-top { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
-    .collection-card { text-decoration: none; }
-    .collection-card:hover { border-color: var(--ink); }
-    .collection-card:hover h3 { text-decoration: underline; }
-    .item p { color: var(--muted); }
-    .interests { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .6rem; }
-    .chip { border-bottom: 1px solid var(--line); }
-    #contact .button { display: inline-block; margin-top: .6rem; }
-    .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem;
-      padding-block: 1rem var(--gutter); }
-  </style>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23171614%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23f6f4ee%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+  <script>(function(){var v={paper:1,ink:1,nocturne:1},t="paper";try{var m=location.search.match(/[?&]theme=(paper|ink|nocturne)\b/);if(m&&v[m[1]])t=m[1];else{var s=localStorage.getItem("blog_theme");if(s&&v[s])t=s;}}catch(_){}var r=document.documentElement;r.setAttribute("data-theme",t);var c={paper:"#f6f4ee",ink:"#ffffff",nocturne:"#131210"},mt=document.querySelector('meta[name="theme-color"]');if(mt&&c[t])mt.setAttribute("content",c[t]);if(window.IntersectionObserver&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))r.classList.add("has-reveal");})();</script>
+  <link rel="stylesheet" href="assets/vendor/cormorant-garamond/font.css">
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-  <header class="topbar wrap">
-    <a class="brand" href="#top" aria-label="Zhaoyuan Sun, home">ZS.</a>
-    <nav class="nav" aria-label="Main navigation"><a href="#work">Work</a><a href="blogs/">Blogs</a><a href="#collections">Collections</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
-  </header>
-  <main id="top" class="wrap">
-    <section class="hero" aria-labelledby="intro-title">
-      <div>
-        <div class="eyebrow">Computer Science · CUHK</div>
-        <h1 id="intro-title">Zhaoyuan Sun</h1>
-        <p class="intro">I am a Computer Science student at The Chinese University of Hong Kong. I enjoy building intelligent systems, and I am especially interested in machine learning and agent development.</p>
-        <div class="actions"><a class="button primary" href="https://github.com/JoeSun-421">Explore my GitHub <span aria-hidden="true">↗</span></a><a class="button" href="#work">Selected work <span aria-hidden="true">↓</span></a></div>
+  <div class="wrap page-shell">
+    <header class="topbar" id="top">
+      <div class="topbar-left">
+        <a class="brand" href="index.html" aria-label="Zhaoyuan Sun, home">ZS.</a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href="index.html" aria-current="page">Home</a>
+          <a href="blogs/">Blogs</a>
+          <a href="ideas.html">Ideas</a>
+          <a href="favorite-works.html">Works</a>
+          <a href="mmlab-intern-guide.html">Guide</a>
+        </nav>
       </div>
-      <aside class="hero-aside"><span class="label">Currently</span><strong>Learning by building.</strong><span>Studying Computer Science at CUHK, exploring AI through research and personal projects.</span><p class="availability">Open to thoughtful collaborations</p></aside>
-    </section>
-    <section id="work" class="section">
-      <h2 class="section-title">Selected work</h2>
-      <div class="section-content"><p>A research direction I am currently exploring.</p>
-        <div class="cards">
-          <article class="card"><div class="card-top"><span class="label">Research proposal</span><span class="arrow" aria-hidden="true">↗</span></div><h3>Verified RSI</h3><p>Exploring whether an embodied agent can use grounded imagination and environment feedback to recover from failure and improve its learning process.</p><a class="meta" href="https://joesun-421.github.io/proposal4rsi/proposal/verified-rsi.html">Read the proposal</a></article>
+      <div class="theme-switch" role="group" aria-label="Switch visual style">
+        <button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button>
+        <button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button>
+        <button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="intro-title">
+        <div>
+          <div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Computer Science · CUHK · ELITE Stream</div>
+          <h1 id="intro-title" class="hero-stagger hero-stagger-2">Zhaoyuan Sun</h1>
+          <p class="hero-intro hero-stagger hero-stagger-3">I am a Computer Science student at The Chinese University of Hong Kong. I enjoy building intelligent systems, focusing on adaptive reasoning, machine learning, and embodied AI agents that interact with the physical world.</p>
+          <div class="hero-actions hero-stagger hero-stagger-4">
+            <a class="btn btn-primary" href="blogs/">Read research blog <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn" href="https://github.com/JoeSun-421">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+            <a class="btn" href="#work">Selected work <span class="arrow" aria-hidden="true">↓</span></a>
+          </div>
         </div>
+        <aside class="hero-aside hero-stagger hero-stagger-3">
+          <span class="aside-label">Currently</span>
+          <strong>Learning by building.</strong>
+          <p>Studying Computer Science at CUHK, investigating execution-grounded reasoning budgets and closed-loop robot-use agents.</p>
+          <span class="availability">Open to thoughtful collaborations</span>
+        </aside>
+      </section>
+
+      <section id="writing" class="band" aria-labelledby="writing-heading">
+        <div class="band-aside">
+          <span class="band-num" aria-hidden="true">01</span>
+          <h2 id="writing-heading" class="band-title">Latest writing</h2>
+          <p class="band-desc">Empirical audits, training recipes, and mechanism reviews on reasoning and robotics.</p>
+        </div>
+        <div class="band-main">
+          <ol class="writing-list">
+            <li class="writing-item">
+              <a class="writing-link" href="blogs/cot-audit-zeroshot-to-pointing/index.html">
+                <div class="writing-meta"><time datetime="2026-12-02">2026-12-02</time><span class="badge">Empirical Audit</span></div>
+                <h3>Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察</h3>
+                <p>705 deterministic MuJoCo replays and 15.30M native reasoning tokens auditing JSON control, adaptive routing, four CoT error classes, and rollout videos.</p>
+              </a>
+            </li>
+            <li class="writing-item">
+              <a class="writing-link" href="blogs/execution-grounded-reasoning-budget/index.html">
+                <div class="writing-meta"><time datetime="2026-12-01">2026-12-01</time><span class="badge">Research Proposal</span></div>
+                <h3>让机器人只在值得的地方思考：用执行结果训练推理预算</h3>
+                <p>Measuring the physical value of thinking via paired simulator forks, pairing it with an image-pointing interface, and training budget tags with PPO on a single L20 GPU.</p>
+              </a>
+            </li>
+            <li class="writing-item">
+              <a class="writing-link" href="blogs/dynamic-reasoning-robot-use/index.html">
+                <div class="writing-meta"><time datetime="2026-11-27">2026-11-27</time><span class="badge">Mechanism Review</span></div>
+                <h3>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h3>
+                <p>Dissecting five orthogonal fast–slow reasoning mechanisms—RACE, R-4B, STEPWISE, Ada-R1, and DR-BOLT—and testing how they transfer to closed-loop robotics.</p>
+              </a>
+            </li>
+          </ol>
+          <a class="band-more" href="blogs/">Browse all 5 essays <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <section id="work" class="band" aria-labelledby="work-heading">
+        <div class="band-aside">
+          <span class="band-num" aria-hidden="true">02</span>
+          <h2 id="work-heading" class="band-title">Selected work</h2>
+          <p class="band-desc">A research direction I am currently exploring.</p>
+        </div>
+        <div class="band-main">
+          <a class="feature-card" href="https://joesun-421.github.io/proposal4rsi/proposal/verified-rsi.html">
+            <div class="feature-top">
+              <span class="badge">Research Proposal</span>
+              <span aria-hidden="true">↗</span>
+            </div>
+            <h3>Verified RSI</h3>
+            <p>Exploring whether an embodied agent can use grounded imagination and environment feedback to recover from failure and improve how it chooses what to learn next.</p>
+            <span class="card-cta">Read the proposal <span aria-hidden="true">↗</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section id="research" class="band" aria-labelledby="research-heading">
+        <div class="band-aside">
+          <span class="band-num" aria-hidden="true">03</span>
+          <h2 id="research-heading" class="band-title">Curiosities</h2>
+          <p class="band-desc">Intelligent systems that learn from data and act in the physical world.</p>
+        </div>
+        <div class="band-main">
+          <p style="margin:0;max-width:60ch;color:var(--secondary);">I am drawn to agents whose reasoning is grounded in execution feedback—knowing when to deliberate deeply and when to act immediately.</p>
+          <div class="interests">
+            <span class="chip">Machine learning</span>
+            <span class="chip">Deep learning</span>
+            <span class="chip">AI agents</span>
+            <span class="chip">Embodied intelligence</span>
+            <span class="chip">Adaptive reasoning</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="collections" class="band" aria-labelledby="collections-heading">
+        <div class="band-aside">
+          <span class="band-num" aria-hidden="true">04</span>
+          <h2 id="collections-heading" class="band-title">Collections</h2>
+          <p class="band-desc">Notes, practical guides, and work I keep close.</p>
+        </div>
+        <div class="band-main">
+          <div class="collection-grid">
+            <a class="collection-card" href="blogs/">
+              <span class="collection-label">Technical writing</span>
+              <h3>Blogs</h3>
+              <p>Bilingual essays on adaptive reasoning, simulation audits, and robot-use agents.</p>
+              <span class="card-cta">Read the blog ↗</span>
+            </a>
+            <a class="collection-card" href="ideas.html">
+              <span class="collection-label">Research notebook</span>
+              <h3>Ideas</h3>
+              <p>Questions, early hypotheses, and directions across embodied learning and VLA systems.</p>
+              <span class="card-cta">Browse ideas ↗</span>
+            </a>
+            <a class="collection-card" href="mmlab-intern-guide.html">
+              <span class="collection-label">Practical guide</span>
+              <h3>MMLab Intern Guide</h3>
+              <p>A growing guide to preparing for research internships and making the most of them.</p>
+              <span class="card-cta">Open guide ↗</span>
+            </a>
+            <a class="collection-card" href="favorite-works.html">
+              <span class="collection-label">Reading shelf</span>
+              <h3>Favorite Works</h3>
+              <p>Papers, projects, and technical writing that shaped how I think about intelligent systems.</p>
+              <span class="card-cta">See the collection ↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="about" class="band" aria-labelledby="about-heading">
+        <div class="band-aside">
+          <span class="band-num" aria-hidden="true">05</span>
+          <h2 id="about-heading" class="band-title">Background</h2>
+          <p class="band-desc">Education and academic milestones.</p>
+        </div>
+        <div class="band-main">
+          <div class="timeline">
+            <article class="timeline-item">
+              <div class="timeline-date">2025 — present</div>
+              <h3>The Chinese University of Hong Kong</h3>
+              <p>BEng in Computer Science · ELITE Stream</p>
+            </article>
+            <article class="timeline-item">
+              <div class="timeline-date">Jun — Jul 2026</div>
+              <h3>Yao Class AI+X Computing Acceleration</h3>
+              <p>Joint CUHK–Tsinghua University programme</p>
+            </article>
+            <article class="timeline-item">
+              <div class="timeline-date">2025</div>
+              <h3>CUHK Admission Scholarship</h3>
+              <p>Recognized on admission to CUHK.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="contact" class="band" style="border-bottom:none;" aria-labelledby="contact-heading">
+        <div class="band-aside">
+          <span class="band-num" aria-hidden="true">06</span>
+          <h2 id="contact-heading" class="band-title">Say hello</h2>
+          <p class="band-desc">Always happy to connect.</p>
+        </div>
+        <div class="band-main">
+          <p style="margin:0 0 18px;max-width:58ch;color:var(--secondary);">I am always glad to meet people who are building useful things with AI and robotics. The best place to find my recent code and experiments is GitHub.</p>
+          <a class="btn" href="https://github.com/JoeSun-421">github.com/JoeSun-421 <span class="arrow" aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>© 2026 Zhaoyuan Sun · Built with curiosity.</span>
+      <div class="footer-links">
+        <a href="blogs/">Blogs</a>
+        <a href="ideas.html">Ideas</a>
+        <a href="https://github.com/JoeSun-421">GitHub</a>
+        <a href="#top">Back to top ↑</a>
       </div>
-    </section>
-    <section id="research" class="section">
-      <h2 class="section-title">What I am curious about</h2>
-      <div class="section-content"><p>I am drawn to intelligent systems that learn from data and interact with the physical world. My current interests include:</p><div class="interests"><span class="chip">Machine learning</span><span class="chip">Deep learning</span><span class="chip">AI agents</span><span class="chip">Embodied intelligence</span></div></div>
-    </section>
-    <section id="collections" class="section">
-      <h2 class="section-title">Collections</h2>
-      <div class="section-content"><p>Notes, practical guides, and work I want to keep close.</p><div class="collection-grid">
-        <a class="collection-card" href="blogs/"><span class="label">Technical writing</span><h3>Blogs</h3><p>Notes on reasoning, learning, and robot agents.</p><span class="meta">Read the blog ↗</span></a>
-        <a class="collection-card" href="ideas.html"><span class="label">Research notebook</span><h3>Ideas</h3><p>Questions and directions I am exploring across AI and embodied learning.</p><span class="meta">Browse ideas ↗</span></a>
-        <a class="collection-card" href="mmlab-intern-guide.html"><span class="label">Practical guide</span><h3>MMLab Intern Guide</h3><p>A growing guide to preparing for research internships and making the most of them.</p><span class="meta">Open guide ↗</span></a>
-        <a class="collection-card" href="favorite-works.html"><span class="label">Reading shelf</span><h3>Favorite Works</h3><p>Papers, projects, and other work that I find especially memorable.</p><span class="meta">See the collection ↗</span></a>
-      </div></div>
-    </section>
-    <section id="about" class="section">
-      <h2 class="section-title">A little about me</h2>
-      <div class="section-content"><div class="timeline">
-        <article class="item"><div class="date">2025 — present</div><div><h3>The Chinese University of Hong Kong</h3><p>BEng in Computer Science · ELITE Stream</p></div></article>
-        <article class="item"><div class="date">Jun — Jul 2026</div><div><h3>Yao Class AI+X Computing Acceleration</h3><p>Joint CUHK–Tsinghua University programme</p></div></article>
-        <article class="item"><div class="date">2025</div><div><h3>CUHK Admission Scholarship</h3><p>Recognized on admission to CUHK.</p></div></article>
-      </div></div>
-    </section>
-    <section id="contact" class="section">
-      <h2 class="section-title">Say hello</h2>
-      <div class="section-content"><p>I am always happy to meet people who are building useful things with AI. The best place to find my recent work is GitHub.</p><a class="button" href="https://github.com/JoeSun-421">github.com/JoeSun-421 <span aria-hidden="true">↗</span></a></div>
-    </section>
-  </main>
-  <footer class="footer wrap"><span>© 2026 Zhaoyuan Sun</span><span>Built with curiosity. <a href="#top">Back to top ↑</a></span></footer>
+    </footer>
+  </div>
+  <script src="assets/site.js"></script>
 </body>
 </html>

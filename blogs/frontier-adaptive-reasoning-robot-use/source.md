@@ -32,7 +32,9 @@ o1 的公开报告将 RL 训练计算与测试时思考量分别作为扩展轴�
 
 ## Qwen, GLM and DeepSeek — Training Controllable Modes
 
-Qwen3 报告给出了让一个 checkpoint 同时保持快慢两种能力的顺序。先用 long-CoT cold start 和 Reasoning RL 获得 thinking 能力，再用 continual SFT 融合两种模式。Thinking 数据由 Reasoning RL checkpoint rejection sampling 得到，non-thinking 数据使用独立整理的直接回答。Chat template 用模式标记区分两类样本，direct answer 保留空 thinking block。报告还通过在指定长度结束 thinking 后继续生成答案来做 budget control。迁移到机器人时，训练样本可以用同一 observation 和 action schema 表达两类成功轨迹。需要实测短预算的输出能否闭合为合法动作，因为 completion 被截断时甚至可能没有 JSON。Qwen3.8-27B 的 model card 单独列出 `enable_thinking`、`preserve_thinking` 和 `reasoning_effort`。三者分别控制是否生成思考、历史思考是否保留，以及本轮的推理倾向。 [Qwen3 Technical Report, sections 4.1–4.4][qwen3] · [Qwen3.8-27B Model Card][qwen38]
+Qwen3 报告给出了让一个 checkpoint 同时保持快慢两种能力的顺序：先用 long-CoT cold start 和 Reasoning RL 获得 thinking 能力，再用 continual SFT 融合两种模式。Thinking 数据由 Reasoning RL checkpoint rejection sampling 得到，non-thinking 数据使用独立整理的直接回答；chat template 用模式标记区分两类样本，direct answer 保留空 thinking block。
+
+报告还通过在指定长度结束 thinking 后继续生成答案来做 budget control。迁移到机器人时，训练样本可以用同一 observation 和 action schema 表达两类成功轨迹，但需要实测短预算的输出能否闭合为合法动作（completion 被截断时甚至可能没有 JSON）。Qwen3.8-27B 的 model card 单独列出 `enable_thinking`、`preserve_thinking` 和 `reasoning_effort`，分别控制是否生成思考、历史思考是否保留，以及本轮的推理倾向。 [Qwen3 Technical Report, sections 4.1–4.4][qwen3] · [Qwen3.8-27B Model Card][qwen38]
 
 Qwen 接口实验应分别记录上下文窗口、单次 completion 上限、thinking 停止方式和请求超时。对固定的多模态输入依次跑关闭 thinking、低 effort、高 effort，观察实际 reasoning 与动作字段、finish reason 和耗时。模型模板支持切档，部署端是否正确处理字段需要实测。若某档因截断没有交付动作，任务失败应归入该设置的结果，同时单独记录截断类型。
 
@@ -60,9 +62,13 @@ R-4B 展示了双模训练之后怎样继续训练自主选档。它先经 bi-mo
 
 ![Gemini Robotics 1.5 的 ER 与 VLA 分工，以及 PEAR 的单模型位姿决策与 controller。](assets/robotics-architectures.png)
 
-Gemini Robotics 1.5 将 embodied reasoning 和 action generation 放在两处。ER 模型读场景、规划子任务并根据反馈更新计划，Thinking VLA 可以在生成动作前用语言把当前子任务拆成短动作。报告的 ER budget sweep 显示，相同的 budget 下，指点任务平均用掉的 thinking tokens 少于视频问答，指点的得分也更早趋于平缓。VLA 的独立 thinking on/off 实验则在多步操作中观察到 task progress 改善。这两组观测对应不同决策粒度，ER benchmark 的预算曲线无法直接给出 pose-level 控制的阈值。Gemini Robotics 2.5 的公开实例继续由 ER 跟踪任务进展、VLA 执行动作，提供了另一种闭环分工的实例。 [Gemini Robotics 1.5 Technical Report, thinking VLA and ER scaling experiments][gemini15] · [Gemini Robotics 2.5 Release][gemini25]
+Gemini Robotics 1.5 将 embodied reasoning 和 action generation 放在两处：ER 模型读场景、规划子任务并根据反馈更新计划，Thinking VLA 可以在生成动作前用语言把当前子任务拆成短动作。
 
-PEAR 则把 camera frames 和机器人 state 交给同一个 Qwen3.8-27B，每轮产出下一步末端位姿增量，再交给 controller 执行。其 system prompt 规定具名 JSON、厘米与弧度、相机坐标方向以及动作何时结束。训练全程用 `xhigh`，仿真成功给 episode-level reward。同任务、同初始状态的 rollouts 组成 GRPO 的 advantage 组，整条轨迹的 reasoning 和 action token 共享该轨迹的 advantage，更新采用不含 PPO clipping 的 REINFORCE policy loss。论文 v2 的固定档位对照里，LIBERO-only checkpoint 从 `xhigh` 切到 `low` 后，思考由每轮约 3.23k 降至 0.86k tokens，成功率从 74.4% 降到 21.9%。这是同一个 BF16 checkpoint 的全程降档结果。它表明直接压低每轮预算的代价很大，至于哪些轮次贡献了这段差距，需要对相同状态做局部干预才能回答。 [PEAR v2, sections 3.1–3.2 and 4.6, Appendices A and H][pear]
+报告的 ER budget sweep 显示，相同的 budget 下，指点任务平均用掉的 thinking tokens 少于视频问答，指点的得分也更早趋于平缓；VLA 的独立 thinking on/off 实验则在多步操作中观察到 task progress 改善。这两组观测对应不同决策粒度，ER benchmark 的预算曲线无法直接给出 pose-level 控制的阈值。Gemini Robotics 2.5 的公开实例继续由 ER 跟踪任务进展、VLA 执行动作，提供了另一种闭环分工的实例。 [Gemini Robotics 1.5 Technical Report, thinking VLA and ER scaling experiments][gemini15] · [Gemini Robotics 2.5 Release][gemini25]
+
+PEAR 则把 camera frames 和机器人 state 交给同一个 Qwen3.8-27B，每轮产出下一步末端位姿增量，再交给 controller 执行。其 system prompt 规定具名 JSON、厘米与弧度、相机坐标方向以及动作何时结束。训练全程用 `xhigh`，仿真成功给 episode-level reward；同任务、同初始状态的 rollouts 组成 GRPO 的 advantage 组，整条轨迹的 reasoning 和 action token 共享该轨迹的 advantage，更新采用不含 PPO clipping 的 REINFORCE policy loss。
+
+论文 v2 的固定档位对照里，LIBERO-only checkpoint 从 `xhigh` 切到 `low` 后，思考由每轮约 3.23k 降至 0.86k tokens，成功率从 74.4% 降到 21.9%。这是同一个 BF16 checkpoint 的全程降档结果，表明直接压低每轮预算的代价很大；至于哪些轮次贡献了这段差距，需要对相同状态做局部干预才能回答。 [PEAR v2, sections 3.1–3.2 and 4.6, Appendices A and H][pear]
 
 下图将 PEAR v2 的两项测量放在不同坐标轴上。低 effort 明显减少每轮 thinking，同时大幅降低任务成功率。对照是在整条 episode 内统一设档，因此需要下一节的局部分叉来定位损失来自哪些决策。 [PEAR v2, section 4.6][pear]
 
