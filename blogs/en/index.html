@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html><html lang="en" data-theme="paper"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f6f4ee">
 <meta name="description" content="Technical notes on reasoning, learning, and robot agents.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
@@ -9,63 +9,241 @@
 <meta property="og:description" content="Technical notes on reasoning, learning, and robot agents.">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/en/">
 <title>Blogs — Zhaoyuan Sun</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23171614%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23f6f4ee%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/en/">
 <link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/">
 <link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/en/">
 <link rel="alternate" hreflang="x-default" href="https://joesun-421.github.io/blogs/">
+<script>(function(){
+  var valid = { paper: 1, ink: 1, nocturne: 1 };
+  var theme = "paper";
+  try {
+    var m = location.search.match(/[?&]theme=(paper|ink|nocturne)\b/);
+    if (m && valid[m[1]]) {
+      theme = m[1];
+    } else {
+      var saved = localStorage.getItem("blog_theme");
+      if (saved && valid[saved]) theme = saved;
+    }
+  } catch (_) {}
+  var root = document.documentElement;
+  root.setAttribute("data-theme", theme);
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (window.IntersectionObserver && !reduced) {
+    root.classList.add("has-reveal");
+  }
+})();</script>
 <link rel="stylesheet" href="../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../blog.css">
 </head><body class="page-index">
 <div class="wrap">
-<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></header>
-<main class="index-shell"><header class="index-header"><div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div><h1>Blogs</h1><p>Technical notes on models, learning, and robotic execution.</p></header><ol class="post-list"><li class="post-item">
+<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="Switch visual style"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
+<main class="index-shell"><header class="index-header"><div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div><h1 class="hero-stagger hero-stagger-2">Blogs</h1><p class="hero-stagger hero-stagger-3">Technical notes on models, learning, and robotic execution.</p></header><ol class="post-list"><li class="post-item">
 <a class="post-card" href="../cot-audit-zeroshot-to-pointing/en/index.html">
-<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time></div>
+<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time><span class="post-item-stats">27 min read · 8 figures</span></div>
 <div class="post-item-body">
 <h2>Observations on Qwen3.8-27B&#39;s Chain of Thought in LIBERO Simulation</h2>
 <p>A fine-grained audit centered on 399 LIBERO-40 episodes, 705 deterministic MuJoCo replays, and 15.30M native reasoning tokens—examining Qwen3.8-27B&#39;s JSON control, our custom adaptive_b routing, round dynamics, four verbatim CoT error categories, replay videos of wins vs. failures, and a single-episode guided-prompt ablation.</p>
-<span class="post-read-more">Read essay <span aria-hidden="true">→</span></span>
+<span class="post-read-more">Read essay <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="../execution-grounded-reasoning-budget/en/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">12 min read · 2 figures</span></div>
 <div class="post-item-body">
 <h2>Think Where It Matters: Training Reasoning Budgets from Execution Outcomes</h2>
 <p>Robot-use agents write long chains of thought at every step. By restoring the same decision state in simulation and executing distinct reasoning budgets, we measure the physical value of thinking, pair it with an image-pointing interface for few checkable decisions, and train a small policy&#39;s own budget tags with PPO on a single L20 GPU.</p>
-<span class="post-read-more">Read essay <span aria-hidden="true">→</span></span>
+<span class="post-read-more">Read essay <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="../when-should-a-robot-think/en/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">21 min read · 3 figures</span></div>
 <div class="post-item-body">
 <h2>When Should a Robot Think One Step Further?</h2>
 <p>Starting from Qwen&#39;s spatial estimates and actual robot-arm commands, we use replayable LIBERO manipulation rollouts to test which reasoning can be omitted and which judgments remain useful after a missed grasp.</p>
-<span class="post-read-more">Read essay <span aria-hidden="true">→</span></span>
+<span class="post-read-more">Read essay <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="../frontier-adaptive-reasoning-robot-use/en/index.html">
-<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time></div>
+<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time><span class="post-item-stats">19 min read · 7 figures</span></div>
 <div class="post-item-body">
 <h2>Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</h2>
 <p>Robots require different depths of reasoning when localizing targets, refining poses, and recovering from failures. Whether an extra step of thinking is worth the cost depends on whether it improves task success rate and how much execution time it adds.</p>
-<span class="post-read-more">Read essay <span aria-hidden="true">→</span></span>
+<span class="post-read-more">Read essay <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li>
 <li class="post-item">
 <a class="post-card" href="../dynamic-reasoning-robot-use/en/index.html">
-<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time></div>
+<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time><span class="post-item-stats">14 min read · 7 figures</span></div>
 <div class="post-item-body">
 <h2>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h2>
 <p>When reasoning LLMs and VLMs enter closed-loop embodied robotics (RUA), the latency overhead of long-chain thinking quickly becomes a bottleneck. This post focuses on one central question: can efficient hybrid-reasoning methods from LLMs, VLMs, and desktop CUAs transfer to RUA? Organizing five representative lines of work, we dissect the problem formulations and core mechanisms of RACE, R-4B, STEPWISE, Ada-R1, and DR-BOLT.</p>
-<span class="post-read-more">Read essay <span aria-hidden="true">→</span></span>
+<span class="post-read-more">Read essay <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li></ol></main>
 <footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../../index.html">Home</a><a href="../../ideas.html">Ideas</a><a href="#top">Back to top ↑</a></div></footer>
 </div>
 <script>(function(){
-  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link){
-    link.addEventListener("click", function(){
+  var root = document.documentElement;
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var themeBtns = Array.prototype.slice.call(document.querySelectorAll(".theme-switch button[data-theme-set]"));
+  var switchTimer = null;
+
+  function syncThemeButtons(theme) {
+    themeBtns.forEach(function(btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === theme ? "true" : "false");
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  }
+
+  function applyTheme(theme, animate) {
+    if (!colors[theme]) return;
+    if (animate) {
+      root.classList.add("is-theme-switching");
+      clearTimeout(switchTimer);
+      switchTimer = setTimeout(function() {
+        root.classList.remove("is-theme-switching");
+      }, 320);
+    }
+    root.setAttribute("data-theme", theme);
+    syncThemeButtons(theme);
+    try { localStorage.setItem("blog_theme", theme); } catch (_) {}
+  }
+
+  syncThemeButtons(root.getAttribute("data-theme") || "paper");
+  themeBtns.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      applyTheme(btn.getAttribute("data-theme-set"), true);
+    });
+  });
+
+  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link) {
+    link.addEventListener("click", function() {
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
     });
   });
+
+  // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
+  var revealSelector = [
+    ".post-list .post-item",
+    ".prose > h2",
+    ".prose .figure",
+    ".prose .video-figure",
+    ".prose .video-grid",
+    ".prose .table-scroll",
+    ".prose .math-block",
+    ".prose blockquote",
+    ".prose details"
+  ].join(", ");
+  var revealNodes = Array.prototype.slice.call(document.querySelectorAll(revealSelector));
+
+  function revealAll() {
+    revealNodes.forEach(function(el) { el.classList.add("is-revealed"); });
+  }
+
+  if (revealNodes.length && root.classList.contains("has-reveal")) {
+    var vh = window.innerHeight || 900;
+    var indexStagger = 0;
+    var pending = [];
+
+    revealNodes.forEach(function(el) {
+      el.classList.add("reveal-item");
+      var rect = el.getBoundingClientRect();
+      if (rect.top < vh + 24) {
+        if (el.classList.contains("post-item")) {
+          el.style.setProperty("--reveal-delay", Math.min(indexStagger * 45, 180) + "ms");
+          indexStagger += 1;
+        }
+        requestAnimationFrame(function() {
+          el.classList.add("is-revealed");
+        });
+      } else {
+        pending.push(el);
+      }
+    });
+
+    if (pending.length) {
+      var io = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            io.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: "0px 0px 40px 0px", threshold: 0.01 });
+
+      pending.forEach(function(el) { io.observe(el); });
+
+      window.addEventListener("hashchange", function() {
+        var target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+        if (!target) return;
+        var targetBottom = target.getBoundingClientRect().bottom + window.scrollY + 400;
+        revealNodes.forEach(function(el) {
+          if (el.getBoundingClientRect().top + window.scrollY <= targetBottom) {
+            el.classList.add("is-revealed");
+            io.unobserve(el);
+          }
+        });
+      });
+
+      window.addEventListener("beforeprint", revealAll);
+    }
+  } else {
+    revealAll();
+  }
+
+  // Smooth accordion animation for <details> drawers (progressive disclosure)
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion && typeof Element.prototype.animate === "function") {
+    document.querySelectorAll("details.toc-mobile, .prose details").forEach(function(details) {
+      var summary = details.querySelector(":scope > summary");
+      if (!summary) return;
+      var anim = null;
+      var isClosing = false;
+      var isExpanding = false;
+
+      summary.addEventListener("click", function(e) {
+        e.preventDefault();
+        details.style.overflow = "hidden";
+        if (isClosing || !details.open) {
+          details.style.height = details.offsetHeight + "px";
+          details.open = true;
+          requestAnimationFrame(function() {
+            isExpanding = true;
+            var startH = details.offsetHeight + "px";
+            var endH = details.scrollHeight + "px";
+            if (anim) anim.cancel();
+            anim = details.animate({ height: [startH, endH] }, {
+              duration: 280,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+            });
+            anim.onfinish = function() {
+              details.style.height = "";
+              details.style.overflow = "";
+              anim = null;
+              isExpanding = false;
+            };
+          });
+        } else if (isExpanding || details.open) {
+          isClosing = true;
+          var startH = details.offsetHeight + "px";
+          var endH = summary.offsetHeight + "px";
+          if (anim) anim.cancel();
+          anim = details.animate({ height: [startH, endH] }, {
+            duration: 230,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+          });
+          anim.onfinish = function() {
+            details.open = false;
+            details.style.height = "";
+            details.style.overflow = "";
+            anim = null;
+            isClosing = false;
+          };
+        }
+      });
+    });
+  }
 })();</script>
 </body></html>

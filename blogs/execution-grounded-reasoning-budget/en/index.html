@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html><html lang="en" data-theme="paper"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f6f4ee">
 <meta name="description" content="Robot-use agents write long chains of thought at every step. By restoring the same decision state in simulation and executing distinct reasoning budgets, we measure the physical value of thinking, pair it with an image-pointing interface for few checkable decisions, and train a small policy&#39;s own budget tags with PPO on a single L20 GPU.">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="en_US">
@@ -9,11 +9,33 @@
 <meta property="og:description" content="Robot-use agents write long chains of thought at every step. By restoring the same decision state in simulation and executing distinct reasoning budgets, we measure the physical value of thinking, pair it with an image-pointing interface for few checkable decisions, and train a small policy&#39;s own budget tags with PPO on a single L20 GPU.">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/en/">
 <title>Think Where It Matters: Training Reasoning Budgets from Execution Outcomes — Zhaoyuan Sun</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23171614%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23f6f4ee%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/en/">
 <link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/">
 <link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/en/">
 <link rel="alternate" hreflang="x-default" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/">
+<script>(function(){
+  var valid = { paper: 1, ink: 1, nocturne: 1 };
+  var theme = "paper";
+  try {
+    var m = location.search.match(/[?&]theme=(paper|ink|nocturne)\b/);
+    if (m && valid[m[1]]) {
+      theme = m[1];
+    } else {
+      var saved = localStorage.getItem("blog_theme");
+      if (saved && valid[saved]) theme = saved;
+    }
+  } catch (_) {}
+  var root = document.documentElement;
+  root.setAttribute("data-theme", theme);
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (window.IntersectionObserver && !reduced) {
+    root.classList.add("has-reveal");
+  }
+})();</script>
 <link rel="stylesheet" href="../../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../../blog.css">
 <link rel="stylesheet" href="../../../assets/vendor/katex-0.19.1/katex.min.css">
@@ -21,24 +43,24 @@
 </head><body class="page-post">
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
-<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></header>
+<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a></nav><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="Switch visual style"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
 <main class="post-shell">
 <header class="post-header">
-<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
-<h1>Think Where It Matters: Training Reasoning Budgets from Execution Outcomes</h1>
-<div class="post-meta"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time></span></div>
+<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
+<h1 class="hero-stagger hero-stagger-2">Think Where It Matters: Training Reasoning Budgets from Execution Outcomes</h1>
+<div class="post-meta hero-stagger hero-stagger-3"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time></span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">12 min read</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">2 figures</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">1 equation</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group"><a href="../source.en.md">Markdown source ↗</a></span></div>
 </header>
 <div class="article-layout">
 <aside class="toc-rail" aria-label="Table of contents">
 <div class="toc-rail-inner">
 <div class="toc-title">Contents</div>
-<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#abstract" title="Abstract"><span class="toc-num">01</span><span class="toc-label">Abstract</span></a></li><li><a class="toc-sec-link" href="#reasoning-is-expensive-and-spent-uniformly" title="Reasoning Is Expensive, and Spent Uniformly"><span class="toc-num">02</span><span class="toc-label">Reasoning Is Expensive, and Spent Uniformly</span></a></li><li><a class="toc-sec-link" href="#what-the-zero-shot-base-model-taught-us" title="What the Zero-Shot Base Model Taught Us"><span class="toc-num">03</span><span class="toc-label">What the Zero-Shot Base Model Taught Us</span></a></li><li><a class="toc-sec-link" href="#where-existing-work-stands" title="Where Existing Work Stands"><span class="toc-num">04</span><span class="toc-label">Where Existing Work Stands</span></a></li><li><a class="toc-sec-link" href="#differences-this-study-tests" title="Differences This Study Tests"><span class="toc-num">05</span><span class="toc-label">Differences This Study Tests</span></a></li><li><a class="toc-sec-link" href="#our-approach" title="Our Approach"><span class="toc-num">06</span><span class="toc-label">Our Approach</span></a><ul class="toc-sublist"><li><a href="#let-the-robot-act-by-pointing">Let the Robot Act by Pointing</a></li><li><a href="#cold-starting-on-rewritten-efficient-reasoning-data">Cold-Starting on Rewritten Efficient-Reasoning Data</a></li><li><a href="#branching-from-the-same-state-to-measure-the-value-of-thinking">Branching from the Same State to Measure the Value of Thinking</a></li><li><a href="#training-the-policy39s-own-budget-with-ppo">Training the Policy&amp;#39;s Own Budget with PPO</a></li></ul></li><li><a class="toc-sec-link" href="#what-transfers-from-foundation-model-budget-training" title="What Transfers from Foundation-Model Budget Training"><span class="toc-num">07</span><span class="toc-label">What Transfers from Foundation-Model Budget Training</span></a></li><li><a class="toc-sec-link" href="#how-success-and-failure-will-be-judged" title="How Success and Failure Will Be Judged"><span class="toc-num">08</span><span class="toc-label">How Success and Failure Will Be Judged</span></a></li><li><a class="toc-sec-link" href="#all-on-a-single-l20-gpu" title="All on a Single L20 GPU"><span class="toc-num">09</span><span class="toc-label">All on a Single L20 GPU</span></a></li><li><a class="toc-sec-link" href="#current-progress" title="Current Progress"><span class="toc-num">10</span><span class="toc-label">Current Progress</span></a></li></ol></nav>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#abstract" title="Abstract"><span class="toc-num">01</span><span class="toc-label">Abstract</span></a></li><li><a class="toc-sec-link" href="#reasoning-is-expensive-and-spent-uniformly" title="Reasoning Is Expensive, and Spent Uniformly"><span class="toc-num">02</span><span class="toc-label">Reasoning Is Expensive, and Spent Uniformly</span></a></li><li><a class="toc-sec-link" href="#what-the-zero-shot-base-model-taught-us" title="What the Zero-Shot Base Model Taught Us"><span class="toc-num">03</span><span class="toc-label">What the Zero-Shot Base Model Taught Us</span></a></li><li><a class="toc-sec-link" href="#where-existing-work-stands" title="Where Existing Work Stands"><span class="toc-num">04</span><span class="toc-label">Where Existing Work Stands</span></a></li><li><a class="toc-sec-link" href="#differences-this-study-tests" title="Differences This Study Tests"><span class="toc-num">05</span><span class="toc-label">Differences This Study Tests</span></a></li><li><a class="toc-sec-link" href="#our-approach" title="Our Approach"><span class="toc-num">06</span><span class="toc-label">Our Approach</span></a><ul class="toc-sublist"><li><a href="#let-the-robot-act-by-pointing">Let the Robot Act by Pointing</a></li><li><a href="#cold-starting-on-rewritten-efficient-reasoning-data">Cold-Starting on Rewritten Efficient-Reasoning Data</a></li><li><a href="#branching-from-the-same-state-to-measure-the-value-of-thinking">Branching from the Same State to Measure the Value of Thinking</a></li><li><a href="#training-the-policys-own-budget-with-ppo">Training the Policy&#39;s Own Budget with PPO</a></li></ul></li><li><a class="toc-sec-link" href="#what-transfers-from-foundation-model-budget-training" title="What Transfers from Foundation-Model Budget Training"><span class="toc-num">07</span><span class="toc-label">What Transfers from Foundation-Model Budget Training</span></a></li><li><a class="toc-sec-link" href="#how-success-and-failure-will-be-judged" title="How Success and Failure Will Be Judged"><span class="toc-num">08</span><span class="toc-label">How Success and Failure Will Be Judged</span></a></li><li><a class="toc-sec-link" href="#all-on-a-single-l20-gpu" title="All on a Single L20 GPU"><span class="toc-num">09</span><span class="toc-label">All on a Single L20 GPU</span></a></li><li><a class="toc-sec-link" href="#current-progress" title="Current Progress"><span class="toc-num">10</span><span class="toc-label">Current Progress</span></a></li></ol></nav>
 <a class="toc-top" href="#top">↑ Back to top</a>
 </div></aside>
 <div class="article-main">
 <details class="toc-mobile">
 <summary><span>Contents</span><span class="toc-summary-meta">10 sections</span></summary>
-<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#abstract" title="Abstract"><span class="toc-num">01</span><span class="toc-label">Abstract</span></a></li><li><a class="toc-sec-link" href="#reasoning-is-expensive-and-spent-uniformly" title="Reasoning Is Expensive, and Spent Uniformly"><span class="toc-num">02</span><span class="toc-label">Reasoning Is Expensive, and Spent Uniformly</span></a></li><li><a class="toc-sec-link" href="#what-the-zero-shot-base-model-taught-us" title="What the Zero-Shot Base Model Taught Us"><span class="toc-num">03</span><span class="toc-label">What the Zero-Shot Base Model Taught Us</span></a></li><li><a class="toc-sec-link" href="#where-existing-work-stands" title="Where Existing Work Stands"><span class="toc-num">04</span><span class="toc-label">Where Existing Work Stands</span></a></li><li><a class="toc-sec-link" href="#differences-this-study-tests" title="Differences This Study Tests"><span class="toc-num">05</span><span class="toc-label">Differences This Study Tests</span></a></li><li><a class="toc-sec-link" href="#our-approach" title="Our Approach"><span class="toc-num">06</span><span class="toc-label">Our Approach</span></a><ul class="toc-sublist"><li><a href="#let-the-robot-act-by-pointing">Let the Robot Act by Pointing</a></li><li><a href="#cold-starting-on-rewritten-efficient-reasoning-data">Cold-Starting on Rewritten Efficient-Reasoning Data</a></li><li><a href="#branching-from-the-same-state-to-measure-the-value-of-thinking">Branching from the Same State to Measure the Value of Thinking</a></li><li><a href="#training-the-policy39s-own-budget-with-ppo">Training the Policy&amp;#39;s Own Budget with PPO</a></li></ul></li><li><a class="toc-sec-link" href="#what-transfers-from-foundation-model-budget-training" title="What Transfers from Foundation-Model Budget Training"><span class="toc-num">07</span><span class="toc-label">What Transfers from Foundation-Model Budget Training</span></a></li><li><a class="toc-sec-link" href="#how-success-and-failure-will-be-judged" title="How Success and Failure Will Be Judged"><span class="toc-num">08</span><span class="toc-label">How Success and Failure Will Be Judged</span></a></li><li><a class="toc-sec-link" href="#all-on-a-single-l20-gpu" title="All on a Single L20 GPU"><span class="toc-num">09</span><span class="toc-label">All on a Single L20 GPU</span></a></li><li><a class="toc-sec-link" href="#current-progress" title="Current Progress"><span class="toc-num">10</span><span class="toc-label">Current Progress</span></a></li></ol></nav>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#abstract" title="Abstract"><span class="toc-num">01</span><span class="toc-label">Abstract</span></a></li><li><a class="toc-sec-link" href="#reasoning-is-expensive-and-spent-uniformly" title="Reasoning Is Expensive, and Spent Uniformly"><span class="toc-num">02</span><span class="toc-label">Reasoning Is Expensive, and Spent Uniformly</span></a></li><li><a class="toc-sec-link" href="#what-the-zero-shot-base-model-taught-us" title="What the Zero-Shot Base Model Taught Us"><span class="toc-num">03</span><span class="toc-label">What the Zero-Shot Base Model Taught Us</span></a></li><li><a class="toc-sec-link" href="#where-existing-work-stands" title="Where Existing Work Stands"><span class="toc-num">04</span><span class="toc-label">Where Existing Work Stands</span></a></li><li><a class="toc-sec-link" href="#differences-this-study-tests" title="Differences This Study Tests"><span class="toc-num">05</span><span class="toc-label">Differences This Study Tests</span></a></li><li><a class="toc-sec-link" href="#our-approach" title="Our Approach"><span class="toc-num">06</span><span class="toc-label">Our Approach</span></a><ul class="toc-sublist"><li><a href="#let-the-robot-act-by-pointing">Let the Robot Act by Pointing</a></li><li><a href="#cold-starting-on-rewritten-efficient-reasoning-data">Cold-Starting on Rewritten Efficient-Reasoning Data</a></li><li><a href="#branching-from-the-same-state-to-measure-the-value-of-thinking">Branching from the Same State to Measure the Value of Thinking</a></li><li><a href="#training-the-policys-own-budget-with-ppo">Training the Policy&#39;s Own Budget with PPO</a></li></ul></li><li><a class="toc-sec-link" href="#what-transfers-from-foundation-model-budget-training" title="What Transfers from Foundation-Model Budget Training"><span class="toc-num">07</span><span class="toc-label">What Transfers from Foundation-Model Budget Training</span></a></li><li><a class="toc-sec-link" href="#how-success-and-failure-will-be-judged" title="How Success and Failure Will Be Judged"><span class="toc-num">08</span><span class="toc-label">How Success and Failure Will Be Judged</span></a></li><li><a class="toc-sec-link" href="#all-on-a-single-l20-gpu" title="All on a Single L20 GPU"><span class="toc-num">09</span><span class="toc-label">All on a Single L20 GPU</span></a></li><li><a class="toc-sec-link" href="#current-progress" title="Current Progress"><span class="toc-num">10</span><span class="toc-label">Current Progress</span></a></li></ol></nav>
 </details>
 <article class="prose"><h2 id="abstract"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">Abstract<a class="heading-anchor" href="#abstract" aria-label="Link to section: Abstract">#</a></span></h2>
 <p>A robot-use agent (RUA) is a language model that controls a robotic arm through text: it reads dual-camera images, may write a chain of thought, and then emits the next command. Thinking makes it succeed more often and makes it slower. The open PEAR model reaches 74.4% on LIBERO at its highest reasoning effort and only 21.9% at low effort, at a cost of roughly 3.2k reasoning tokens before each command. Prior work controls compute via uniform compression, action agreement, or annotated reasoning moments, while other robotics studies learn recovery from physical execution. Here we focus on the language reasoning budget before each pointing action. The question we ask is whether the amount of thinking at each decision can be taught directly by the physical outcome of that step. In simulation, it can: restore the exact decision state, execute it under distinct reasoning budgets, and compare physical progress to obtain that step&#39;s value of thinking. To make this measurement cheap and clean, we change the action interface to pointing at a pixel in the image plus discrete gripper open/close commands, letting our own controller back-project the pixel into a 3-D target. On this interface, we cold-start a 2B-to-4B vision-language model on rewritten efficient-reasoning data and then use PPO to train the budget tag, reasoning, and action it writes itself. All experiments are sized to a single L20 GPU. Below we separate observed physical measurements from training hypotheses that remain to be evaluated.</p>
@@ -118,7 +140,7 @@
 <figure class="figure" id="fig-2"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 02: Two pointing actions from the same successful episode. Yellow circles mark the expert commands on the raw 512 × 512 fixed-camera frames: left, approaching the black bowl; right, carrying it over the plate."><img src="../assets/bowl-points.png" alt="Two pointing actions from the same successful episode. Yellow circles mark the expert commands on the raw 512 × 512 fixed-camera frames: left, approaching the black bowl; right, carrying it over the plate." width="1104" height="620" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 02</span><span class="fig-caption">Two pointing actions from the same successful episode. Yellow circles mark the expert commands on the raw 512 × 512 fixed-camera frames: left, approaching the black bowl; right, carrying it over the plate.</span></figcaption></figure>
 <h3 id="branching-from-the-same-state-to-measure-the-value-of-thinking"><span class="heading-text">Branching from the Same State to Measure the Value of Thinking<a class="heading-anchor" href="#branching-from-the-same-state-to-measure-the-value-of-thinking" aria-label="Link to subsection: Branching from the Same State to Measure the Value of Thinking">#</a></span></h3>
 <p>From policy rollouts we save exact decision snapshots, then force <code>[none]</code>, <code>[short]</code>, and <code>[long]</code> to decode and execute that decision before letting the policy continue for <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span></span> steps under its own tags. Branches share decoding and environment random seeds so differences isolate the budget at that step. Labels use a graded simulator progress potential <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Φ</span></span></span></span></span> (approach, two-finger grasp, lift, transport, predicate satisfaction), while episode success remains the acceptance gate. A replica group re-runs one tag with fresh seeds to establish a noise floor, testing whether between-decision variance exceeds within-decision noise to determine if the value of thinking is truly concentrated.</p>
-<h3 id="training-the-policy39s-own-budget-with-ppo"><span class="heading-text">Training the Policy&#39;s Own Budget with PPO<a class="heading-anchor" href="#training-the-policy39s-own-budget-with-ppo" aria-label="Link to subsection: Training the Policy&amp;#39;s Own Budget with PPO">#</a></span></h3>
+<h3 id="training-the-policys-own-budget-with-ppo"><span class="heading-text">Training the Policy&#39;s Own Budget with PPO<a class="heading-anchor" href="#training-the-policys-own-budget-with-ppo" aria-label="Link to subsection: Training the Policy&#39;s Own Budget with PPO">#</a></span></h3>
 <p>Rewards are assigned per decision:</p>
 <div class="math-block" data-eq="1"><div class="math-viewport"><div class="math-scroll"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mi>t</mi></msub><mo>=</mo><mi mathvariant="normal">Φ</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mo>−</mo><mi mathvariant="normal">Φ</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>−</mo><mi>λ</mi><mtext> </mtext><msub><mi>c</mi><mi>t</mi></msub><mo>+</mo><mn mathvariant="double-struck">1</mn><mo stretchy="false">[</mo><mtext>terminal</mtext><mo stretchy="false">]</mo><mtext> </mtext><mi>S</mi><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">r_t = \Phi(s_{t+1}) - \Phi(s_t) - \lambda\, c_t + \mathbb 1[\text{terminal}]\, S ,</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Φ</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Φ</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord mathnormal">λ</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mopen">[</span><span class="mord text"><span class="mord">terminal</span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mpunct">,</span></span></span></span></span></div></div><span class="math-num" aria-hidden="true">(1)</span></div>
 <p>where <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">c_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> counts tokens generated at decision <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span></span> and <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span></span> indicates task success. The critic reads the policy&#39;s hidden state at the final prompt token together with simulator ground-truth features, while the actor reads only the prompt, using no privileged state at deployment. Advantages are computed with GAE across episode decisions and shared by all tokens within a decision; updates use standard clipped PPO with four shuffled minibatch epochs per batch, KL regularization, and early stopping. Three dedicated guards prevent collapse: budget-tag tokens use separate advantage normalization and an entropy floor so the think/no-think switch does not collapse to one mode (as documented by AdaCoT and Thinkless); forced-<code>[long]</code> success is measured after every update to catch lost deliberation capacity; and the token price <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span></span></span></span></span> follows dual ascent on development success, becoming steeper only while success stays above target.</p>
@@ -278,6 +300,36 @@
     if (sc) sc.addEventListener("scroll", updateMathScrollCues, { passive: true });
   });
 
+  // Code block copy buttons
+  var copyText = "Copy";
+  var copiedText = "Copied ✓";
+  document.querySelectorAll(".prose pre").forEach(function(pre) {
+    if (pre.parentElement && pre.parentElement.classList.contains("code-block-wrap")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "code-block-wrap";
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "code-copy-btn";
+    btn.textContent = copyText;
+    btn.setAttribute("aria-label", copyText);
+    btn.addEventListener("click", function() {
+      var text = pre.innerText || pre.textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = copiedText;
+          btn.classList.add("is-copied");
+          setTimeout(function() {
+            btn.textContent = copyText;
+            btn.classList.remove("is-copied");
+          }, 1600);
+        }).catch(function() {});
+      }
+    });
+    wrap.appendChild(btn);
+  });
+
   var tocMobile = document.querySelector(".toc-mobile");
   if (tocMobile) {
     tocMobile.querySelectorAll("a[href^='#']").forEach(function(link) {
@@ -373,10 +425,166 @@
   }
 })();</script>
 <script>(function(){
-  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link){
-    link.addEventListener("click", function(){
+  var root = document.documentElement;
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var themeBtns = Array.prototype.slice.call(document.querySelectorAll(".theme-switch button[data-theme-set]"));
+  var switchTimer = null;
+
+  function syncThemeButtons(theme) {
+    themeBtns.forEach(function(btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === theme ? "true" : "false");
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  }
+
+  function applyTheme(theme, animate) {
+    if (!colors[theme]) return;
+    if (animate) {
+      root.classList.add("is-theme-switching");
+      clearTimeout(switchTimer);
+      switchTimer = setTimeout(function() {
+        root.classList.remove("is-theme-switching");
+      }, 320);
+    }
+    root.setAttribute("data-theme", theme);
+    syncThemeButtons(theme);
+    try { localStorage.setItem("blog_theme", theme); } catch (_) {}
+  }
+
+  syncThemeButtons(root.getAttribute("data-theme") || "paper");
+  themeBtns.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      applyTheme(btn.getAttribute("data-theme-set"), true);
+    });
+  });
+
+  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link) {
+    link.addEventListener("click", function() {
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
     });
   });
+
+  // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
+  var revealSelector = [
+    ".post-list .post-item",
+    ".prose > h2",
+    ".prose .figure",
+    ".prose .video-figure",
+    ".prose .video-grid",
+    ".prose .table-scroll",
+    ".prose .math-block",
+    ".prose blockquote",
+    ".prose details"
+  ].join(", ");
+  var revealNodes = Array.prototype.slice.call(document.querySelectorAll(revealSelector));
+
+  function revealAll() {
+    revealNodes.forEach(function(el) { el.classList.add("is-revealed"); });
+  }
+
+  if (revealNodes.length && root.classList.contains("has-reveal")) {
+    var vh = window.innerHeight || 900;
+    var indexStagger = 0;
+    var pending = [];
+
+    revealNodes.forEach(function(el) {
+      el.classList.add("reveal-item");
+      var rect = el.getBoundingClientRect();
+      if (rect.top < vh + 24) {
+        if (el.classList.contains("post-item")) {
+          el.style.setProperty("--reveal-delay", Math.min(indexStagger * 45, 180) + "ms");
+          indexStagger += 1;
+        }
+        requestAnimationFrame(function() {
+          el.classList.add("is-revealed");
+        });
+      } else {
+        pending.push(el);
+      }
+    });
+
+    if (pending.length) {
+      var io = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            io.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: "0px 0px 40px 0px", threshold: 0.01 });
+
+      pending.forEach(function(el) { io.observe(el); });
+
+      window.addEventListener("hashchange", function() {
+        var target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+        if (!target) return;
+        var targetBottom = target.getBoundingClientRect().bottom + window.scrollY + 400;
+        revealNodes.forEach(function(el) {
+          if (el.getBoundingClientRect().top + window.scrollY <= targetBottom) {
+            el.classList.add("is-revealed");
+            io.unobserve(el);
+          }
+        });
+      });
+
+      window.addEventListener("beforeprint", revealAll);
+    }
+  } else {
+    revealAll();
+  }
+
+  // Smooth accordion animation for <details> drawers (progressive disclosure)
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion && typeof Element.prototype.animate === "function") {
+    document.querySelectorAll("details.toc-mobile, .prose details").forEach(function(details) {
+      var summary = details.querySelector(":scope > summary");
+      if (!summary) return;
+      var anim = null;
+      var isClosing = false;
+      var isExpanding = false;
+
+      summary.addEventListener("click", function(e) {
+        e.preventDefault();
+        details.style.overflow = "hidden";
+        if (isClosing || !details.open) {
+          details.style.height = details.offsetHeight + "px";
+          details.open = true;
+          requestAnimationFrame(function() {
+            isExpanding = true;
+            var startH = details.offsetHeight + "px";
+            var endH = details.scrollHeight + "px";
+            if (anim) anim.cancel();
+            anim = details.animate({ height: [startH, endH] }, {
+              duration: 280,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+            });
+            anim.onfinish = function() {
+              details.style.height = "";
+              details.style.overflow = "";
+              anim = null;
+              isExpanding = false;
+            };
+          });
+        } else if (isExpanding || details.open) {
+          isClosing = true;
+          var startH = details.offsetHeight + "px";
+          var endH = summary.offsetHeight + "px";
+          if (anim) anim.cancel();
+          anim = details.animate({ height: [startH, endH] }, {
+            duration: 230,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+          });
+          anim.onfinish = function() {
+            details.open = false;
+            details.style.height = "";
+            details.style.overflow = "";
+            anim = null;
+            isClosing = false;
+          };
+        }
+      });
+    });
+  }
 })();</script>
 </body></html>

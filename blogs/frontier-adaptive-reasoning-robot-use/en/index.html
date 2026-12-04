@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html><html lang="en" data-theme="paper"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f6f4ee">
 <meta name="description" content="Robots require different depths of reasoning when localizing targets, refining poses, and recovering from failures. Whether an extra step of thinking is worth the cost depends on whether it improves task success rate and how much execution time it adds.">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="en_US">
@@ -9,11 +9,33 @@
 <meta property="og:description" content="Robots require different depths of reasoning when localizing targets, refining poses, and recovering from failures. Whether an extra step of thinking is worth the cost depends on whether it improves task success rate and how much execution time it adds.">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/frontier-adaptive-reasoning-robot-use/en/">
 <title>Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe — Zhaoyuan Sun</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23171614%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23f6f4ee%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/frontier-adaptive-reasoning-robot-use/en/">
 <link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/frontier-adaptive-reasoning-robot-use/">
 <link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/frontier-adaptive-reasoning-robot-use/en/">
 <link rel="alternate" hreflang="x-default" href="https://joesun-421.github.io/blogs/frontier-adaptive-reasoning-robot-use/">
+<script>(function(){
+  var valid = { paper: 1, ink: 1, nocturne: 1 };
+  var theme = "paper";
+  try {
+    var m = location.search.match(/[?&]theme=(paper|ink|nocturne)\b/);
+    if (m && valid[m[1]]) {
+      theme = m[1];
+    } else {
+      var saved = localStorage.getItem("blog_theme");
+      if (saved && valid[saved]) theme = saved;
+    }
+  } catch (_) {}
+  var root = document.documentElement;
+  root.setAttribute("data-theme", theme);
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (window.IntersectionObserver && !reduced) {
+    root.classList.add("has-reveal");
+  }
+})();</script>
 <link rel="stylesheet" href="../../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../../blog.css">
 <link rel="stylesheet" href="../../../assets/vendor/katex-0.19.1/katex.min.css">
@@ -21,12 +43,12 @@
 </head><body class="page-post">
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
-<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></header>
+<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../../index.html">Home</a><a href="../../en/index.html" class="is-section">Blogs</a><a href="../../../ideas.html">Ideas</a></nav><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="Switch visual style"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="Language switch"><a href="../index.html" data-lang="zh">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="en" class="is-active" aria-current="true">EN</a></div></div></header>
 <main class="post-shell">
 <header class="post-header">
-<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
-<h1>Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</h1>
-<div class="post-meta"><span class="meta-group"><time datetime="2026-11-29">2026-11-29</time></span></div>
+<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
+<h1 class="hero-stagger hero-stagger-2">Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</h1>
+<div class="post-meta hero-stagger hero-stagger-3"><span class="meta-group"><time datetime="2026-11-29">2026-11-29</time></span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">19 min read</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">7 figures</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">2 equations</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group"><a href="../source.en.md">Markdown source ↗</a></span></div>
 </header>
 <div class="article-layout">
 <aside class="toc-rail" aria-label="Table of contents">
@@ -181,6 +203,36 @@
     if (sc) sc.addEventListener("scroll", updateMathScrollCues, { passive: true });
   });
 
+  // Code block copy buttons
+  var copyText = "Copy";
+  var copiedText = "Copied ✓";
+  document.querySelectorAll(".prose pre").forEach(function(pre) {
+    if (pre.parentElement && pre.parentElement.classList.contains("code-block-wrap")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "code-block-wrap";
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "code-copy-btn";
+    btn.textContent = copyText;
+    btn.setAttribute("aria-label", copyText);
+    btn.addEventListener("click", function() {
+      var text = pre.innerText || pre.textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = copiedText;
+          btn.classList.add("is-copied");
+          setTimeout(function() {
+            btn.textContent = copyText;
+            btn.classList.remove("is-copied");
+          }, 1600);
+        }).catch(function() {});
+      }
+    });
+    wrap.appendChild(btn);
+  });
+
   var tocMobile = document.querySelector(".toc-mobile");
   if (tocMobile) {
     tocMobile.querySelectorAll("a[href^='#']").forEach(function(link) {
@@ -276,10 +328,166 @@
   }
 })();</script>
 <script>(function(){
-  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link){
-    link.addEventListener("click", function(){
+  var root = document.documentElement;
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var themeBtns = Array.prototype.slice.call(document.querySelectorAll(".theme-switch button[data-theme-set]"));
+  var switchTimer = null;
+
+  function syncThemeButtons(theme) {
+    themeBtns.forEach(function(btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === theme ? "true" : "false");
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  }
+
+  function applyTheme(theme, animate) {
+    if (!colors[theme]) return;
+    if (animate) {
+      root.classList.add("is-theme-switching");
+      clearTimeout(switchTimer);
+      switchTimer = setTimeout(function() {
+        root.classList.remove("is-theme-switching");
+      }, 320);
+    }
+    root.setAttribute("data-theme", theme);
+    syncThemeButtons(theme);
+    try { localStorage.setItem("blog_theme", theme); } catch (_) {}
+  }
+
+  syncThemeButtons(root.getAttribute("data-theme") || "paper");
+  themeBtns.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      applyTheme(btn.getAttribute("data-theme-set"), true);
+    });
+  });
+
+  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link) {
+    link.addEventListener("click", function() {
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
     });
   });
+
+  // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
+  var revealSelector = [
+    ".post-list .post-item",
+    ".prose > h2",
+    ".prose .figure",
+    ".prose .video-figure",
+    ".prose .video-grid",
+    ".prose .table-scroll",
+    ".prose .math-block",
+    ".prose blockquote",
+    ".prose details"
+  ].join(", ");
+  var revealNodes = Array.prototype.slice.call(document.querySelectorAll(revealSelector));
+
+  function revealAll() {
+    revealNodes.forEach(function(el) { el.classList.add("is-revealed"); });
+  }
+
+  if (revealNodes.length && root.classList.contains("has-reveal")) {
+    var vh = window.innerHeight || 900;
+    var indexStagger = 0;
+    var pending = [];
+
+    revealNodes.forEach(function(el) {
+      el.classList.add("reveal-item");
+      var rect = el.getBoundingClientRect();
+      if (rect.top < vh + 24) {
+        if (el.classList.contains("post-item")) {
+          el.style.setProperty("--reveal-delay", Math.min(indexStagger * 45, 180) + "ms");
+          indexStagger += 1;
+        }
+        requestAnimationFrame(function() {
+          el.classList.add("is-revealed");
+        });
+      } else {
+        pending.push(el);
+      }
+    });
+
+    if (pending.length) {
+      var io = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            io.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: "0px 0px 40px 0px", threshold: 0.01 });
+
+      pending.forEach(function(el) { io.observe(el); });
+
+      window.addEventListener("hashchange", function() {
+        var target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+        if (!target) return;
+        var targetBottom = target.getBoundingClientRect().bottom + window.scrollY + 400;
+        revealNodes.forEach(function(el) {
+          if (el.getBoundingClientRect().top + window.scrollY <= targetBottom) {
+            el.classList.add("is-revealed");
+            io.unobserve(el);
+          }
+        });
+      });
+
+      window.addEventListener("beforeprint", revealAll);
+    }
+  } else {
+    revealAll();
+  }
+
+  // Smooth accordion animation for <details> drawers (progressive disclosure)
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion && typeof Element.prototype.animate === "function") {
+    document.querySelectorAll("details.toc-mobile, .prose details").forEach(function(details) {
+      var summary = details.querySelector(":scope > summary");
+      if (!summary) return;
+      var anim = null;
+      var isClosing = false;
+      var isExpanding = false;
+
+      summary.addEventListener("click", function(e) {
+        e.preventDefault();
+        details.style.overflow = "hidden";
+        if (isClosing || !details.open) {
+          details.style.height = details.offsetHeight + "px";
+          details.open = true;
+          requestAnimationFrame(function() {
+            isExpanding = true;
+            var startH = details.offsetHeight + "px";
+            var endH = details.scrollHeight + "px";
+            if (anim) anim.cancel();
+            anim = details.animate({ height: [startH, endH] }, {
+              duration: 280,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+            });
+            anim.onfinish = function() {
+              details.style.height = "";
+              details.style.overflow = "";
+              anim = null;
+              isExpanding = false;
+            };
+          });
+        } else if (isExpanding || details.open) {
+          isClosing = true;
+          var startH = details.offsetHeight + "px";
+          var endH = summary.offsetHeight + "px";
+          if (anim) anim.cancel();
+          anim = details.animate({ height: [startH, endH] }, {
+            duration: 230,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+          });
+          anim.onfinish = function() {
+            details.open = false;
+            details.style.height = "";
+            details.style.overflow = "";
+            anim = null;
+            isClosing = false;
+          };
+        }
+      });
+    });
+  }
 })();</script>
 </body></html>

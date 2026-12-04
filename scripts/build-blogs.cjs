@@ -10,6 +10,13 @@ const posts = JSON.parse(fs.readFileSync(path.join(root, "blogs/posts.json"), "u
 const escape = value => String(value).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+const decodeEntities = value => String(value)
+  .replace(/&quot;/g, '"')
+  .replace(/&#39;|&apos;/g, "'")
+  .replace(/&lt;/g, "<")
+  .replace(/&gt;/g, ">")
+  .replace(/&amp;/g, "&");
+
 const UI = {
   zh: {
     htmlLang: "zh-CN",
@@ -33,7 +40,10 @@ const UI = {
     zoomLabel: "放大 2×",
     fitLabel: "适配",
     closeLabel: "关闭 ×",
-    langAria: "切换语言"
+    copyLabel: "复制",
+    copiedLabel: "已复制 ✓",
+    langAria: "切换语言",
+    themeAria: "切换视觉风格"
   },
   en: {
     htmlLang: "en",
@@ -57,7 +67,10 @@ const UI = {
     zoomLabel: "Zoom 2×",
     fitLabel: "Fit",
     closeLabel: "Close ×",
-    langAria: "Language switch"
+    copyLabel: "Copy",
+    copiedLabel: "Copied ✓",
+    langAria: "Language switch",
+    themeAria: "Switch visual style"
   }
 };
 
@@ -67,7 +80,6 @@ function readImageDimensions(filePath) {
     const buf = Buffer.alloc(24);
     const bytes = fs.readSync(fd, buf, 0, 24, 0);
     fs.closeSync(fd);
-    // PNG signature + IHDR width/height
     if (bytes >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
       return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
     }
@@ -79,26 +91,207 @@ function readImageDimensions(filePath) {
 
 const FAVICON = "data:image/svg+xml," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
-  '<rect width="64" height="64" fill="#0a0a0a"/>' +
+  '<rect width="64" height="64" fill="#171614"/>' +
   '<text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" ' +
-  'fill="#ffffff" font-family="Georgia,serif" font-size="30" font-style="italic">ZS.</text></svg>'
+  'fill="#f6f4ee" font-family="Georgia,serif" font-size="30" font-style="italic">ZS.</text></svg>'
 );
 
-const LANG_SWITCH_SCRIPT = `(function(){
-  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link){
-    link.addEventListener("click", function(){
-      try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
-    });
-  });
+const HEAD_BOOT_SCRIPT = `(function(){
+  var valid = { paper: 1, ink: 1, nocturne: 1 };
+  var theme = "paper";
+  try {
+    var m = location.search.match(/[?&]theme=(paper|ink|nocturne)\\b/);
+    if (m && valid[m[1]]) {
+      theme = m[1];
+    } else {
+      var saved = localStorage.getItem("blog_theme");
+      if (saved && valid[saved]) theme = saved;
+    }
+  } catch (_) {}
+  var root = document.documentElement;
+  root.setAttribute("data-theme", theme);
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (window.IntersectionObserver && !reduced) {
+    root.classList.add("has-reveal");
+  }
 })();`;
 
 const INDEX_PREF_REDIRECT_SCRIPT = `(function(){
   try {
     if (localStorage.getItem("blog_lang") === "en" && !/[?&]lang=zh\\b/.test(location.search)) {
-      location.replace("en/index.html" + location.hash);
+      location.replace("en/index.html" + location.search + location.hash);
     }
   } catch (_) {}
 })();`;
+
+function buildSharedUiScript() {
+  return `(function(){
+  var root = document.documentElement;
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var themeBtns = Array.prototype.slice.call(document.querySelectorAll(".theme-switch button[data-theme-set]"));
+  var switchTimer = null;
+
+  function syncThemeButtons(theme) {
+    themeBtns.forEach(function(btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === theme ? "true" : "false");
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  }
+
+  function applyTheme(theme, animate) {
+    if (!colors[theme]) return;
+    if (animate) {
+      root.classList.add("is-theme-switching");
+      clearTimeout(switchTimer);
+      switchTimer = setTimeout(function() {
+        root.classList.remove("is-theme-switching");
+      }, 320);
+    }
+    root.setAttribute("data-theme", theme);
+    syncThemeButtons(theme);
+    try { localStorage.setItem("blog_theme", theme); } catch (_) {}
+  }
+
+  syncThemeButtons(root.getAttribute("data-theme") || "paper");
+  themeBtns.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      applyTheme(btn.getAttribute("data-theme-set"), true);
+    });
+  });
+
+  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link) {
+    link.addEventListener("click", function() {
+      try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
+    });
+  });
+
+  // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
+  var revealSelector = [
+    ".post-list .post-item",
+    ".prose > h2",
+    ".prose .figure",
+    ".prose .video-figure",
+    ".prose .video-grid",
+    ".prose .table-scroll",
+    ".prose .math-block",
+    ".prose blockquote",
+    ".prose details"
+  ].join(", ");
+  var revealNodes = Array.prototype.slice.call(document.querySelectorAll(revealSelector));
+
+  function revealAll() {
+    revealNodes.forEach(function(el) { el.classList.add("is-revealed"); });
+  }
+
+  if (revealNodes.length && root.classList.contains("has-reveal")) {
+    var vh = window.innerHeight || 900;
+    var indexStagger = 0;
+    var pending = [];
+
+    revealNodes.forEach(function(el) {
+      el.classList.add("reveal-item");
+      var rect = el.getBoundingClientRect();
+      if (rect.top < vh + 24) {
+        if (el.classList.contains("post-item")) {
+          el.style.setProperty("--reveal-delay", Math.min(indexStagger * 45, 180) + "ms");
+          indexStagger += 1;
+        }
+        requestAnimationFrame(function() {
+          el.classList.add("is-revealed");
+        });
+      } else {
+        pending.push(el);
+      }
+    });
+
+    if (pending.length) {
+      var io = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            io.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: "0px 0px 40px 0px", threshold: 0.01 });
+
+      pending.forEach(function(el) { io.observe(el); });
+
+      window.addEventListener("hashchange", function() {
+        var target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+        if (!target) return;
+        var targetBottom = target.getBoundingClientRect().bottom + window.scrollY + 400;
+        revealNodes.forEach(function(el) {
+          if (el.getBoundingClientRect().top + window.scrollY <= targetBottom) {
+            el.classList.add("is-revealed");
+            io.unobserve(el);
+          }
+        });
+      });
+
+      window.addEventListener("beforeprint", revealAll);
+    }
+  } else {
+    revealAll();
+  }
+
+  // Smooth accordion animation for <details> drawers (progressive disclosure)
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion && typeof Element.prototype.animate === "function") {
+    document.querySelectorAll("details.toc-mobile, .prose details").forEach(function(details) {
+      var summary = details.querySelector(":scope > summary");
+      if (!summary) return;
+      var anim = null;
+      var isClosing = false;
+      var isExpanding = false;
+
+      summary.addEventListener("click", function(e) {
+        e.preventDefault();
+        details.style.overflow = "hidden";
+        if (isClosing || !details.open) {
+          details.style.height = details.offsetHeight + "px";
+          details.open = true;
+          requestAnimationFrame(function() {
+            isExpanding = true;
+            var startH = details.offsetHeight + "px";
+            var endH = details.scrollHeight + "px";
+            if (anim) anim.cancel();
+            anim = details.animate({ height: [startH, endH] }, {
+              duration: 280,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+            });
+            anim.onfinish = function() {
+              details.style.height = "";
+              details.style.overflow = "";
+              anim = null;
+              isExpanding = false;
+            };
+          });
+        } else if (isExpanding || details.open) {
+          isClosing = true;
+          var startH = details.offsetHeight + "px";
+          var endH = summary.offsetHeight + "px";
+          if (anim) anim.cancel();
+          anim = details.animate({ height: [startH, endH] }, {
+            duration: 230,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+          });
+          anim.onfinish = function() {
+            details.open = false;
+            details.style.height = "";
+            details.style.overflow = "";
+            anim = null;
+            isClosing = false;
+          };
+        }
+      });
+    });
+  }
+})();`;
+}
 
 function buildArticleScript(ui) {
   return `(function(){
@@ -177,6 +370,36 @@ function buildArticleScript(ui) {
   mathBlocks.forEach(function(block) {
     var sc = block.querySelector(".math-scroll");
     if (sc) sc.addEventListener("scroll", updateMathScrollCues, { passive: true });
+  });
+
+  // Code block copy buttons
+  var copyText = ${JSON.stringify(ui.copyLabel)};
+  var copiedText = ${JSON.stringify(ui.copiedLabel)};
+  document.querySelectorAll(".prose pre").forEach(function(pre) {
+    if (pre.parentElement && pre.parentElement.classList.contains("code-block-wrap")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "code-block-wrap";
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "code-copy-btn";
+    btn.textContent = copyText;
+    btn.setAttribute("aria-label", copyText);
+    btn.addEventListener("click", function() {
+      var text = pre.innerText || pre.textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = copiedText;
+          btn.classList.add("is-copied");
+          setTimeout(function() {
+            btn.textContent = copyText;
+            btn.classList.remove("is-copied");
+          }, 1600);
+        }).catch(function() {});
+      }
+    });
+    wrap.appendChild(btn);
   });
 
   var tocMobile = document.querySelector(".toc-mobile");
@@ -290,6 +513,12 @@ function frame(title, description, canonical, body, opts) {
     structured
   } = opts || {};
   const ui = UI[lang];
+  const themeSwitchHtml =
+    '<div class="theme-switch" role="group" aria-label="' + escape(ui.themeAria) + '">' +
+      '<button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button>' +
+      '<button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button>' +
+      '<button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button>' +
+    "</div>";
   const langSwitchHtml =
     '<div class="lang-switch" role="group" aria-label="' + escape(ui.langAria) + '">' +
       '<a href="' + zhHref + '" data-lang="zh"' + (lang === "zh" ? ' class="is-active" aria-current="true"' : "") + '>中文</a>' +
@@ -298,9 +527,9 @@ function frame(title, description, canonical, body, opts) {
     "</div>";
 
   return [
-    '<!doctype html><html lang="' + ui.htmlLang + '"><head><meta charset="utf-8">',
+    '<!doctype html><html lang="' + ui.htmlLang + '" data-theme="paper"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    '<meta name="theme-color" content="#ffffff">',
+    '<meta name="theme-color" content="#f6f4ee">',
     '<meta name="description" content="' + escape(description) + '">',
     '<meta property="og:type" content="' + (isArticle ? "article" : "website") + '">',
     '<meta property="og:locale" content="' + ui.ogLocale + '">',
@@ -314,6 +543,7 @@ function frame(title, description, canonical, body, opts) {
     altZh ? '<link rel="alternate" hreflang="zh-CN" href="' + altZh + '">' : "",
     altEn ? '<link rel="alternate" hreflang="en" href="' + altEn + '">' : "",
     altZh ? '<link rel="alternate" hreflang="x-default" href="' + altZh + '">' : "",
+    "<script>" + HEAD_BOOT_SCRIPT + "</script>",
     isIndex && lang === "zh" ? "<script>" + INDEX_PREF_REDIRECT_SCRIPT + "</script>" : "",
     '<link rel="stylesheet" href="' + rootPrefix + 'assets/vendor/cormorant-garamond/font.css">',
     '<link rel="stylesheet" href="' + blogCss + '">',
@@ -329,7 +559,7 @@ function frame(title, description, canonical, body, opts) {
         '<a href="' + blogsIndex + '"' + (isIndex ? ' aria-current="page"' : (isArticle ? ' class="is-section"' : "")) + '>Blogs</a>' +
         '<a href="' + rootPrefix + 'ideas.html">Ideas</a>' +
       "</nav>" +
-      langSwitchHtml +
+      '<div class="topbar-controls">' + themeSwitchHtml + langSwitchHtml + "</div>" +
     "</header>",
     body,
     '<footer class="site-footer">' +
@@ -354,7 +584,7 @@ function frame(title, description, canonical, body, opts) {
       '</div></dialog>',
       "<script>" + buildArticleScript(ui) + "</script>"
     ].join("\n") : "",
-    "<script>" + LANG_SWITCH_SCRIPT + "</script>",
+    "<script>" + buildSharedUiScript() + "</script>",
     "</body></html>"
   ].filter(Boolean).join("\n");
 }
@@ -455,7 +685,7 @@ function compileMarkdown(source, postDir, assetPrefix) {
     );
   }
 
-  // Style standalone bold sub-topic lead-in paragraphs (e.g., **Inference-Time Exit**)
+  // Style standalone bold sub-topic lead-in paragraphs
   html = html.replace(/<p><strong>([^<]+)<\/strong><\/p>/g, '<p class="subtopic-lead"><strong>$1</strong></p>');
 
   // Process H2 / H3 headings: preserve exact slug IDs, add section numbers, split H3 paper titles, build nested TOC
@@ -465,7 +695,7 @@ function compileMarkdown(source, postDir, assetPrefix) {
   let paperCount = 0;
 
   html = html.replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (_, level, label) => {
-    const plain = label.replace(/<[^>]+>/g, "");
+    const plain = decodeEntities(label.replace(/<[^>]+>/g, ""));
     const base = plain.toLowerCase().replace(/[^\p{L}\p{N} -]/gu, "").trim().replace(/\s+/g, "-");
     const n = seen.get(base) || 0;
     seen.set(base, n + 1);
@@ -562,14 +792,26 @@ function buildArticlePage(post, lang, dir, sourceFilename) {
   const canonical = isEn ? altEn : altZh;
   const tocMarkup = renderTocList(compiled.outline);
 
-  const metaGroups = '<span class="meta-group"><time datetime="' + post.date + '">' + post.date + '</time></span>';
+  const metaParts = [
+    '<span class="meta-group"><time datetime="' + post.date + '">' + post.date + "</time></span>",
+    '<span class="meta-group">' + escape(ui.minRead(compiled.readingMinutes)) + "</span>"
+  ];
+  if (compiled.figureCount > 0) {
+    metaParts.push('<span class="meta-group">' + escape(ui.figures(compiled.figureCount)) + "</span>");
+  }
+  if (compiled.displayMath > 0) {
+    metaParts.push('<span class="meta-group">' + escape(ui.equations(compiled.displayMath)) + "</span>");
+  }
+  const sourceHref = isEn ? "../" + sourceFilename : sourceFilename;
+  metaParts.push('<span class="meta-group"><a href="' + sourceHref + '">' + escape(ui.sourceLabel) + "</a></span>");
+  const metaGroups = metaParts.join('<span class="meta-dot" aria-hidden="true">·</span>');
 
   const body = [
     '<main class="post-shell">',
     '<header class="post-header">',
-    '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.postEyebrow) + "</div>",
-    "<h1>" + escape(title) + "</h1>",
-    '<div class="post-meta">' + metaGroups + "</div>",
+    '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.postEyebrow) + "</div>",
+    '<h1 class="hero-stagger hero-stagger-2">' + escape(title) + "</h1>",
+    '<div class="post-meta hero-stagger hero-stagger-3">' + metaGroups + "</div>",
     "</header>",
     '<div class="article-layout">',
     '<aside class="toc-rail" aria-label="' + escape(ui.tocAria) + '">',
@@ -628,14 +870,23 @@ function buildIndexPage(lang, statsByLang) {
     const title = isEn ? (post.title_en || post.title) : post.title;
     const summary = isEn ? (post.summary_en || post.summary) : post.summary;
     const href = isEn ? "../" + post.slug + "/en/index.html" : post.slug + "/index.html";
+    const st = statsByLang && statsByLang.get(post.slug);
+    const statBits = [];
+    if (st) {
+      statBits.push(ui.minRead(st.readingMinutes));
+      if (st.figureCount > 0) statBits.push(ui.figures(st.figureCount));
+    }
+    const statLine = statBits.length
+      ? '<span class="post-item-stats">' + escape(statBits.join(" · ")) + "</span>"
+      : "";
     return [
       '<li class="post-item">',
       '<a class="post-card" href="' + href + '">',
-      '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time></div>",
+      '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time>" + statLine + "</div>",
       '<div class="post-item-body">',
       "<h2>" + escape(title) + "</h2>",
       "<p>" + escape(summary) + "</p>",
-      '<span class="post-read-more">' + escape(ui.readMore) + ' <span aria-hidden="true">→</span></span>',
+      '<span class="post-read-more">' + escape(ui.readMore) + ' <span class="arrow" aria-hidden="true">→</span></span>',
       "</div></a></li>"
     ].join("\n");
   }).join("\n");
@@ -649,9 +900,9 @@ function buildIndexPage(lang, statsByLang) {
     ui.indexDesc,
     isEn ? altEn : altZh,
     '<main class="index-shell"><header class="index-header">' +
-    '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.indexEyebrow) + "</div>" +
-    "<h1>Blogs</h1>" +
-    "<p>" + escape(ui.indexLead) + "</p></header>" +
+    '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.indexEyebrow) + "</div>" +
+    '<h1 class="hero-stagger hero-stagger-2">Blogs</h1>' +
+    '<p class="hero-stagger hero-stagger-3">' + escape(ui.indexLead) + "</p></header>" +
     '<ol class="post-list">' + entries + "</ol></main>",
     {
       isArticle: false,

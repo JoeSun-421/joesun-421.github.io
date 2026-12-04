@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<!doctype html><html lang="zh-CN" data-theme="paper"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f6f4ee">
 <meta name="description" content="机器人使用智能体每一步都在长篇思考。我们在仿真里恢复同一个决策、用不同推理预算各执行一次，测出思考对物理结果的作用；用图像指点接口让决策少且可核验，再用 PPO 直接训练小模型自己的预算标签。实验按一张 L20 的预算设计。">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="zh_CN">
@@ -9,11 +9,33 @@
 <meta property="og:description" content="机器人使用智能体每一步都在长篇思考。我们在仿真里恢复同一个决策、用不同推理预算各执行一次，测出思考对物理结果的作用；用图像指点接口让决策少且可核验，再用 PPO 直接训练小模型自己的预算标签。实验按一张 L20 的预算设计。">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/">
 <title>让机器人只在值得的地方思考：用执行结果训练推理预算 — Zhaoyuan Sun</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23ffffff%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23171614%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23f6f4ee%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/">
 <link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/">
 <link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/en/">
 <link rel="alternate" hreflang="x-default" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/">
+<script>(function(){
+  var valid = { paper: 1, ink: 1, nocturne: 1 };
+  var theme = "paper";
+  try {
+    var m = location.search.match(/[?&]theme=(paper|ink|nocturne)\b/);
+    if (m && valid[m[1]]) {
+      theme = m[1];
+    } else {
+      var saved = localStorage.getItem("blog_theme");
+      if (saved && valid[saved]) theme = saved;
+    }
+  } catch (_) {}
+  var root = document.documentElement;
+  root.setAttribute("data-theme", theme);
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (window.IntersectionObserver && !reduced) {
+    root.classList.add("has-reveal");
+  }
+})();</script>
 <link rel="stylesheet" href="../../assets/vendor/cormorant-garamond/font.css">
 <link rel="stylesheet" href="../blog.css">
 <link rel="stylesheet" href="../../assets/vendor/katex-0.19.1/katex.min.css">
@@ -21,24 +43,24 @@
 </head><body class="page-post">
 <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
 <div class="wrap">
-<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></header>
+<header class="topbar" id="top"><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="../index.html" class="is-section">Blogs</a><a href="../../ideas.html">Ideas</a></nav><div class="topbar-controls"><div class="theme-switch" role="group" aria-label="切换视觉风格"><button type="button" data-theme-set="paper" aria-pressed="false"><span class="swatch swatch-paper" aria-hidden="true"></span>Paper</button><button type="button" data-theme-set="ink" aria-pressed="false"><span class="swatch swatch-ink" aria-hidden="true"></span>Ink</button><button type="button" data-theme-set="nocturne" aria-pressed="false"><span class="swatch swatch-nocturne" aria-hidden="true"></span>Nocturne</button></div><div class="lang-switch" role="group" aria-label="切换语言"><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a><span class="lang-sep" aria-hidden="true">/</span><a href="en/index.html" data-lang="en">EN</a></div></div></header>
 <main class="post-shell">
 <header class="post-header">
-<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
-<h1>让机器人只在值得的地方思考：用执行结果训练推理预算</h1>
-<div class="post-meta"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time></span></div>
+<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Research notes · Adaptive reasoning</div>
+<h1 class="hero-stagger hero-stagger-2">让机器人只在值得的地方思考：用执行结果训练推理预算</h1>
+<div class="post-meta hero-stagger hero-stagger-3"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time></span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">约 13 分钟阅读</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">2 张图</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">1 个公式</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group"><a href="source.md">Markdown 源码 ↗</a></span></div>
 </header>
 <div class="article-layout">
 <aside class="toc-rail" aria-label="文章目录">
 <div class="toc-rail-inner">
 <div class="toc-title">目录</div>
-<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#推理很贵而且被平均地花掉" title="推理很贵，而且被平均地花掉"><span class="toc-num">02</span><span class="toc-label">推理很贵，而且被平均地花掉</span></a></li><li><a class="toc-sec-link" href="#零样本模型告诉了我们什么" title="零样本模型告诉了我们什么"><span class="toc-num">03</span><span class="toc-label">零样本模型告诉了我们什么</span></a></li><li><a class="toc-sec-link" href="#现有工作做到了哪里" title="现有工作做到了哪里"><span class="toc-num">04</span><span class="toc-label">现有工作做到了哪里</span></a></li><li><a class="toc-sec-link" href="#本研究要检验的区别" title="本研究要检验的区别"><span class="toc-num">05</span><span class="toc-label">本研究要检验的区别</span></a></li><li><a class="toc-sec-link" href="#我们的做法" title="我们的做法"><span class="toc-num">06</span><span class="toc-label">我们的做法</span></a><ul class="toc-sublist"><li><a href="#让机器人quot指quot着做">让机器人&amp;quot;指&amp;quot;着做</a></li><li><a href="#用改写的高效推理数据冷启动">用改写的高效推理数据冷启动</a></li><li><a href="#在同一状态下分叉测出思考的价值">在同一状态下分叉，测出思考的价值</a></li><li><a href="#用-ppo-直接训练策略自己的预算">用 PPO 直接训练策略自己的预算</a></li></ul></li><li><a class="toc-sec-link" href="#基础模型的预算训练能迁移什么" title="基础模型的预算训练能迁移什么"><span class="toc-num">07</span><span class="toc-label">基础模型的预算训练能迁移什么</span></a></li><li><a class="toc-sec-link" href="#怎么判断成败" title="怎么判断成败"><span class="toc-num">08</span><span class="toc-label">怎么判断成败</span></a></li><li><a class="toc-sec-link" href="#全部在一张-l20-上" title="全部在一张 L20 上"><span class="toc-num">09</span><span class="toc-label">全部在一张 L20 上</span></a></li><li><a class="toc-sec-link" href="#现在走到了哪一步" title="现在走到了哪一步"><span class="toc-num">10</span><span class="toc-label">现在走到了哪一步</span></a></li></ol></nav>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#推理很贵而且被平均地花掉" title="推理很贵，而且被平均地花掉"><span class="toc-num">02</span><span class="toc-label">推理很贵，而且被平均地花掉</span></a></li><li><a class="toc-sec-link" href="#零样本模型告诉了我们什么" title="零样本模型告诉了我们什么"><span class="toc-num">03</span><span class="toc-label">零样本模型告诉了我们什么</span></a></li><li><a class="toc-sec-link" href="#现有工作做到了哪里" title="现有工作做到了哪里"><span class="toc-num">04</span><span class="toc-label">现有工作做到了哪里</span></a></li><li><a class="toc-sec-link" href="#本研究要检验的区别" title="本研究要检验的区别"><span class="toc-num">05</span><span class="toc-label">本研究要检验的区别</span></a></li><li><a class="toc-sec-link" href="#我们的做法" title="我们的做法"><span class="toc-num">06</span><span class="toc-label">我们的做法</span></a><ul class="toc-sublist"><li><a href="#让机器人指着做">让机器人&quot;指&quot;着做</a></li><li><a href="#用改写的高效推理数据冷启动">用改写的高效推理数据冷启动</a></li><li><a href="#在同一状态下分叉测出思考的价值">在同一状态下分叉，测出思考的价值</a></li><li><a href="#用-ppo-直接训练策略自己的预算">用 PPO 直接训练策略自己的预算</a></li></ul></li><li><a class="toc-sec-link" href="#基础模型的预算训练能迁移什么" title="基础模型的预算训练能迁移什么"><span class="toc-num">07</span><span class="toc-label">基础模型的预算训练能迁移什么</span></a></li><li><a class="toc-sec-link" href="#怎么判断成败" title="怎么判断成败"><span class="toc-num">08</span><span class="toc-label">怎么判断成败</span></a></li><li><a class="toc-sec-link" href="#全部在一张-l20-上" title="全部在一张 L20 上"><span class="toc-num">09</span><span class="toc-label">全部在一张 L20 上</span></a></li><li><a class="toc-sec-link" href="#现在走到了哪一步" title="现在走到了哪一步"><span class="toc-num">10</span><span class="toc-label">现在走到了哪一步</span></a></li></ol></nav>
 <a class="toc-top" href="#top">↑ 返回顶部</a>
 </div></aside>
 <div class="article-main">
 <details class="toc-mobile">
 <summary><span>目录</span><span class="toc-summary-meta">10 节</span></summary>
-<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#推理很贵而且被平均地花掉" title="推理很贵，而且被平均地花掉"><span class="toc-num">02</span><span class="toc-label">推理很贵，而且被平均地花掉</span></a></li><li><a class="toc-sec-link" href="#零样本模型告诉了我们什么" title="零样本模型告诉了我们什么"><span class="toc-num">03</span><span class="toc-label">零样本模型告诉了我们什么</span></a></li><li><a class="toc-sec-link" href="#现有工作做到了哪里" title="现有工作做到了哪里"><span class="toc-num">04</span><span class="toc-label">现有工作做到了哪里</span></a></li><li><a class="toc-sec-link" href="#本研究要检验的区别" title="本研究要检验的区别"><span class="toc-num">05</span><span class="toc-label">本研究要检验的区别</span></a></li><li><a class="toc-sec-link" href="#我们的做法" title="我们的做法"><span class="toc-num">06</span><span class="toc-label">我们的做法</span></a><ul class="toc-sublist"><li><a href="#让机器人quot指quot着做">让机器人&amp;quot;指&amp;quot;着做</a></li><li><a href="#用改写的高效推理数据冷启动">用改写的高效推理数据冷启动</a></li><li><a href="#在同一状态下分叉测出思考的价值">在同一状态下分叉，测出思考的价值</a></li><li><a href="#用-ppo-直接训练策略自己的预算">用 PPO 直接训练策略自己的预算</a></li></ul></li><li><a class="toc-sec-link" href="#基础模型的预算训练能迁移什么" title="基础模型的预算训练能迁移什么"><span class="toc-num">07</span><span class="toc-label">基础模型的预算训练能迁移什么</span></a></li><li><a class="toc-sec-link" href="#怎么判断成败" title="怎么判断成败"><span class="toc-num">08</span><span class="toc-label">怎么判断成败</span></a></li><li><a class="toc-sec-link" href="#全部在一张-l20-上" title="全部在一张 L20 上"><span class="toc-num">09</span><span class="toc-label">全部在一张 L20 上</span></a></li><li><a class="toc-sec-link" href="#现在走到了哪一步" title="现在走到了哪一步"><span class="toc-num">10</span><span class="toc-label">现在走到了哪一步</span></a></li></ol></nav>
+<nav class="toc-nav"><ol class="toc-list"><li><a class="toc-sec-link" href="#摘要" title="摘要"><span class="toc-num">01</span><span class="toc-label">摘要</span></a></li><li><a class="toc-sec-link" href="#推理很贵而且被平均地花掉" title="推理很贵，而且被平均地花掉"><span class="toc-num">02</span><span class="toc-label">推理很贵，而且被平均地花掉</span></a></li><li><a class="toc-sec-link" href="#零样本模型告诉了我们什么" title="零样本模型告诉了我们什么"><span class="toc-num">03</span><span class="toc-label">零样本模型告诉了我们什么</span></a></li><li><a class="toc-sec-link" href="#现有工作做到了哪里" title="现有工作做到了哪里"><span class="toc-num">04</span><span class="toc-label">现有工作做到了哪里</span></a></li><li><a class="toc-sec-link" href="#本研究要检验的区别" title="本研究要检验的区别"><span class="toc-num">05</span><span class="toc-label">本研究要检验的区别</span></a></li><li><a class="toc-sec-link" href="#我们的做法" title="我们的做法"><span class="toc-num">06</span><span class="toc-label">我们的做法</span></a><ul class="toc-sublist"><li><a href="#让机器人指着做">让机器人&quot;指&quot;着做</a></li><li><a href="#用改写的高效推理数据冷启动">用改写的高效推理数据冷启动</a></li><li><a href="#在同一状态下分叉测出思考的价值">在同一状态下分叉，测出思考的价值</a></li><li><a href="#用-ppo-直接训练策略自己的预算">用 PPO 直接训练策略自己的预算</a></li></ul></li><li><a class="toc-sec-link" href="#基础模型的预算训练能迁移什么" title="基础模型的预算训练能迁移什么"><span class="toc-num">07</span><span class="toc-label">基础模型的预算训练能迁移什么</span></a></li><li><a class="toc-sec-link" href="#怎么判断成败" title="怎么判断成败"><span class="toc-num">08</span><span class="toc-label">怎么判断成败</span></a></li><li><a class="toc-sec-link" href="#全部在一张-l20-上" title="全部在一张 L20 上"><span class="toc-num">09</span><span class="toc-label">全部在一张 L20 上</span></a></li><li><a class="toc-sec-link" href="#现在走到了哪一步" title="现在走到了哪一步"><span class="toc-num">10</span><span class="toc-label">现在走到了哪一步</span></a></li></ol></nav>
 </details>
 <article class="prose"><h2 id="摘要"><span class="sec-num" aria-hidden="true">01</span><span class="heading-text">摘要<a class="heading-anchor" href="#摘要" aria-label="Link to section: 摘要">#</a></span></h2>
 <p>机器人使用智能体（robot-use agent, RUA）是用文字控制机械臂的语言模型：它看两路相机画面，可以先写一段思维链，再写出下一条指令。思考让它更容易成功，也让它变慢。开源的 PEAR 在 LIBERO 上用最高推理强度能做到 74.4%，低强度只有 21.9%，代价是每条指令前约 3.2k 个推理 token。已有方法通过统一压缩、动作一致性或推理时刻标注来控制开销，也有机器人工作从实际执行中学习如何恢复。我们关心的是当前指点动作前的语言推理预算。我们想回答的是：每一步该想多少，能不能直接由这一步的执行结果来教？在仿真里可以：把同一个决策时刻恢复出来，用不同的推理预算各执行一次，比较物理进展，就得到这一步&quot;思考的价值&quot;。为了让这种测量便宜且干净，我们把动作接口改成&quot;在图像上指一个点&quot;加上离散的开合夹爪，由我们自己的控制器把像素换算成三维目标。在这个接口上，我们用改写过的高效推理数据冷启动一个 2B 到 4B 的视觉语言模型，再用 PPO 直接训练它自己写下的预算标签、推理和动作。实验按单张 L20 的算力设计。下文分别列出已观测的物理结果与仍待评测的训练假设。</p>
@@ -95,7 +117,7 @@
 <li><strong>压缩后的推理还能不能纠错，没人在机器人上测过。</strong> 长度惩罚会选择性地删掉监控依赖的内容，删得比同长度的随机删除更多（<a href="https://arxiv.org/abs/2607.09786">2607.09786</a>）。</li>
 </ol>
 <h2 id="我们的做法"><span class="sec-num" aria-hidden="true">06</span><span class="heading-text">我们的做法<a class="heading-anchor" href="#我们的做法" aria-label="Link to section: 我们的做法">#</a></span></h2>
-<h3 id="让机器人quot指quot着做"><span class="heading-text">让机器人&quot;指&quot;着做<a class="heading-anchor" href="#让机器人quot指quot着做" aria-label="Link to subsection: 让机器人&amp;quot;指&amp;quot;着做">#</a></span></h3>
+<h3 id="让机器人指着做"><span class="heading-text">让机器人&quot;指&quot;着做<a class="heading-anchor" href="#让机器人指着做" aria-label="Link to subsection: 让机器人&quot;指&quot;着做">#</a></span></h3>
 <figure class="figure" id="fig-1"><div class="figure-frame" tabindex="0" role="button" aria-label="Zoom Figure 01: 一个 LIBERO-Spatial 回合的三个决策：先在固定相机画面上指出要抓的碗（黄点）并悬停 10 cm，夹起后从腕部相机核对，最后放在盘子上。画面来自我们的专家示范，LIBERO 仿真渲染。"><img src="assets/pointing.png" alt="一个 LIBERO-Spatial 回合的三个决策：先在固定相机画面上指出要抓的碗（黄点）并悬停 10 cm，夹起后从腕部相机核对，最后放在盘子上。画面来自我们的专家示范，LIBERO 仿真渲染。" width="1568" height="568" loading="lazy" decoding="async"></div><figcaption><span class="fig-num">Fig. 01</span><span class="fig-caption">一个 LIBERO-Spatial 回合的三个决策：先在固定相机画面上指出要抓的碗（黄点）并悬停 10 cm，夹起后从腕部相机核对，最后放在盘子上。画面来自我们的专家示范，LIBERO 仿真渲染。</span></figcaption></figure>
 <p>动作只有三种，都写成 JSON 文本：<code>move</code> 在某个相机画面上给出 0–1000 的点和高度，控制器读这个像素的深度、用相机内外参反投影成三维目标，再闭环驱动机械臂过去；<code>lift</code> 竖直移动；<code>grip</code> 只有张开和闭合。选它而不是位姿增量、技能库、写代码或 VLA，理由有五条：</p>
 <ol>
@@ -278,6 +300,36 @@
     if (sc) sc.addEventListener("scroll", updateMathScrollCues, { passive: true });
   });
 
+  // Code block copy buttons
+  var copyText = "复制";
+  var copiedText = "已复制 ✓";
+  document.querySelectorAll(".prose pre").forEach(function(pre) {
+    if (pre.parentElement && pre.parentElement.classList.contains("code-block-wrap")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "code-block-wrap";
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "code-copy-btn";
+    btn.textContent = copyText;
+    btn.setAttribute("aria-label", copyText);
+    btn.addEventListener("click", function() {
+      var text = pre.innerText || pre.textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = copiedText;
+          btn.classList.add("is-copied");
+          setTimeout(function() {
+            btn.textContent = copyText;
+            btn.classList.remove("is-copied");
+          }, 1600);
+        }).catch(function() {});
+      }
+    });
+    wrap.appendChild(btn);
+  });
+
   var tocMobile = document.querySelector(".toc-mobile");
   if (tocMobile) {
     tocMobile.querySelectorAll("a[href^='#']").forEach(function(link) {
@@ -373,10 +425,166 @@
   }
 })();</script>
 <script>(function(){
-  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link){
-    link.addEventListener("click", function(){
+  var root = document.documentElement;
+  var colors = { paper: "#f6f4ee", ink: "#ffffff", nocturne: "#131210" };
+  var themeBtns = Array.prototype.slice.call(document.querySelectorAll(".theme-switch button[data-theme-set]"));
+  var switchTimer = null;
+
+  function syncThemeButtons(theme) {
+    themeBtns.forEach(function(btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === theme ? "true" : "false");
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
+  }
+
+  function applyTheme(theme, animate) {
+    if (!colors[theme]) return;
+    if (animate) {
+      root.classList.add("is-theme-switching");
+      clearTimeout(switchTimer);
+      switchTimer = setTimeout(function() {
+        root.classList.remove("is-theme-switching");
+      }, 320);
+    }
+    root.setAttribute("data-theme", theme);
+    syncThemeButtons(theme);
+    try { localStorage.setItem("blog_theme", theme); } catch (_) {}
+  }
+
+  syncThemeButtons(root.getAttribute("data-theme") || "paper");
+  themeBtns.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      applyTheme(btn.getAttribute("data-theme-set"), true);
+    });
+  });
+
+  document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link) {
+    link.addEventListener("click", function() {
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
     });
   });
+
+  // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
+  var revealSelector = [
+    ".post-list .post-item",
+    ".prose > h2",
+    ".prose .figure",
+    ".prose .video-figure",
+    ".prose .video-grid",
+    ".prose .table-scroll",
+    ".prose .math-block",
+    ".prose blockquote",
+    ".prose details"
+  ].join(", ");
+  var revealNodes = Array.prototype.slice.call(document.querySelectorAll(revealSelector));
+
+  function revealAll() {
+    revealNodes.forEach(function(el) { el.classList.add("is-revealed"); });
+  }
+
+  if (revealNodes.length && root.classList.contains("has-reveal")) {
+    var vh = window.innerHeight || 900;
+    var indexStagger = 0;
+    var pending = [];
+
+    revealNodes.forEach(function(el) {
+      el.classList.add("reveal-item");
+      var rect = el.getBoundingClientRect();
+      if (rect.top < vh + 24) {
+        if (el.classList.contains("post-item")) {
+          el.style.setProperty("--reveal-delay", Math.min(indexStagger * 45, 180) + "ms");
+          indexStagger += 1;
+        }
+        requestAnimationFrame(function() {
+          el.classList.add("is-revealed");
+        });
+      } else {
+        pending.push(el);
+      }
+    });
+
+    if (pending.length) {
+      var io = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            io.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: "0px 0px 40px 0px", threshold: 0.01 });
+
+      pending.forEach(function(el) { io.observe(el); });
+
+      window.addEventListener("hashchange", function() {
+        var target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+        if (!target) return;
+        var targetBottom = target.getBoundingClientRect().bottom + window.scrollY + 400;
+        revealNodes.forEach(function(el) {
+          if (el.getBoundingClientRect().top + window.scrollY <= targetBottom) {
+            el.classList.add("is-revealed");
+            io.unobserve(el);
+          }
+        });
+      });
+
+      window.addEventListener("beforeprint", revealAll);
+    }
+  } else {
+    revealAll();
+  }
+
+  // Smooth accordion animation for <details> drawers (progressive disclosure)
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion && typeof Element.prototype.animate === "function") {
+    document.querySelectorAll("details.toc-mobile, .prose details").forEach(function(details) {
+      var summary = details.querySelector(":scope > summary");
+      if (!summary) return;
+      var anim = null;
+      var isClosing = false;
+      var isExpanding = false;
+
+      summary.addEventListener("click", function(e) {
+        e.preventDefault();
+        details.style.overflow = "hidden";
+        if (isClosing || !details.open) {
+          details.style.height = details.offsetHeight + "px";
+          details.open = true;
+          requestAnimationFrame(function() {
+            isExpanding = true;
+            var startH = details.offsetHeight + "px";
+            var endH = details.scrollHeight + "px";
+            if (anim) anim.cancel();
+            anim = details.animate({ height: [startH, endH] }, {
+              duration: 280,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+            });
+            anim.onfinish = function() {
+              details.style.height = "";
+              details.style.overflow = "";
+              anim = null;
+              isExpanding = false;
+            };
+          });
+        } else if (isExpanding || details.open) {
+          isClosing = true;
+          var startH = details.offsetHeight + "px";
+          var endH = summary.offsetHeight + "px";
+          if (anim) anim.cancel();
+          anim = details.animate({ height: [startH, endH] }, {
+            duration: 230,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+          });
+          anim.onfinish = function() {
+            details.open = false;
+            details.style.height = "";
+            details.style.overflow = "";
+            anim = null;
+            isClosing = false;
+          };
+        }
+      });
+    });
+  }
 })();</script>
 </body></html>
