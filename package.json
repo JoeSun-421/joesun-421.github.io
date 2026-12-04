@@ -2,7 +2,8 @@
   "name": "joesun-personal-site",
   "private": true,
   "scripts": {
-    "build:blogs": "node scripts/build-blogs.cjs"
+    "build:blogs": "node scripts/build-blogs.cjs",
+    "new:post": "node scripts/new-post.cjs"
   },
   "devDependencies": {
     "katex": "0.19.1",

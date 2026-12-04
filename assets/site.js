@@ -287,11 +287,13 @@
     { label: "Ideas — Research Notebook", tag: "Page", href: "ideas.html" },
     { label: "Favorite Works — Reading Shelf", tag: "Page", href: "favorite-works.html" },
     { label: "MMLab Intern Guide", tag: "Page", href: "mmlab-intern-guide.html" },
+    /* AUTO:CMD_POSTS_START */
     { label: "Observations on Qwen3.8-27B's Chain of Thought in LIBERO Simulation", tag: "Audit", href: "blogs/cot-audit-zeroshot-to-pointing/en/index.html" },
     { label: "Think Where It Matters: Training Reasoning Budgets from Execution Outcomes", tag: "Proposal", href: "blogs/execution-grounded-reasoning-budget/en/index.html" },
     { label: "When Should a Robot Think One Step Further?", tag: "Proposal", href: "blogs/when-should-a-robot-think/en/index.html" },
-    { label: "Adaptive Reasoning for Robot-Use LLMs", tag: "Review", href: "blogs/frontier-adaptive-reasoning-robot-use/en/index.html" },
+    { label: "Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe", tag: "Review", href: "blogs/frontier-adaptive-reasoning-robot-use/en/index.html" },
     { label: "Towards Efficient Closed-Loop Agents via Hybrid Reasoning", tag: "Review", href: "blogs/dynamic-reasoning-robot-use/en/index.html" },
+    /* AUTO:CMD_POSTS_END */
     { label: "Theme: Nocturne (Warm Dark)", tag: "Style", theme: "nocturne" },
     { label: "Theme: Paper (Warm Archival)", tag: "Style", theme: "paper" },
     { label: "Theme: Ink (Swiss Monochrome)", tag: "Style", theme: "ink" },

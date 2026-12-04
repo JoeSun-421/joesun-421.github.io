@@ -1334,4 +1334,74 @@ buildIndexPage("en", enStats, { outSubdir: "", isDefaultRootIndex: true });
 buildIndexPage("zh", zhStats, { outSubdir: "zh" });
 buildIndexPage("en", enStats, { outSubdir: "en" });
 
+function syncHomepageAndPalette() {
+  const shortTag = { audit: "Audit", proposal: "Proposal", review: "Review" };
+
+  // 1. Sync homepage Latest Writing block (top 3 essays from blogs/posts.json)
+  const indexPath = path.join(root, "index.html");
+  if (fs.existsSync(indexPath)) {
+    const html = fs.readFileSync(indexPath, "utf8");
+    const startTag = "<!-- AUTO:LATEST_WRITING_START -->";
+    const endTag = "<!-- AUTO:LATEST_WRITING_END -->";
+    const sIdx = html.indexOf(startTag);
+    const eIdx = html.indexOf(endTag);
+    if (sIdx !== -1 && eIdx !== -1 && eIdx > sIdx) {
+      const topPosts = posts.slice(0, 3);
+      const listItems = topPosts.map(p => {
+        const title = escape(p.title_en || p.title);
+        const summary = escape(p.summary_en || p.summary || "");
+        const badge = escape(p.category_en || p.category || "Essay");
+        const href = "blogs/" + p.slug + (enStats.has(p.slug) ? "/en/index.html" : "/index.html");
+        return [
+          '            <li class="writing-item">',
+          '              <a class="writing-link" href="' + href + '">',
+          '                <div class="writing-meta"><time datetime="' + escape(p.date) + '">' + escape(p.date) + '</time><span class="badge">' + badge + '</span></div>',
+          '                <h3>' + title + '</h3>',
+          '                <p>' + summary + '</p>',
+          '              </a>',
+          '            </li>'
+        ].join("\n");
+      }).join("\n");
+      const countLabel = posts.length === 1 ? "1 essay" : posts.length + " essays";
+      const replacement = [
+        startTag,
+        '          <ol class="writing-list">',
+        listItems,
+        '          </ol>',
+        '          <a class="band-more" href="blogs/">Browse all ' + countLabel + ' <span aria-hidden="true">→</span></a>',
+        '          ' + endTag
+      ].join("\n");
+      const nextHtml = html.slice(0, sIdx) + replacement + html.slice(eIdx + endTag.length);
+      if (nextHtml !== html) {
+        fs.writeFileSync(indexPath, nextHtml, "utf8");
+      }
+    }
+  }
+
+  // 2. Sync ⌘K Command Palette essay entries in assets/site.js
+  const siteJsPath = path.join(root, "assets/site.js");
+  if (fs.existsSync(siteJsPath)) {
+    const js = fs.readFileSync(siteJsPath, "utf8");
+    const startTag = "/* AUTO:CMD_POSTS_START */";
+    const endTag = "/* AUTO:CMD_POSTS_END */";
+    const sIdx = js.indexOf(startTag);
+    const eIdx = js.indexOf(endTag);
+    if (sIdx !== -1 && eIdx !== -1 && eIdx > sIdx) {
+      const entries = posts.map(p => {
+        const label = p.title_en || p.title;
+        const tag = shortTag[p.category_key] || p.category_en || "Essay";
+        const href = "blogs/" + p.slug + (enStats.has(p.slug) ? "/en/index.html" : "/index.html");
+        return "    { label: " + JSON.stringify(label) + ", tag: " + JSON.stringify(tag) + ", href: " + JSON.stringify(href) + " },";
+      }).join("\n");
+      const replacement = [startTag, entries, "    " + endTag].join("\n");
+      const nextJs = js.slice(0, sIdx) + replacement + js.slice(eIdx + endTag.length);
+      if (nextJs !== js) {
+        fs.writeFileSync(siteJsPath, nextJs, "utf8");
+      }
+    }
+  }
+}
+
+syncHomepageAndPalette();
+
 console.log(JSON.stringify(reports, null, 2));
