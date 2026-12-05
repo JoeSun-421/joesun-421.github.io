@@ -44,20 +44,20 @@ li+li { margin-top:.5rem; }
 @media print { :root { --paper:#fff; } article { break-inside:avoid; } }
 </style></head>
 <body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
-<nav aria-label="日报导航"><a href="2026-12-04/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
+<nav aria-label="日报导航"><a href="2026-12-05/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
 <header>
-<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-04">2026-12-04</time> · 北京时间 · AI / ROBOTICS</p></header>
-<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:03，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-05">2026-12-05</time> · 北京时间 · AI / ROBOTICS</p></header>
+<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:02，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
 <section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
-<div class="timeline reading"><article class="entry"><p class="topic">实机评测 / 自动任务生成与评分</p>
-<div class="entry-head"><h3>ScaleEvals: Scaling Generalist Policy Evaluation through Reset-Free Autonomous Play</h3>
-<time class="meta" datetime="2026-11-20">2026-11-20</time></div><p class="meta">NVIDIA · CoRL 2026 主会论文 · 持续实机评测</p>
-<p><strong>方法与结果</strong>　ScaleEvals 用 VLM 根据当前场景生成任务、拆分评分条件，并将持续实机执行汇总为策略排名与技能诊断。论文在 DROID、YAM 累计超过 3,000 次 rollout；单站净吞吐由人工基线的 14.8 提至每小时 23.0 次，每百次 rollout 的主动人工投入由 4 小时降至约 5 分钟。DROID 五策略排名与独立人工评测的 Pearson 相关为 0.94。</p>
-<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单。90.7% 是逐项评分与人工的一致率，不是完整任务成功率；评分仍可能过度给分。持续执行会改变后续场景与任务难度，策略之间的比较未完全消除漂移；YAM 只做内部一致性分析，没有独立人工基线。该流程适合筛查候选，不能代替受控初态和人工抽查。</p>
-<p><a href="https://arxiv.org/abs/2611.28411">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">离线策略评测 / 回报估计 · 回顾</p>
-<div class="entry-head"><h3>RoboFQE: Rollout-Free Evaluation of Visual Robot Policies from Offline Trajectories</h3>
-<time class="meta" datetime="2026-10-13">2026-10-13</time></div><p class="meta">University of Wisconsin–Madison · CoRL 2026 主会论文 · 仿真与实机离线评测</p>
-<p><strong>方法与结果</strong>　RoboFQE 将拟合 Q 评估与预训练视觉编码器、学习式终局成功标注结合，直接从离线轨迹估计目标策略回报，不生成新评测轨迹。SO-101 的三个堆积木任务使用 150 条遥操作示范和 100 条数据采集策略轨迹；其回报估计误差 ARE 为 7.5%±5.0%（三种子、95% 置信区间半宽），策略排名 Pearson 相关为 0.90。</p>
-<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。免 rollout 指评估器不新增目标策略 rollout，不代表无需离线数据或实机真值对照。离线数据不足以覆盖目标策略状态、动作时，Q 值会外推失准；成功标注器误差和部分可观测性也会传播。三项相近堆积木任务的结果，尚未证明对离线数据中不存在的新任务也能可靠排序或校准绝对性能。</p>
-<p><a href="https://arxiv.org/html/2610.18699v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article></div></section>
+<div class="timeline reading"><article class="entry"><p class="topic">VLA 偏好优化 / 人工纠错 · 回顾</p>
+<div class="entry-head"><h3>FlowPRO: Reward-Free Reinforced Fine-Tuning of Flow-Matching VLAs via Proximalized Preference Optimization</h3>
+<time class="meta" datetime="2026-06-03">2026-06-03</time></div><p class="meta">Tencent Robotics X / 清华大学 / 福田实验室 · CoRL 2026 主会论文 · 双臂实机微调</p>
+<p><strong>方法与结果</strong>　FlowPRO 用遥操作介入与回滚构造正负轨迹，再以平滑插值提供更密集的状态级监督。RPRO 在流匹配偏好目标外加入近端约束，抑制隐式奖励的退化。π0.5 三轮微调后，四项双臂实机任务成功率为 93%–99%；其中 USB 插入为 95%±1.6 个百分点，对比 TPO 的 91%±2.4，均为三训练种子、每种子 100 次随机 rollout。</p>
+<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单；名单中的标题略短，原文链接采用预印本全名。无需显式奖励模型不等于无需监督，何时介入、回滚多远仍由人工决定。实验限于单一双臂平台和四项任务，插值与混合训练的收益尚不能外推到移动、灵巧操作或任意未见任务，也不能据此称为自主递归改进。</p>
+<p><a href="https://arxiv.org/html/2606.05468v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">仿真辅助评测 / 场景条件与不确定性 · 回顾</p>
+<div class="entry-head"><h3>SCAPE: Scenario-Conditioned Simulation-Augmented Policy Evaluation</h3>
+<time class="meta" datetime="2026-08-19">2026-08-19</time></div><p class="meta">UCLA / Seoul National University / USC / NC State · CoRL 2026 主会论文 · 驾驶仿真与四足实机</p>
+<p><strong>方法与结果</strong>　SCAPE 用少量配对仿真、真实样本纠正仿真标签偏差，再结合大量仿真 rollout 训练场景级性能预测器，并以 conformal prediction 校准区间。Unitree Go2 在五种含平地与坡地的场景中测试，对速度、偏航性能指标的预测 MAE 相比最强基线分别降低 11.3% 和 8.7%。它评估的是某种场景下策略会表现如何，而非只报总体均值。</p>
+<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。上述百分比是性能预测误差的降低，不是机器人控制成功率或跟踪性能的同比提升。split conformal 在校准与测试场景可交换时提供边际覆盖，当前区间宽度不随场景变化，不能解释为每个危险场景都有条件保证；分布漂移和有限实机场景仍需额外验证。</p>
+<p><a href="https://arxiv.org/html/2608.19425v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article></div></section>
 </main></body></html>
