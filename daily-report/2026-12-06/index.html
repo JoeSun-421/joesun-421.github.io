@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>intern daily report · Daily Report</title><style>
+:root { color-scheme:light; --paper:#f3f2ed; --ink:#191917; --muted:#5c5b55;
+  --line:#cecdc4; --white:#fdfdfa;
+  --serif:Georgia,"Noto Serif CJK SC",serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Noto Sans Mono CJK SC",monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:.9rem/1.75 var(--mono); }
+main { width:min(48rem,100%); padding:clamp(1.25rem,3.5vw,3rem); }
+.masthead { display:flex; justify-content:space-between; align-items:baseline;
+  gap:.5rem 1.5rem; flex-wrap:wrap; margin-bottom:2rem; }
+.brand { font:400 clamp(1.75rem,4vw,2.25rem)/1.2 var(--serif); text-decoration:none; }
+nav { display:flex; gap:.45rem 1rem; flex-wrap:wrap; font-size:.85rem; }
+header { margin-bottom:2rem; }
+.meta, .topic { font-size:.8rem; color:var(--muted); }
+.topic { margin:0 0 .3rem; }
+h1,h2,h3 { line-height:1.4; }
+h1,h2 { font-family:var(--serif); font-weight:400; }
+h1 { font-size:clamp(1.8rem,5vw,2.6rem); margin:.55rem 0 .25rem; }
+h2 { font-size:1.38rem; margin:0; }
+h3 { font-size:1rem; margin:0; overflow-wrap:anywhere; }
+a { color:inherit; text-underline-offset:.3em; overflow-wrap:anywhere; }
+a:hover { text-decoration-thickness:2px; }
+a:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+section { display:grid; gap:.9rem; margin-bottom:2.25rem; }
+.timeline { display:grid; gap:1rem; margin-left:.3rem; padding-left:1.1rem;
+  border-left:1px solid var(--line); }
+.entry { position:relative; display:grid; gap:.45rem; min-width:0; padding:.75rem;
+  border:1px solid var(--line); background:var(--white); }
+.entry::before { content:""; position:absolute; width:.4rem; height:.4rem;
+  top:1.1rem; left:calc(-1.1rem - .24rem); background:var(--ink);
+  border-radius:50%; }
+.reading .entry:first-child { border-color:var(--ink); box-shadow:3px 3px 0 var(--ink); }
+.entry-head { display:flex; justify-content:space-between; align-items:baseline;
+  flex-wrap:wrap; gap:.1rem .85rem; }
+time { font-variant-numeric:tabular-nums; }
+p { margin:0; max-width:65ch; }
+ul { margin:0; padding-inline-start:1.2rem; }
+li+li { margin-top:.5rem; }
+.archive { list-style:none; padding-inline-start:1.1rem; }
+.archive li { margin:0; }
+@media print { :root { --paper:#fff; } article { break-inside:avoid; } }
+</style></head>
+<body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
+<nav aria-label="日报导航"><a href="../">最新一期</a><a href="../archive/">日报归档</a></nav></div>
+<header>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-06">2026-12-06</time> · 北京时间 · AI / ROBOTICS</p></header>
+<section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:02，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
+<section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
+<div class="timeline reading"><article class="entry"><p class="topic">世界模型 / 失败搜索与策略改进 · 回顾</p>
+<div class="entry-head"><h3>StressDream: Steering Video World Models for Robust Policy Evaluation and Improvement</h3>
+<time class="meta" datetime="2026-10-06">2026-10-06</time></div><p class="meta">CMU / NVIDIA Research / Stanford / University of Washington · CoRL 2026 主会论文 · 视频世界模型与机器人策略评测</p>
+<p><strong>方法与结果</strong>　StressDream 优化视频扩散世界模型的初始噪声，用 VLM 语义目标搜索指定失败，并以高斯典型集约束抑制离分布生成。策略实验没有直接把生成视频当演示，而是用失败想象给每任务 40 条成功演示调权，再微调 π0.5-droid。论文汇总操作任务成功率由 39% 提至 71%，每任务评估 20 次 rollout。</p>
+<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单，日期为 arXiv v2。所谓合理性是相对学习到的世界模型分布：既不能修正底座的物理幻觉，也不能找到分布未覆盖的真实失败。噪声优化只是局部搜索，不是穷尽最坏情况；视频中的失败也不等于实际事故概率。生成仍可能每段耗时数分钟，不能直接视为实时闭环或严格递归自我改进。</p>
+<p><a href="https://arxiv.org/html/2606.00267v2">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">机器人奖励 / 置信门控与长任务 · 回顾</p>
+<div class="entry-head"><h3>RARM: Confidence-Gated Progress Reward Modeling for RL in Manipulation</h3>
+<time class="meta" datetime="2026-10-12">2026-10-12</time></div><p class="meta">NUS Human-Centered Robotic Lab / Booking.com / Cambridge / 南京大学 · CoRL 2026 主会论文 · 仿真与双臂实机 RL</p>
+<p><strong>方法与结果</strong>　RARM 先在通用视频上训练视觉片段比较器，再用一条成功参考演示定位 rollout 进度；只给高置信度的向前推进奖励，低置信匹配或重复访问同一进度不再给分。π0 配合 DSRL 的双臂叠衣实验中，90 次实机训练后成功 25/30 次，同预算稀疏奖励为 7/30、RoboMeter 为 9/30，体现了抑制错误进度奖励的作用。</p>
+<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份，结果按 arXiv v5 核对。方法仍需预训练比较器、一条成功演示和真实 RL 交互，不能理解为无训练、无数据。30 次评估及四项实机任务不构成开放环境保证；RGB 难分辨接触、抓取稳定性等细节，视角与形态大幅变化、循环阶段或多种解法也会限制单参考进度估计。</p>
+<p><a href="https://arxiv.org/html/2606.22027v5">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article></div></section>
+</main></body></html>

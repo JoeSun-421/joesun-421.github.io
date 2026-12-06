@@ -44,20 +44,20 @@ li+li { margin-top:.5rem; }
 @media print { :root { --paper:#fff; } article { break-inside:avoid; } }
 </style></head>
 <body><main><div class="masthead"><a class="brand" href="/daily-report/" lang="en">Daily Report</a>
-<nav aria-label="日报导航"><a href="2026-12-05/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
+<nav aria-label="日报导航"><a href="2026-12-06/">本期固定链接</a><a href="archive/">日报归档</a></nav></div>
 <header>
-<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-05">2026-12-05</time> · 北京时间 · AI / ROBOTICS</p></header>
+<h1>intern daily report</h1><p class="meta"><time datetime="2026-12-06">2026-12-06</time> · 北京时间 · AI / ROBOTICS</p></header>
 <section aria-labelledby="work"><h2 id="work">已完成的工作</h2><ul><li><strong>Agent 运行时长</strong>。截至北京时间 20:02，本机 Codex 已结束轮次累计运行 0 小时 0 分钟，并行会话分别累计，包含轮次内工具执行时间。另有 1 轮缺少完整起止记录，未计入。</li></ul></section>
 <section aria-labelledby="reading"><h2 id="reading">Research Picks</h2>
-<div class="timeline reading"><article class="entry"><p class="topic">VLA 偏好优化 / 人工纠错 · 回顾</p>
-<div class="entry-head"><h3>FlowPRO: Reward-Free Reinforced Fine-Tuning of Flow-Matching VLAs via Proximalized Preference Optimization</h3>
-<time class="meta" datetime="2026-06-03">2026-06-03</time></div><p class="meta">Tencent Robotics X / 清华大学 / 福田实验室 · CoRL 2026 主会论文 · 双臂实机微调</p>
-<p><strong>方法与结果</strong>　FlowPRO 用遥操作介入与回滚构造正负轨迹，再以平滑插值提供更密集的状态级监督。RPRO 在流匹配偏好目标外加入近端约束，抑制隐式奖励的退化。π0.5 三轮微调后，四项双臂实机任务成功率为 93%–99%；其中 USB 插入为 95%±1.6 个百分点，对比 TPO 的 91%±2.4，均为三训练种子、每种子 100 次随机 rollout。</p>
-<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单；名单中的标题略短，原文链接采用预印本全名。无需显式奖励模型不等于无需监督，何时介入、回滚多远仍由人工决定。实验限于单一双臂平台和四项任务，插值与混合训练的收益尚不能外推到移动、灵巧操作或任意未见任务，也不能据此称为自主递归改进。</p>
-<p><a href="https://arxiv.org/html/2606.05468v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">仿真辅助评测 / 场景条件与不确定性 · 回顾</p>
-<div class="entry-head"><h3>SCAPE: Scenario-Conditioned Simulation-Augmented Policy Evaluation</h3>
-<time class="meta" datetime="2026-08-19">2026-08-19</time></div><p class="meta">UCLA / Seoul National University / USC / NC State · CoRL 2026 主会论文 · 驾驶仿真与四足实机</p>
-<p><strong>方法与结果</strong>　SCAPE 用少量配对仿真、真实样本纠正仿真标签偏差，再结合大量仿真 rollout 训练场景级性能预测器，并以 conformal prediction 校准区间。Unitree Go2 在五种含平地与坡地的场景中测试，对速度、偏航性能指标的预测 MAE 相比最强基线分别降低 11.3% 和 8.7%。它评估的是某种场景下策略会表现如何，而非只报总体均值。</p>
-<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份。上述百分比是性能预测误差的降低，不是机器人控制成功率或跟踪性能的同比提升。split conformal 在校准与测试场景可交换时提供边际覆盖，当前区间宽度不随场景变化，不能解释为每个危险场景都有条件保证；分布漂移和有限实机场景仍需额外验证。</p>
-<p><a href="https://arxiv.org/html/2608.19425v1">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article></div></section>
+<div class="timeline reading"><article class="entry"><p class="topic">世界模型 / 失败搜索与策略改进 · 回顾</p>
+<div class="entry-head"><h3>StressDream: Steering Video World Models for Robust Policy Evaluation and Improvement</h3>
+<time class="meta" datetime="2026-10-06">2026-10-06</time></div><p class="meta">CMU / NVIDIA Research / Stanford / University of Washington · CoRL 2026 主会论文 · 视频世界模型与机器人策略评测</p>
+<p><strong>方法与结果</strong>　StressDream 优化视频扩散世界模型的初始噪声，用 VLM 语义目标搜索指定失败，并以高斯典型集约束抑制离分布生成。策略实验没有直接把生成视频当演示，而是用失败想象给每任务 40 条成功演示调权，再微调 π0.5-droid。论文汇总操作任务成功率由 39% 提至 71%，每任务评估 20 次 rollout。</p>
+<p><strong>证据范围</strong>　主会身份已查 CoRL 官方录用名单，日期为 arXiv v2。所谓合理性是相对学习到的世界模型分布：既不能修正底座的物理幻觉，也不能找到分布未覆盖的真实失败。噪声优化只是局部搜索，不是穷尽最坏情况；视频中的失败也不等于实际事故概率。生成仍可能每段耗时数分钟，不能直接视为实时闭环或严格递归自我改进。</p>
+<p><a href="https://arxiv.org/html/2606.00267v2">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article><article class="entry"><p class="topic">机器人奖励 / 置信门控与长任务 · 回顾</p>
+<div class="entry-head"><h3>RARM: Confidence-Gated Progress Reward Modeling for RL in Manipulation</h3>
+<time class="meta" datetime="2026-10-12">2026-10-12</time></div><p class="meta">NUS Human-Centered Robotic Lab / Booking.com / Cambridge / 南京大学 · CoRL 2026 主会论文 · 仿真与双臂实机 RL</p>
+<p><strong>方法与结果</strong>　RARM 先在通用视频上训练视觉片段比较器，再用一条成功参考演示定位 rollout 进度；只给高置信度的向前推进奖励，低置信匹配或重复访问同一进度不再给分。π0 配合 DSRL 的双臂叠衣实验中，90 次实机训练后成功 25/30 次，同预算稀疏奖励为 7/30、RoboMeter 为 9/30，体现了抑制错误进度奖励的作用。</p>
+<p><strong>证据范围</strong>　CoRL 官方名单确认主会身份，结果按 arXiv v5 核对。方法仍需预训练比较器、一条成功演示和真实 RL 交互，不能理解为无训练、无数据。30 次评估及四项实机任务不构成开放环境保证；RGB 难分辨接触、抓取稳定性等细节，视角与形态大幅变化、循环阶段或多种解法也会限制单参考进度估计。</p>
+<p><a href="https://arxiv.org/html/2606.22027v5">阅读原文</a> <span aria-hidden="true">↗</span> · <a href="https://www.corl.org/program/accepted-papers">会议录用依据</a></p></article></div></section>
 </main></body></html>
