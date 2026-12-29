@@ -156,15 +156,17 @@
     var bh = Math.round(rect.height);
     if (bw < 60 || bh < 60) return;
 
-    if (sheet._lastW === bw && sheet._lastH === bh) return;
+    var isCompact = window.innerWidth <= 640;
+    if (sheet._lastW === bw && sheet._lastH === bh && sheet._lastCompact === isCompact) return;
     sheet._lastW = bw;
     sheet._lastH = bh;
+    sheet._lastCompact = isCompact;
 
     if (!sheet._tornSeed) {
       sheet._tornSeed = ((Date.now() & 0xfffffff) ^ Math.imul(idx + 1, 2654435761) ^ Math.floor(Math.random() * 1e9)) >>> 0;
     }
 
-    var pad = 28;
+    var pad = isCompact ? 18 : 28;
     var svgW = bw + pad * 2;
     var svgH = bh + pad * 2;
     var isTall = bh > 2200;
@@ -173,13 +175,13 @@
     var rngBack1 = mulberry32(sheet._tornSeed ^ 0x9E3779B9);
     var rngBack2 = mulberry32(sheet._tornSeed ^ 0x85EBCA6B);
 
-    var mainTilt = (rngMain() - 0.5) * 0.85;
-    var back1Rot = (rngBack1() > 0.5 ? 1 : -1) * (1.15 + rngBack1() * 1.45);
-    var back1Dx = (rngBack1() - 0.5) * 24;
-    var back1Dy = 6 + rngBack1() * 12;
-    var back2Rot = -Math.sign(back1Rot) * (0.75 + rngBack2() * 1.15);
-    var back2Dx = (rngBack2() - 0.5) * 20;
-    var back2Dy = -(4 + rngBack2() * 8);
+    var mainTilt = (rngMain() - 0.5) * (isCompact ? 0.55 : 0.85);
+    var back1Rot = (rngBack1() > 0.5 ? 1 : -1) * (isCompact ? (0.75 + rngBack1() * 0.85) : (1.15 + rngBack1() * 1.45));
+    var back1Dx = (rngBack1() - 0.5) * (isCompact ? 12 : 24);
+    var back1Dy = (isCompact ? 4 : 6) + rngBack1() * (isCompact ? 7 : 12);
+    var back2Rot = -Math.sign(back1Rot) * (isCompact ? (0.55 + rngBack2() * 0.7) : (0.75 + rngBack2() * 1.15));
+    var back2Dx = (rngBack2() - 0.5) * (isCompact ? 10 : 20);
+    var back2Dy = -((isCompact ? 3 : 4) + rngBack2() * (isCompact ? 5 : 8));
 
     if (isTall) {
       back1Rot *= 0.2;
@@ -187,9 +189,10 @@
       mainTilt = 0;
     }
 
-    var pathBack1 = buildTornSheetPath(svgW, svgH, pad - 3, rngBack1, 1.32);
-    var pathBack2 = buildTornSheetPath(svgW, svgH, pad - 1, rngBack2, 1.22);
-    var pathMain = buildTornSheetPath(svgW, svgH, pad, rngMain, 1.14);
+    var roughScale = isCompact ? 0.78 : 1.0;
+    var pathBack1 = buildTornSheetPath(svgW, svgH, pad - (isCompact ? 2 : 3), rngBack1, 1.32 * roughScale);
+    var pathBack2 = buildTornSheetPath(svgW, svgH, pad - 1, rngBack2, 1.22 * roughScale);
+    var pathMain = buildTornSheetPath(svgW, svgH, pad, rngMain, 1.14 * roughScale);
 
     var svg = sheet.querySelector(":scope > .torn-paper-backdrop");
     if (!svg) {
@@ -296,12 +299,12 @@
     var palList = colors[kind];
     var pal = palList[Math.floor(rng() * palList.length)];
 
-    // Irregular asymmetric organic blob (never circular, never rigid polygon)
+    // Irregular asymmetric organic blob (elongated caustic pools, organic dapples, soft shimmering specks)
     var lobes = kind === "pool" ? (5 + Math.floor(rng() * 3)) : (4 + Math.floor(rng() * 4));
     var baseRot = rng() * Math.PI * 2;
-    var stretchX = 0.65 + rng() * 0.75;
-    var stretchY = 0.65 + rng() * 0.55;
-    var baseRadius = kind === "pool" ? size * 0.24 : (kind === "dapple" ? size * 0.21 : size * 0.16);
+    var stretchX = kind === "mote" ? (0.55 + rng() * 0.95) : (0.62 + rng() * 0.82);
+    var stretchY = kind === "mote" ? (0.50 + rng() * 0.65) : (0.60 + rng() * 0.60);
+    var baseRadius = kind === "pool" ? size * 0.24 : (kind === "dapple" ? size * 0.21 : size * 0.15);
     var radii = [];
     var angles = [];
     for (var i = 0; i < lobes; i++) {

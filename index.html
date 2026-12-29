@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#E6F2FF">
-  <meta name="description" content="Zhaoyuan Sun — Computer Science student at The Chinese University of Hong Kong.">
+  <meta name="description" content="Zhaoyuan Sun (Joe Sun) — Computer Science undergraduate at The Chinese University of Hong Kong.">
   <title>Zhaoyuan Sun — Personal Homepage</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231D4ED8%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2255%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2228%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="assets/vendor/aetherfield/fonts.css">
@@ -19,27 +19,63 @@
     <canvas id="blue-lights" class="blue-lights-canvas" aria-hidden="true"></canvas>
 
     <!-- =========================================================
-         SHEET 01: HOME COVER
+         SHEET 01: HOME — PERSONAL INTRODUCTION
          ========================================================= -->
-    <section class="deck-scene is-active is-entered" id="overview" data-label="Sheet 1: Home">
+    <section class="deck-scene is-active is-entered" id="overview" data-label="Sheet 1 of 2: Zhaoyuan Sun — Profile">
       <div class="scene-stage">
         <div class="torn-sheet">
-          <div class="torn-sheet-body">
-            <div class="cover-sheet">
-              <h1 class="cover-name" tabindex="-1" data-anim style="--d:40ms">Zhaoyuan Sun</h1>
-              <p class="cover-bio" data-anim style="--d:110ms">
-                Computer Science student at The Chinese University of Hong Kong. Building software and intelligent systems, writing essays, and learning by making things.
+          <div class="torn-sheet-body profile-sheet-body">
+            <header class="profile-head" data-anim style="--d:30ms">
+              <div class="profile-identity">
+                <h1 class="cover-name" tabindex="-1">Zhaoyuan Sun</h1>
+                <p class="profile-subline">Joe Sun · Computer Science, CUHK</p>
+              </div>
+              <span class="profile-place">Hong Kong</span>
+            </header>
+
+            <div class="profile-bio" data-anim style="--d:95ms">
+              <p>
+                I'm an undergraduate in Computer Science at The Chinese University of Hong Kong. I enjoy building software from first principles, turning ideas into clear essays and interactive visual guides, and meeting people who care about making thoughtful things.
               </p>
-              <div class="editorial-links" data-anim style="--d:180ms">
+            </div>
+
+            <section class="profile-ledger" aria-label="Education and honours" data-anim style="--d:160ms">
+              <ol class="timeline-list">
+                <li class="timeline-row">
+                  <span class="timeline-date">2025 — present</span>
+                  <div class="timeline-body">
+                    <h2>The Chinese University of Hong Kong</h2>
+                    <p>BEng in Computer Science</p>
+                  </div>
+                </li>
+                <li class="timeline-row">
+                  <span class="timeline-date">Jun — Jul 2026</span>
+                  <div class="timeline-body">
+                    <h2>Yao Class AI+X Computing Acceleration</h2>
+                    <p>Joint CUHK–Tsinghua University programme</p>
+                  </div>
+                </li>
+                <li class="timeline-row">
+                  <span class="timeline-date">2025</span>
+                  <div class="timeline-body">
+                    <h2>CUHK Admission Scholarship</h2>
+                    <p>Awarded upon admission to CUHK in recognition of academic achievement</p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+
+            <footer class="sheet-whisper profile-footer" data-anim style="--d:220ms">
+              <div class="editorial-links">
                 <a class="editorial-link" href="#blogs" data-goto-scene="1">Blogs <span class="arrow" aria-hidden="true">→</span></a>
                 <a class="editorial-link" href="https://github.com/JoeSun-421">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
               </div>
-            </div>
-
-            <div class="sheet-whisper" data-anim style="--d:240ms">
-              <span>01 / 04</span>
-              <button type="button" class="whisper-cue" data-goto-scene="1">Scroll or press ← → to turn page</button>
-            </div>
+              <div class="whisper-meta">
+                <span>01 / 02</span>
+                <span class="whisper-sep" aria-hidden="true">·</span>
+                <button type="button" class="whisper-cue" data-goto-scene="1"><span class="cue-desktop">Scroll or ← → for Blogs</span><span class="cue-mobile">Swipe or tap for Blogs</span></button>
+              </div>
+            </footer>
           </div>
         </div>
       </div>
@@ -48,7 +84,7 @@
     <!-- =========================================================
          SHEET 02: BLOGS
          ========================================================= -->
-    <section class="deck-scene" id="blogs" data-label="Sheet 2: Blogs" aria-hidden="true">
+    <section class="deck-scene" id="blogs" data-label="Sheet 2 of 2: Blogs" aria-hidden="true">
       <div class="scene-stage scene-stage--wide">
         <div class="torn-sheet">
           <div class="torn-sheet-body">
@@ -134,82 +170,14 @@
             </div>
             <!-- AUTO:LATEST_WRITING_END -->
 
-            <div class="sheet-whisper" data-anim style="--d:180ms">
-              <span>02 / 04</span>
-              <button type="button" class="whisper-cue" data-goto-scene="2">Continue to Background ↓</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SHEET 03: BACKGROUND
-         ========================================================= -->
-    <section class="deck-scene" id="background" data-label="Sheet 3: Background" aria-hidden="true">
-      <div class="scene-stage">
-        <div class="torn-sheet">
-          <div class="torn-sheet-body">
-            <div class="sheet-header-row" data-anim style="--d:30ms">
-              <h2 class="sheet-heading" tabindex="-1">Background</h2>
-            </div>
-
-            <ol class="timeline-list">
-              <li class="timeline-row" data-anim style="--d:80ms">
-                <span class="timeline-date">2025 — present</span>
-                <div class="timeline-body">
-                  <h3>The Chinese University of Hong Kong</h3>
-                  <p>BEng in Computer Science. Studying computer systems, machine learning, and software engineering in Hong Kong.</p>
-                </div>
-              </li>
-              <li class="timeline-row" data-anim style="--d:140ms">
-                <span class="timeline-date">Jun — Jul 2026</span>
-                <div class="timeline-body">
-                  <h3>Yao Class AI+X Computing Acceleration</h3>
-                  <p>Joint CUHK–Tsinghua University programme exploring computing acceleration and interdisciplinary AI systems.</p>
-                </div>
-              </li>
-              <li class="timeline-row" data-anim style="--d:200ms">
-                <span class="timeline-date">2025</span>
-                <div class="timeline-body">
-                  <h3>CUHK Admission Scholarship</h3>
-                  <p>Awarded upon admission to The Chinese University of Hong Kong in recognition of academic achievement.</p>
-                </div>
-              </li>
-            </ol>
-
-            <div class="sheet-whisper" data-anim style="--d:240ms">
-              <span>03 / 04</span>
-              <button type="button" class="whisper-cue" data-goto-scene="3">Continue to Connect ↓</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SHEET 04: CONNECT
-         ========================================================= -->
-    <section class="deck-scene" id="contact" data-label="Sheet 4: Connect" aria-hidden="true">
-      <div class="scene-stage">
-        <div class="torn-sheet">
-          <div class="torn-sheet-body">
-            <div class="connect-sheet">
-              <h2 class="connect-quote" tabindex="-1" data-anim style="--d:40ms">Always happy to meet people building interesting things.</h2>
-              <p class="connect-sub" data-anim style="--d:110ms">
-                Find my recent code and experiments on GitHub, or read through my interactive reports and technical essays.
-              </p>
-              <div class="editorial-links" data-anim style="--d:170ms">
-                <a class="editorial-link" href="https://github.com/JoeSun-421">github.com/JoeSun-421 <span class="arrow" aria-hidden="true">↗</span></a>
-                <a class="editorial-link" href="blogs/">All Blogs <span class="arrow" aria-hidden="true">↗</span></a>
-                <a class="editorial-link" href="#overview" data-goto-scene="0">Back to cover <span class="arrow" aria-hidden="true">↑</span></a>
+            <footer class="sheet-whisper" data-anim style="--d:170ms">
+              <button type="button" class="whisper-cue" data-goto-scene="0">← Back to Profile</button>
+              <div class="whisper-meta">
+                <span>02 / 02</span>
+                <span class="whisper-sep" aria-hidden="true">·</span>
+                <span>© 2026 Zhaoyuan Sun</span>
               </div>
-            </div>
-
-            <div class="sheet-whisper" data-anim style="--d:230ms">
-              <span>04 / 04</span>
-              <span>© 2026 Zhaoyuan Sun</span>
-            </div>
+            </footer>
           </div>
         </div>
       </div>

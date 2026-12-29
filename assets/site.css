@@ -226,7 +226,7 @@ html.is-deck-mode .deck-scene.is-entered [data-anim] {
 
 .scene-stage {
   width: 100%;
-  max-width: 900px;
+  max-width: 920px;
   margin: auto;
   display: flex;
   flex-direction: column;
@@ -342,19 +342,29 @@ html.is-deck-mode .deck-scene.is-entered [data-anim] {
 
 /* Quiet Paper Colophon Line at Bottom of Each Sheet */
 .sheet-whisper {
-  margin-top: clamp(28px, 4.8vh, 52px);
-  padding-top: 14px;
+  margin-top: clamp(20px, 3.4vh, 36px);
+  padding-top: 15px;
   border-top: 1px solid var(--rule);
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: 10px 24px;
   font-family: var(--font-mono);
   font-size: 0.74rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   flex: 0 0 auto;
+}
+
+.whisper-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.whisper-sep {
+  color: var(--rule-strong);
 }
 
 .whisper-cue {
@@ -372,29 +382,75 @@ html.is-deck-mode .deck-scene.is-entered [data-anim] {
 }
 
 /* =========================================================
-   SHEET 01: COVER (SINGLE CLEAN EDITORIAL COMPOSITION)
+   SHEET 01: PERSONAL PROFILE / BIO (HOME)
    ========================================================= */
-.cover-sheet {
-  padding-block: clamp(18px, 3.8vh, 42px) clamp(6px, 1.5vh, 14px);
+.profile-sheet-body {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(29, 78, 216, 0.20) transparent;
+}
+
+.profile-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: clamp(18px, 2.8vh, 26px);
+}
+
+.profile-identity {
+  min-width: 0;
 }
 
 .cover-name {
-  margin: 0 0 22px;
+  margin: 0 0 6px;
   font-family: var(--font-serif);
-  font-size: clamp(3.2rem, 6.8vw, 5.4rem);
+  font-size: clamp(2.85rem, 5.6vw, 4.5rem);
   font-weight: 400;
-  line-height: 1.02;
+  line-height: 1.03;
   letter-spacing: -0.04em;
   color: var(--ink);
 }
 
-.cover-bio {
-  margin: 0 0 36px;
-  max-width: 48ch;
-  font-size: clamp(1.04rem, 1.35vw, 1.2rem);
+.profile-subline {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.80rem;
+  color: var(--cobalt);
+  letter-spacing: -0.005em;
+}
+
+.profile-place {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+
+.profile-bio {
+  margin-bottom: clamp(20px, 3.2vh, 30px);
+}
+
+.profile-bio p {
+  margin: 0;
+  max-width: 64ch;
+  font-size: clamp(1rem, 1.22vw, 1.11rem);
   line-height: 1.72;
   color: var(--body);
   text-wrap: pretty;
+}
+
+.cue-mobile {
+  display: none;
+}
+
+.profile-ledger {
+  flex: 0 0 auto;
+}
+
+.profile-footer {
+  margin-top: clamp(20px, 3.2vh, 32px);
 }
 
 /* =========================================================
@@ -578,76 +634,51 @@ html.is-deck-mode .deck-scene.is-entered [data-anim] {
 }
 
 /* =========================================================
-   SHEET 03: BACKGROUND (CLEAN EDITORIAL CHRONOLOGY)
+   EDUCATION & HONOURS LEDGER (INSIDE SHEET 01)
    ========================================================= */
 .timeline-list {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0;
   border-top: 1px solid var(--rule);
 }
 
 .timeline-row {
   display: grid;
-  grid-template-columns: 165px minmax(0, 1fr);
-  gap: 10px 32px;
-  padding: clamp(18px, 2.8vh, 28px) 0;
+  grid-template-columns: 156px minmax(0, 1fr);
+  gap: 6px 28px;
+  padding: clamp(12px, 1.9vh, 18px) 0;
   border-bottom: 1px solid var(--rule);
   align-items: baseline;
 }
 
 .timeline-row:last-child {
   border-bottom: 0;
-  padding-bottom: 6px;
+  padding-bottom: 2px;
 }
 
 .timeline-date {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--cobalt);
   font-variant-numeric: tabular-nums;
 }
 
+.timeline-body h2,
 .timeline-body h3 {
-  margin: 0 0 6px;
+  margin: 0 0 2px;
   font-family: var(--font-sans);
-  font-size: 1.14rem;
+  font-size: 1.02rem;
   font-weight: 600;
-  letter-spacing: -0.018em;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
 .timeline-body p {
   margin: 0;
-  max-width: 54ch;
-  font-size: 0.94rem;
-  line-height: 1.64;
-  color: var(--secondary);
-}
-
-/* =========================================================
-   SHEET 04: CONNECT
-   ========================================================= */
-.connect-sheet {
-  padding-block: clamp(14px, 3.2vh, 36px) clamp(8px, 1.8vh, 18px);
-}
-
-.connect-quote {
-  margin: 0 0 20px;
-  max-width: 24ch;
-  font-family: var(--font-serif);
-  font-size: clamp(2.1rem, 4.2vw, 3.4rem);
-  font-weight: 400;
-  line-height: 1.12;
-  letter-spacing: -0.036em;
-  color: var(--ink);
-}
-
-.connect-sub {
-  margin: 0 0 34px;
-  max-width: 50ch;
-  font-size: 1.02rem;
-  line-height: 1.68;
+  max-width: 56ch;
+  font-size: 0.88rem;
+  line-height: 1.54;
   color: var(--secondary);
 }
 
@@ -728,29 +759,47 @@ body.is-static-page {
 
 @media (max-width: 640px) {
   html.is-deck-mode .deck-scene {
-    padding: 20px 18px;
+    padding: 24px 24px;
   }
 
   .torn-sheet {
-    max-height: calc(100dvh - 44px);
+    max-height: calc(100dvh - 48px);
+  }
+
+  .torn-paper-backdrop {
+    inset: -18px;
+    width: calc(100% + 36px);
+    height: calc(100% + 36px);
   }
 
   .torn-sheet-body {
-    padding: 24px 20px 20px;
+    padding: 22px 18px 20px;
+  }
+
+  .cue-desktop {
+    display: none;
+  }
+
+  .cue-mobile {
+    display: inline;
   }
 
   .cover-name {
-    font-size: clamp(2.5rem, 12vw, 3.4rem);
+    font-size: clamp(2.35rem, 11vw, 3.1rem);
+    margin-bottom: 6px;
+  }
+
+  .profile-bio p {
+    font-size: 0.94rem;
+  }
+
+  .profile-head {
+    align-items: flex-start;
     margin-bottom: 14px;
   }
 
-  .cover-bio {
-    font-size: 0.96rem;
-    margin-bottom: 24px;
-  }
-
   .sheet-whisper {
-    margin-top: 20px;
+    margin-top: 18px;
     font-size: 0.7rem;
   }
 

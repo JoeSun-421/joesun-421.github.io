@@ -130,10 +130,10 @@
       if (e.defaultPrevented) return;
       var tag = (document.activeElement && document.activeElement.tagName || "").toUpperCase();
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === "ArrowDown" && !document.activeElement.closest(".blogs-pane"))) {
+      if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === "ArrowDown" && !document.activeElement.closest(".blogs-pane, .profile-sheet-body"))) {
         e.preventDefault();
         goToScene(current + 1, false, true);
-      } else if (e.key === "ArrowLeft" || e.key === "PageUp" || (e.key === "ArrowUp" && !document.activeElement.closest(".blogs-pane"))) {
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp" || (e.key === "ArrowUp" && !document.activeElement.closest(".blogs-pane, .profile-sheet-body"))) {
         e.preventDefault();
         goToScene(current - 1, false, true);
       } else if (e.key === "Home") {
@@ -152,7 +152,7 @@
     var WHEEL_THRESH = 88;
 
     window.addEventListener("wheel", function (e) {
-      var pane = e.target && e.target.closest ? e.target.closest(".blogs-pane") : null;
+      var pane = e.target && e.target.closest ? e.target.closest(".blogs-pane, .profile-sheet-body") : null;
       if (pane && pane.scrollHeight > pane.clientHeight + 4) {
         var canUp = e.deltaY < 0 && pane.scrollTop > 1;
         var canDown = e.deltaY > 0 && (pane.scrollTop + pane.clientHeight < pane.scrollHeight - 1);

@@ -862,6 +862,22 @@ html.has-reveal .reveal-item.is-revealed {
   .pager-link.is-next { grid-column: 1; text-align: left; }
 }
 
+@media (max-width: 640px) {
+  .sheet-page {
+    padding: 24px 24px 48px;
+  }
+
+  .torn-paper-backdrop {
+    inset: -18px;
+    width: calc(100% + 36px);
+    height: calc(100% + 36px);
+  }
+
+  .torn-sheet-body {
+    padding: 24px 18px 26px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   html.has-reveal .reveal-item { opacity: 1 !important; transform: none !important; }
