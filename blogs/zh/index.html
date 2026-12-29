@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#96C9FF">
+<meta name="theme-color" content="#E6F2FF">
 <meta name="description" content="关于模型、推理与具身执行的交互式报告与研究笔记。">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
@@ -9,7 +9,7 @@
 <meta property="og:description" content="关于模型、推理与具身执行的交互式报告与研究笔记。">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/zh/">
 <title>Blogs — Zhaoyuan Sun</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231F53BD%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2255%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2228%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231D4ED8%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2255%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2228%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/zh/">
 <link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/">
 <link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/zh/">
@@ -23,23 +23,20 @@
 <link rel="stylesheet" href="../../assets/vendor/aetherfield/fonts.css">
 <link rel="stylesheet" href="../blog.css">
 </head><body id="top" class="page-index">
-<canvas id="sky-field" class="sky-canvas" aria-hidden="true"></canvas>
-<main class="sheet-page"><div class="bp-paper-sheet">
-<svg class="torn-edge torn-edge--top" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,18 L0,11 L26,6 L58,12 L94,4 L132,10 L176,5 L218,13 L264,7 L312,3 L356,11 L402,6 L448,12 L496,4 L544,9 L592,5 L638,13 L686,6 L734,11 L782,3 L828,9 L874,5 L922,12 L968,6 L1016,11 L1062,4 L1110,10 L1156,5 L1200,11 L1200,18 Z"/></svg>
-<div class="bp-sheet-inner">
-<div class="bp-head">
+<canvas id="blue-lights" class="blue-lights-canvas" aria-hidden="true"></canvas>
+<main class="sheet-page"><div class="torn-sheet"><div class="torn-sheet-body">
+<div class="paper-nav-row">
 <div class="trail-links"><a href="../../index.html">← Home</a></div>
 <div class="lang-switch" role="group" aria-label="切换语言"><a href="../index.html" data-lang="en">EN</a><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a></div>
 </div>
 <header class="index-header">
-<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>BLOGS &amp; INTERACTIVE DECKS</div>
 <h1>Blogs</h1>
 <p>交互式视觉报告、实证审计与技术长文。</p>
 <div class="filter-bar" role="group" aria-label="按文章类型筛选"><button type="button" class="filter-btn" data-filter="all" aria-pressed="true">全部 (9)</button><button type="button" class="filter-btn" data-filter="interactive" aria-pressed="false">交互报告</button><button type="button" class="filter-btn" data-filter="audit" aria-pressed="false">实证审计</button><button type="button" class="filter-btn" data-filter="proposal" aria-pressed="false">方法提案</button><button type="button" class="filter-btn" data-filter="review" aria-pressed="false">机制综述</button></div>
 </header>
 <ol class="post-list"><li class="post-item" data-category="interactive">
 <a class="post-card" href="../reasoning-in-motion/index.html">
-<div class="post-item-aside"><time datetime="2026-12-26">2026-12-26</time><span class="post-item-stats">交互视觉导览 + 长文</span><span class="post-badge is-interactive">交互长文</span></div>
+<div class="post-item-aside"><time datetime="2026-12-26">2026-12-26</time><span class="post-kind-label">交互长文</span><span class="post-item-stats">交互视觉导览 + 长文</span></div>
 <div class="post-item-body">
 <h2>Reasoning in Motion：持续推理、稀疏动作更新与独立控制时钟</h2>
 <p>让机器人使用智能体在控制器执行有限、可中断运动规划的同时持续思考：每个文本 token 预留一个只作输出的动作槽位，配合 VQ-VAE 变长运动词表与 RoboHarness 语言记忆（支持交互式视觉导览与完整长文一键切换）。</p>
@@ -47,7 +44,7 @@
 </div></a></li>
 <li class="post-item" data-category="interactive">
 <a class="post-card" href="../open-rua-progress/index.html">
-<div class="post-item-aside"><time datetime="2026-12-22">2026-12-22</time><span class="post-item-stats">3D 交互展示</span><span class="post-badge is-interactive">交互报告</span></div>
+<div class="post-item-aside"><time datetime="2026-12-22">2026-12-22</time><span class="post-kind-label">交互报告</span><span class="post-item-stats">3D 交互展示</span></div>
 <div class="post-item-body">
 <h2>Open RUA Progress：开源闭环复现、上下文管理与下一阶段研究方向</h2>
 <p>开源机器人使用智能体（RUA）闭环复现与阶段性进展全景梳理：系统对照 LIBERO 基准表现、历史上下文管理机制，以及面向实时具身推理的下阶段核心研究赌注。</p>
@@ -55,7 +52,7 @@
 </div></a></li>
 <li class="post-item" data-category="interactive">
 <a class="post-card" href="../efficient-context-management-rua/index.html">
-<div class="post-item-aside"><time datetime="2026-12-16">2026-12-16</time><span class="post-item-stats">交互研究展示</span><span class="post-badge is-interactive">交互报告</span></div>
+<div class="post-item-aside"><time datetime="2026-12-16">2026-12-16</time><span class="post-kind-label">交互报告</span><span class="post-item-stats">交互研究展示</span></div>
 <div class="post-item-body">
 <h2>Efficient Context Management for Robot-Use Agents</h2>
 <p>结合先导实验数据与反事实上下文窗口消融，深入剖析多轮具身闭环中的视觉历史与轨迹膨胀瓶颈，并提出面向机器人使用智能体的轻量上下文管理思路。</p>
@@ -63,7 +60,7 @@
 </div></a></li>
 <li class="post-item" data-category="audit">
 <a class="post-card" href="../something-found-from-bad-patterns/index.html">
-<div class="post-item-aside"><time datetime="2026-12-14">2026-12-14</time><span class="post-item-stats">3D 交互审计 · 含录屏</span><span class="post-badge is-interactive">实证审计</span></div>
+<div class="post-item-aside"><time datetime="2026-12-14">2026-12-14</time><span class="post-kind-label">实证审计</span><span class="post-item-stats">3D 交互审计 · 含录屏</span></div>
 <div class="post-item-body">
 <h2>Something Found from Bad Patterns：PEAR-27B 与 Qwen4 闭环 CoT 实证拆解</h2>
 <p>基于 PEAR-27B 400 局（5,859 轮 CoT）与 Qwen4-35B-A3B 438 局零样本实证轨迹，结合 6 段真实仿真重放录屏逐例拆解三类典型 Bad Pattern 及待解决核心问题。</p>
@@ -71,7 +68,7 @@
 </div></a></li>
 <li class="post-item" data-category="audit">
 <a class="post-card" href="../cot-audit-zeroshot-to-pointing/index.html">
-<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time><span class="post-item-stats">约 32 分钟阅读 · 8 张图</span><span class="post-badge">实证审计</span></div>
+<div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time><span class="post-kind-label">实证审计</span><span class="post-item-stats">约 32 分钟阅读 · 8 张图</span></div>
 <div class="post-item-body">
 <h2>Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察</h2>
 <p>以 LIBERO-40（399 局）为主、结合 705 局全库重放与 1,530 万原生推理 token，细粒度分析 Qwen3.8-27B 的 JSON 控制、自设 adaptive_b 路由、逐轮演化、CoT 原文四类失误与 5 次官方成功（附仿真重放视频与单局详细提示词对照消融）。</p>
@@ -79,7 +76,7 @@
 </div></a></li>
 <li class="post-item" data-category="proposal">
 <a class="post-card" href="../execution-grounded-reasoning-budget/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">约 13 分钟阅读 · 2 张图</span><span class="post-badge">方法提案</span></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-kind-label">方法提案</span><span class="post-item-stats">约 13 分钟阅读 · 2 张图</span></div>
 <div class="post-item-body">
 <h2>让机器人只在值得的地方思考：用执行结果训练推理预算</h2>
 <p>机器人使用智能体每一步都在长篇思考。我们在仿真里恢复同一个决策、用不同推理预算各执行一次，测出思考对物理结果的作用；用图像指点接口让决策少且可核验，再用 PPO 直接训练小模型自己的预算标签。实验按一张 L20 的预算设计。</p>
@@ -87,7 +84,7 @@
 </div></a></li>
 <li class="post-item" data-category="proposal">
 <a class="post-card" href="../when-should-a-robot-think/index.html">
-<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-item-stats">约 21 分钟阅读 · 3 张图</span><span class="post-badge">方法提案</span></div>
+<div class="post-item-aside"><time datetime="2026-12-01">2026-12-01</time><span class="post-kind-label">方法提案</span><span class="post-item-stats">约 21 分钟阅读 · 3 张图</span></div>
 <div class="post-item-body">
 <h2>机器人什么时候值得多想一步？</h2>
 <p>从 Qwen 的空间估算与真实机械臂指令出发，用可重放的 LIBERO 操作检验哪些推理可以省去，哪些判断在抓空以后仍然有用。</p>
@@ -95,7 +92,7 @@
 </div></a></li>
 <li class="post-item" data-category="review">
 <a class="post-card" href="../frontier-adaptive-reasoning-robot-use/index.html">
-<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time><span class="post-item-stats">约 18 分钟阅读 · 7 张图</span><span class="post-badge">机制综述</span></div>
+<div class="post-item-aside"><time datetime="2026-11-29">2026-11-29</time><span class="post-kind-label">机制综述</span><span class="post-item-stats">约 18 分钟阅读 · 7 张图</span></div>
 <div class="post-item-body">
 <h2>Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</h2>
 <p>机器人在定位目标、修正位姿和从失败中恢复时，需要的推理深度各不相同。何时值得多想一步，取决于它能否提高任务成功率，以及会增加多少执行时间。</p>
@@ -103,16 +100,15 @@
 </div></a></li>
 <li class="post-item" data-category="review">
 <a class="post-card" href="../dynamic-reasoning-robot-use/index.html">
-<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time><span class="post-item-stats">约 14 分钟阅读 · 7 张图</span><span class="post-badge">机制综述</span></div>
+<div class="post-item-aside"><time datetime="2026-11-27">2026-11-27</time><span class="post-kind-label">机制综述</span><span class="post-item-stats">约 14 分钟阅读 · 7 张图</span></div>
 <div class="post-item-body">
 <h2>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h2>
 <p>当推理型 LLM 与 VLM 走进具身机器人闭环（RUA），长链思考带来的延迟开销迅速成为瓶颈。本文聚焦一个核心问题：LLM、VLM 与桌面 CUA 领域的高效混合推理方法能否迁移到 RUA？围绕五条代表性路线，逐篇拆解 RACE、R-4B、STEPWISE、Ada-R1 与 DR-BOLT 的问题建模与核心机制。</p>
 <span class="post-read-more">阅读全文 <span class="arrow" aria-hidden="true">→</span></span>
 </div></a></li></ol>
 <footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../../index.html">Home</a><a href="https://github.com/JoeSun-421">GitHub</a><a href="#top">返回顶部 ↑</a></div></footer>
-</div>
-<svg class="torn-edge torn-edge--bot" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,0 L1200,0 L1200,7 L1164,13 L1120,6 L1076,14 L1030,8 L982,13 L936,5 L888,12 L840,7 L792,15 L744,8 L698,13 L650,5 L604,12 L556,7 L508,14 L462,6 L414,13 L366,8 L318,14 L272,6 L224,12 L178,7 L130,14 L84,6 L38,12 L0,7 Z"/></svg>
-</div></main>
+</div></div></main>
+<script src="../../assets/torn-atmosphere.js"></script>
 <script>(function(){
   var root = document.documentElement;
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -123,7 +119,7 @@
     });
   });
 
-  // Interactive category filter on blog index
+  // Underlined text category filter on blog index
   var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
   var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
   if (filterBtns.length && postItems.length) {
@@ -138,109 +134,11 @@
           item.classList.toggle("is-filtered-out", !match);
           if (match) item.classList.add("is-revealed");
         });
+        if (typeof window.__refreshTornSheets === "function") {
+          requestAnimationFrame(window.__refreshTornSheets);
+        }
       });
     });
-  }
-
-  // Interactive sky constellation canvas behind torn-paper sheet
-  var canvas = document.getElementById("sky-field");
-  if (canvas && !reducedMotion) {
-    var ctx = canvas.getContext("2d");
-    var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var nodes = [];
-    var ptr = { x: -999, y: -999, active: false };
-    var ripples = [];
-
-    function resizeSky() {
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.max(1, Math.floor(w * dpr));
-      canvas.height = Math.max(1, Math.floor(h * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var count = Math.min(34, Math.max(14, Math.floor(w / 44)));
-      nodes = [];
-      for (var i = 0; i < count; i++) {
-        nodes.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.34,
-          vy: (Math.random() - 0.5) * 0.26,
-          r: 1.4 + Math.random() * 1.9,
-          phase: Math.random() * Math.PI * 2,
-          isWhite: Math.random() > 0.45
-        });
-      }
-    }
-
-    window.addEventListener("pointermove", function(e) {
-      ptr.x = e.clientX;
-      ptr.y = e.clientY;
-      ptr.active = true;
-    }, { passive: true });
-    window.addEventListener("pointerleave", function() { ptr.active = false; });
-    window.addEventListener("click", function(e) {
-      if (e.target.closest("a, button")) return;
-      ripples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.40 });
-    });
-    window.addEventListener("resize", resizeSky, { passive: true });
-    resizeSky();
-
-    function tickSky(ts) {
-      if (!document.hidden && w > 0) {
-        ctx.clearRect(0, 0, w, h);
-        var t = (ts || 0) * 0.0014;
-        for (var i = 0; i < nodes.length; i++) {
-          var n = nodes[i];
-          n.x += n.vx;
-          n.y += n.vy;
-          if (n.x < 0 || n.x > w) n.vx *= -1;
-          if (n.y < 0 || n.y > h) n.vy *= -1;
-          for (var j = i + 1; j < nodes.length; j++) {
-            var m = nodes[j];
-            var d = Math.hypot(n.x - m.x, n.y - m.y);
-            if (d < 150) {
-              ctx.strokeStyle = "rgba(31, 83, 189," + ((1 - d / 150) * 0.13).toFixed(3) + ")";
-              ctx.lineWidth = 0.85;
-              ctx.beginPath();
-              ctx.moveTo(n.x, n.y);
-              ctx.lineTo(m.x, m.y);
-              ctx.stroke();
-            }
-          }
-          if (ptr.active) {
-            var pd = Math.hypot(n.x - ptr.x, n.y - ptr.y);
-            if (pd < 200) {
-              ctx.strokeStyle = "rgba(255, 255, 255," + ((1 - pd / 200) * 0.50).toFixed(3) + ")";
-              ctx.lineWidth = 1.05;
-              ctx.beginPath();
-              ctx.moveTo(ptr.x, ptr.y);
-              ctx.quadraticCurveTo((ptr.x + n.x) / 2, (ptr.y + n.y) / 2 - 12, n.x, n.y);
-              ctx.stroke();
-            }
-          }
-          var tw = 0.24 + 0.28 * (0.5 + 0.5 * Math.sin(t + n.phase));
-          ctx.fillStyle = n.isWhite
-            ? "rgba(255, 255, 255," + Math.min(0.92, tw + 0.30).toFixed(3) + ")"
-            : "rgba(31, 83, 189," + tw.toFixed(3) + ")";
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        for (var k = ripples.length - 1; k >= 0; k--) {
-          var rp = ripples[k];
-          rp.r += 4.2;
-          rp.alpha *= 0.945;
-          if (rp.alpha < 0.015) { ripples.splice(k, 1); continue; }
-          ctx.strokeStyle = "rgba(255, 255, 255," + rp.alpha.toFixed(3) + ")";
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-      requestAnimationFrame(tickSky);
-    }
-    requestAnimationFrame(tickSky);
   }
 
   // Progressive scroll reveal
@@ -269,7 +167,7 @@
       el.classList.add("reveal-item");
       var rect = el.getBoundingClientRect();
       if (rect.top < vh + 30) {
-        el.style.setProperty("--reveal-delay", Math.min(stagger * 45, 180) + "ms");
+        el.style.setProperty("--reveal-delay", Math.min(stagger * 40, 160) + "ms");
         stagger += 1;
         requestAnimationFrame(function() { el.classList.add("is-revealed"); });
       } else {
@@ -281,7 +179,7 @@
         var batch = 0;
         entries.forEach(function(entry) {
           if (entry.isIntersecting) {
-            entry.target.style.setProperty("--reveal-delay", Math.min(batch * 36, 140) + "ms");
+            entry.target.style.setProperty("--reveal-delay", Math.min(batch * 32, 120) + "ms");
             batch += 1;
             entry.target.classList.add("is-revealed");
             io.unobserve(entry.target);
@@ -296,7 +194,7 @@
     revealAll();
   }
 
-  // Smooth accordion animation for <details> drawers
+  // Smooth accordion animation for <details>
   if (!reducedMotion && typeof Element.prototype.animate === "function") {
     document.querySelectorAll("details.toc-inline, .prose details").forEach(function(details) {
       var summary = details.querySelector(":scope > summary");
@@ -315,16 +213,29 @@
             var startH = details.offsetHeight + "px";
             var endH = details.scrollHeight + "px";
             if (anim) anim.cancel();
-            anim = details.animate({ height: [startH, endH] }, { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
-            anim.onfinish = function() { details.style.height = ""; details.style.overflow = ""; anim = null; isExpanding = false; };
+            anim = details.animate({ height: [startH, endH] }, { duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+            anim.onfinish = function() {
+              details.style.height = "";
+              details.style.overflow = "";
+              anim = null;
+              isExpanding = false;
+              if (typeof window.__refreshTornSheets === "function") window.__refreshTornSheets();
+            };
           });
         } else if (isExpanding || details.open) {
           isClosing = true;
           var startH = details.offsetHeight + "px";
           var endH = summary.offsetHeight + "px";
           if (anim) anim.cancel();
-          anim = details.animate({ height: [startH, endH] }, { duration: 220, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
-          anim.onfinish = function() { details.open = false; details.style.height = ""; details.style.overflow = ""; anim = null; isClosing = false; };
+          anim = details.animate({ height: [startH, endH] }, { duration: 210, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+          anim.onfinish = function() {
+            details.open = false;
+            details.style.height = "";
+            details.style.overflow = "";
+            anim = null;
+            isClosing = false;
+            if (typeof window.__refreshTornSheets === "function") window.__refreshTornSheets();
+          };
         }
       });
     });

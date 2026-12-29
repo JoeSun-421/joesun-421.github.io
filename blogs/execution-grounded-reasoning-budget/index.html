@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#96C9FF">
+<meta name="theme-color" content="#E6F2FF">
 <meta name="description" content="机器人使用智能体每一步都在长篇思考。我们在仿真里恢复同一个决策、用不同推理预算各执行一次，测出思考对物理结果的作用；用图像指点接口让决策少且可核验，再用 PPO 直接训练小模型自己的预算标签。实验按一张 L20 的预算设计。">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="zh_CN">
@@ -9,7 +9,7 @@
 <meta property="og:description" content="机器人使用智能体每一步都在长篇思考。我们在仿真里恢复同一个决策、用不同推理预算各执行一次，测出思考对物理结果的作用；用图像指点接口让决策少且可核验，再用 PPO 直接训练小模型自己的预算标签。实验按一张 L20 的预算设计。">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/">
 <title>让机器人只在值得的地方思考：用执行结果训练推理预算 — Zhaoyuan Sun</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231F53BD%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2255%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2228%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231D4ED8%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2255%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2228%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/">
 <link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/en/">
 <link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/">
@@ -25,17 +25,15 @@
 <link rel="stylesheet" href="../../assets/vendor/katex-0.19.1/katex.min.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"让机器人只在值得的地方思考：用执行结果训练推理预算","datePublished":"2026-12-01","dateModified":"2026-12-04","inLanguage":"zh-CN","author":{"@type":"Person","name":"Zhaoyuan Sun","url":"https://joesun-421.github.io"},"mainEntityOfPage":"https://joesun-421.github.io/blogs/execution-grounded-reasoning-budget/"}</script>
 </head><body id="top" class="page-post">
-<canvas id="sky-field" class="sky-canvas" aria-hidden="true"></canvas>
-<main class="sheet-page"><div class="bp-paper-sheet">
-<svg class="torn-edge torn-edge--top" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,18 L0,11 L26,6 L58,12 L94,4 L132,10 L176,5 L218,13 L264,7 L312,3 L356,11 L402,6 L448,12 L496,4 L544,9 L592,5 L638,13 L686,6 L734,11 L782,3 L828,9 L874,5 L922,12 L968,6 L1016,11 L1062,4 L1110,10 L1156,5 L1200,11 L1200,18 Z"/></svg>
-<div class="bp-sheet-inner">
-<div class="bp-head">
+<canvas id="blue-lights" class="blue-lights-canvas" aria-hidden="true"></canvas>
+<main class="sheet-page"><div class="torn-sheet"><div class="torn-sheet-body">
+<div class="paper-nav-row">
 <div class="trail-links"><a href="../../index.html">← Home</a><span class="trail-sep">/</span><a href="../zh/index.html">Blogs</a></div>
 <div class="lang-switch" role="group" aria-label="切换语言"><a href="en/index.html" data-lang="en">EN</a><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a></div>
 </div>
 <div class="article-wrap">
 <header class="post-header">
-<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>方法提案 · Technical Essay</div>
+<div class="post-kicker">方法提案</div>
 <h1>让机器人只在值得的地方思考：用执行结果训练推理预算</h1>
 <div class="post-meta"><span class="meta-group"><time datetime="2026-12-01">2026-12-01</time></span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">约 13 分钟阅读</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">2 张图</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group">1 个公式</span><span class="meta-dot" aria-hidden="true">·</span><span class="meta-group"><a href="source.md">Markdown 源码 ↗</a></span></div>
 </header>
@@ -198,9 +196,7 @@
 <nav class="post-pager" aria-label="Adjacent essays"><a class="pager-link is-prev" href="../cot-audit-zeroshot-to-pointing/index.html"><span class="pager-dir">← 上一篇</span><span class="pager-title">Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察</span></a><a class="pager-link is-next" href="../when-should-a-robot-think/index.html"><span class="pager-dir">下一篇 →</span><span class="pager-title">机器人什么时候值得多想一步？</span></a></nav>
 </div>
 <footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../zh/index.html">全部文章</a><a href="../../index.html">Home</a><a href="#top">返回顶部 ↑</a></div></footer>
-</div>
-<svg class="torn-edge torn-edge--bot" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,0 L1200,0 L1200,7 L1164,13 L1120,6 L1076,14 L1030,8 L982,13 L936,5 L888,12 L840,7 L792,15 L744,8 L698,13 L650,5 L604,12 L556,7 L508,14 L462,6 L414,13 L366,8 L318,14 L272,6 L224,12 L178,7 L130,14 L84,6 L38,12 L0,7 Z"/></svg>
-</div></main>
+</div></div></main>
 <dialog id="figure-lightbox" class="lightbox" aria-label="Figure viewer">
 <div class="lightbox-inner">
 <div class="lightbox-bar"><div class="lightbox-top"><span class="lightbox-num"></span><div class="lightbox-actions"><button type="button" class="lightbox-zoom" aria-pressed="false" aria-label="Toggle figure zoom">放大 2×</button><button type="button" class="lightbox-close" aria-label="Close figure viewer">关闭 ×</button></div></div><div class="lightbox-caption"></div></div>
@@ -303,6 +299,7 @@
     dialog.addEventListener("close", function() { setZoom(false); if (lbStage) lbStage.textContent = ""; });
   }
 })();</script>
+<script src="../../assets/torn-atmosphere.js"></script>
 <script>(function(){
   var root = document.documentElement;
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -313,7 +310,7 @@
     });
   });
 
-  // Interactive category filter on blog index
+  // Underlined text category filter on blog index
   var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
   var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
   if (filterBtns.length && postItems.length) {
@@ -328,109 +325,11 @@
           item.classList.toggle("is-filtered-out", !match);
           if (match) item.classList.add("is-revealed");
         });
+        if (typeof window.__refreshTornSheets === "function") {
+          requestAnimationFrame(window.__refreshTornSheets);
+        }
       });
     });
-  }
-
-  // Interactive sky constellation canvas behind torn-paper sheet
-  var canvas = document.getElementById("sky-field");
-  if (canvas && !reducedMotion) {
-    var ctx = canvas.getContext("2d");
-    var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var nodes = [];
-    var ptr = { x: -999, y: -999, active: false };
-    var ripples = [];
-
-    function resizeSky() {
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.max(1, Math.floor(w * dpr));
-      canvas.height = Math.max(1, Math.floor(h * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var count = Math.min(34, Math.max(14, Math.floor(w / 44)));
-      nodes = [];
-      for (var i = 0; i < count; i++) {
-        nodes.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.34,
-          vy: (Math.random() - 0.5) * 0.26,
-          r: 1.4 + Math.random() * 1.9,
-          phase: Math.random() * Math.PI * 2,
-          isWhite: Math.random() > 0.45
-        });
-      }
-    }
-
-    window.addEventListener("pointermove", function(e) {
-      ptr.x = e.clientX;
-      ptr.y = e.clientY;
-      ptr.active = true;
-    }, { passive: true });
-    window.addEventListener("pointerleave", function() { ptr.active = false; });
-    window.addEventListener("click", function(e) {
-      if (e.target.closest("a, button")) return;
-      ripples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.40 });
-    });
-    window.addEventListener("resize", resizeSky, { passive: true });
-    resizeSky();
-
-    function tickSky(ts) {
-      if (!document.hidden && w > 0) {
-        ctx.clearRect(0, 0, w, h);
-        var t = (ts || 0) * 0.0014;
-        for (var i = 0; i < nodes.length; i++) {
-          var n = nodes[i];
-          n.x += n.vx;
-          n.y += n.vy;
-          if (n.x < 0 || n.x > w) n.vx *= -1;
-          if (n.y < 0 || n.y > h) n.vy *= -1;
-          for (var j = i + 1; j < nodes.length; j++) {
-            var m = nodes[j];
-            var d = Math.hypot(n.x - m.x, n.y - m.y);
-            if (d < 150) {
-              ctx.strokeStyle = "rgba(31, 83, 189," + ((1 - d / 150) * 0.13).toFixed(3) + ")";
-              ctx.lineWidth = 0.85;
-              ctx.beginPath();
-              ctx.moveTo(n.x, n.y);
-              ctx.lineTo(m.x, m.y);
-              ctx.stroke();
-            }
-          }
-          if (ptr.active) {
-            var pd = Math.hypot(n.x - ptr.x, n.y - ptr.y);
-            if (pd < 200) {
-              ctx.strokeStyle = "rgba(255, 255, 255," + ((1 - pd / 200) * 0.50).toFixed(3) + ")";
-              ctx.lineWidth = 1.05;
-              ctx.beginPath();
-              ctx.moveTo(ptr.x, ptr.y);
-              ctx.quadraticCurveTo((ptr.x + n.x) / 2, (ptr.y + n.y) / 2 - 12, n.x, n.y);
-              ctx.stroke();
-            }
-          }
-          var tw = 0.24 + 0.28 * (0.5 + 0.5 * Math.sin(t + n.phase));
-          ctx.fillStyle = n.isWhite
-            ? "rgba(255, 255, 255," + Math.min(0.92, tw + 0.30).toFixed(3) + ")"
-            : "rgba(31, 83, 189," + tw.toFixed(3) + ")";
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        for (var k = ripples.length - 1; k >= 0; k--) {
-          var rp = ripples[k];
-          rp.r += 4.2;
-          rp.alpha *= 0.945;
-          if (rp.alpha < 0.015) { ripples.splice(k, 1); continue; }
-          ctx.strokeStyle = "rgba(255, 255, 255," + rp.alpha.toFixed(3) + ")";
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-      requestAnimationFrame(tickSky);
-    }
-    requestAnimationFrame(tickSky);
   }
 
   // Progressive scroll reveal
@@ -459,7 +358,7 @@
       el.classList.add("reveal-item");
       var rect = el.getBoundingClientRect();
       if (rect.top < vh + 30) {
-        el.style.setProperty("--reveal-delay", Math.min(stagger * 45, 180) + "ms");
+        el.style.setProperty("--reveal-delay", Math.min(stagger * 40, 160) + "ms");
         stagger += 1;
         requestAnimationFrame(function() { el.classList.add("is-revealed"); });
       } else {
@@ -471,7 +370,7 @@
         var batch = 0;
         entries.forEach(function(entry) {
           if (entry.isIntersecting) {
-            entry.target.style.setProperty("--reveal-delay", Math.min(batch * 36, 140) + "ms");
+            entry.target.style.setProperty("--reveal-delay", Math.min(batch * 32, 120) + "ms");
             batch += 1;
             entry.target.classList.add("is-revealed");
             io.unobserve(entry.target);
@@ -486,7 +385,7 @@
     revealAll();
   }
 
-  // Smooth accordion animation for <details> drawers
+  // Smooth accordion animation for <details>
   if (!reducedMotion && typeof Element.prototype.animate === "function") {
     document.querySelectorAll("details.toc-inline, .prose details").forEach(function(details) {
       var summary = details.querySelector(":scope > summary");
@@ -505,16 +404,29 @@
             var startH = details.offsetHeight + "px";
             var endH = details.scrollHeight + "px";
             if (anim) anim.cancel();
-            anim = details.animate({ height: [startH, endH] }, { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
-            anim.onfinish = function() { details.style.height = ""; details.style.overflow = ""; anim = null; isExpanding = false; };
+            anim = details.animate({ height: [startH, endH] }, { duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+            anim.onfinish = function() {
+              details.style.height = "";
+              details.style.overflow = "";
+              anim = null;
+              isExpanding = false;
+              if (typeof window.__refreshTornSheets === "function") window.__refreshTornSheets();
+            };
           });
         } else if (isExpanding || details.open) {
           isClosing = true;
           var startH = details.offsetHeight + "px";
           var endH = summary.offsetHeight + "px";
           if (anim) anim.cancel();
-          anim = details.animate({ height: [startH, endH] }, { duration: 220, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
-          anim.onfinish = function() { details.open = false; details.style.height = ""; details.style.overflow = ""; anim = null; isClosing = false; };
+          anim = details.animate({ height: [startH, endH] }, { duration: 210, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+          anim.onfinish = function() {
+            details.open = false;
+            details.style.height = "";
+            details.style.overflow = "";
+            anim = null;
+            isClosing = false;
+            if (typeof window.__refreshTornSheets === "function") window.__refreshTornSheets();
+          };
         }
       });
     });

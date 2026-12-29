@@ -3,21 +3,9 @@
   var reduced = Boolean(rmMQ && rmMQ.matches);
 
   var scenes = Array.prototype.slice.call(document.querySelectorAll(".deck-scene"));
-  var bgLayers = new Map(
-    Array.prototype.slice.call(document.querySelectorAll(".deck-bg-layer")).map(function (el) {
-      return [el.dataset.bg, el];
-    })
-  );
-  var dockTabs = Array.prototype.slice.call(document.querySelectorAll(".dock-tab[data-goto-scene]"));
-  var dockPrev = document.getElementById("dockPrev");
-  var dockNext = document.getElementById("dockNext");
-  var dockCount = document.getElementById("dockCount");
   var announcer = document.getElementById("announcer");
-
   var N = scenes.length;
-  var pad2 = function (n) { return String(n).padStart(2, "0"); };
 
-  // Dynamic bounded scroll fade inside torn-paper panes
   function updateScrollFades() {
     document.querySelectorAll(".blogs-pane").forEach(function (el) {
       var canScroll = el.scrollHeight > el.clientHeight + 4;
@@ -25,44 +13,38 @@
       el.classList.toggle("has-more-below", canScroll && !atBottom);
     });
   }
+
   document.querySelectorAll(".blogs-pane").forEach(function (el) {
     el.addEventListener("scroll", updateScrollFades, { passive: true });
   });
 
-  // 1. 3D Torn-Paper Single-Slide Page-Turn Engine (if on deck homepage)
+  // 1. Full-Viewport 3D Torn-Paper Page-Turn Engine (Zero Dock · Zero Sidebar)
   if (N > 0) {
     document.documentElement.classList.add("is-deck-mode");
     var current = 0;
     var isAnimating = false;
     var hashReady = false;
     var hashToScene = {};
+
     scenes.forEach(function (sc, i) {
       if (sc.id) hashToScene["#" + sc.id] = i;
     });
 
-    function syncChrome(idx, updateUrl) {
+    function syncUrl(idx, updateUrl) {
       var sc = scenes[idx];
       if (!sc) return;
-      var bgKey = sc.dataset.bgKey || "skyblue";
-      bgLayers.forEach(function (el, key) {
-        el.classList.toggle("is-active", key === bgKey);
-      });
-      dockTabs.forEach(function (btn) {
-        var on = Number(btn.dataset.gotoScene) === idx;
-        btn.classList.toggle("is-active", on);
-        btn.setAttribute("aria-pressed", String(on));
-      });
-      if (dockPrev) dockPrev.disabled = idx === 0;
-      if (dockNext) dockNext.disabled = idx === N - 1;
-      if (dockCount) dockCount.textContent = pad2(idx + 1) + "/" + pad2(N);
-
       if (updateUrl && hashReady && sc.id && window.history && window.history.replaceState) {
         var nextHash = "#" + sc.id;
         if (window.location.hash !== nextHash) {
           window.history.replaceState(null, "", nextHash);
         }
       }
-      requestAnimationFrame(updateScrollFades);
+      requestAnimationFrame(function () {
+        updateScrollFades();
+        if (typeof window.__refreshTornSheets === "function") {
+          window.__refreshTornSheets();
+        }
+      });
     }
 
     function goToScene(idx, instant, moveFocus, updateUrl) {
@@ -90,15 +72,24 @@
           var h = nextEl.querySelector("h1[tabindex='-1'], h2[tabindex='-1']");
           if (h) h.focus({ preventScroll: true });
         }
-        requestAnimationFrame(updateScrollFades);
+        requestAnimationFrame(function () {
+          updateScrollFades();
+          if (typeof window.__refreshTornSheets === "function") {
+            window.__refreshTornSheets();
+          }
+        });
       }
 
       if (nextEl) nextEl.scrollTop = 0;
-      syncChrome(current, updateUrl !== false);
+      syncUrl(current, updateUrl !== false);
 
       if (instant || reduced || prevEl === nextEl) {
         finalize();
         return;
+      }
+
+      if (typeof window.__pulseBlueLights === "function") {
+        window.__pulseBlueLights(dir);
       }
 
       isAnimating = true;
@@ -109,18 +100,29 @@
       nextEl.classList.add("is-active", "is-entered", inCls);
       nextEl.setAttribute("aria-hidden", "false");
       nextEl.inert = false;
-      setTimeout(finalize, 610);
+      if (typeof window.__refreshTornSheets === "function") {
+        requestAnimationFrame(window.__refreshTornSheets);
+      }
+      setTimeout(finalize, 630);
     }
 
-    // Bind dock & jump buttons
-    if (dockPrev) dockPrev.addEventListener("click", function () { goToScene(current - 1, false, true); });
-    if (dockNext) dockNext.addEventListener("click", function () { goToScene(current + 1, false, true); });
-
+    // Inline editorial scene triggers (no dock buttons)
     document.querySelectorAll("[data-goto-scene]").forEach(function (el) {
       el.addEventListener("click", function (e) {
         e.preventDefault();
         goToScene(Number(el.dataset.gotoScene), false, true);
       });
+    });
+
+    // Invisible outer sky-margin click-to-turn (zero chrome)
+    document.addEventListener("click", function (e) {
+      if (e.target.closest(".torn-sheet, a, button")) return;
+      var xRatio = e.clientX / Math.max(1, window.innerWidth);
+      if (xRatio > 0.62 && current < N - 1) {
+        goToScene(current + 1, false, false);
+      } else if (xRatio < 0.38 && current > 0) {
+        goToScene(current - 1, false, false);
+      }
     });
 
     // Keyboard navigation
@@ -143,33 +145,42 @@
       }
     });
 
-    // Trackpad / wheel page-turn accumulator with silence re-arm (matches deck.js)
+    // Smooth wheel / trackpad accumulator
     var wheelAcc = 0;
     var wheelArmed = true;
     var wheelTimer = 0;
-    var WHEEL_THRESH = 105;
+    var WHEEL_THRESH = 88;
 
     window.addEventListener("wheel", function (e) {
       var pane = e.target && e.target.closest ? e.target.closest(".blogs-pane") : null;
       if (pane && pane.scrollHeight > pane.clientHeight + 4) {
         var canUp = e.deltaY < 0 && pane.scrollTop > 1;
         var canDown = e.deltaY > 0 && (pane.scrollTop + pane.clientHeight < pane.scrollHeight - 1);
-        if (canUp || canDown) { wheelAcc = 0; return; }
+        if (canUp || canDown) {
+          wheelAcc = 0;
+          return;
+        }
       }
       var sc = scenes[current];
       if (sc && sc.scrollHeight > sc.clientHeight + 6) {
         var scUp = e.deltaY < 0 && sc.scrollTop > 2;
         var scDown = e.deltaY > 0 && (sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2);
-        if (scUp || scDown) { wheelAcc = 0; return; }
+        if (scUp || scDown) {
+          wheelAcc = 0;
+          return;
+        }
       }
-      var dy = e.deltaMode === 1 ? e.deltaY * 32 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+
+      var primary = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      var delta = e.deltaMode === 1 ? primary * 32 : (e.deltaMode === 2 ? primary * 400 : primary);
       clearTimeout(wheelTimer);
       wheelTimer = setTimeout(function () {
         wheelArmed = true;
         wheelAcc = 0;
-      }, 160);
+      }, 150);
       if (!wheelArmed) return;
-      wheelAcc += dy;
+
+      wheelAcc += delta;
       if (wheelAcc >= WHEEL_THRESH && current < N - 1) {
         wheelArmed = false;
         wheelAcc = 0;
@@ -181,19 +192,22 @@
       }
     }, { passive: true });
 
-    // Horizontal touch swipe
+    // Touch swipe (horizontal or vertical outside scrollable pane)
     var touchX = 0, touchY = 0;
     window.addEventListener("touchstart", function (e) {
       if (e.touches.length !== 1) return;
       touchX = e.touches[0].clientX;
       touchY = e.touches[0].clientY;
     }, { passive: true });
+
     window.addEventListener("touchend", function (e) {
       if (!e.changedTouches.length) return;
       var dx = e.changedTouches[0].clientX - touchX;
       var dy = e.changedTouches[0].clientY - touchY;
-      if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.25) {
         goToScene(current + (dx < 0 ? 1 : -1), false, false);
+      } else if (Math.abs(dy) > 74 && Math.abs(dy) > Math.abs(dx) * 1.6 && !e.target.closest(".blogs-pane")) {
+        goToScene(current + (dy < 0 ? 1 : -1), false, false);
       }
     }, { passive: true });
 
@@ -206,146 +220,33 @@
     window.addEventListener("hashchange", function () { syncFromHash(false); });
     window.addEventListener("resize", function () { requestAnimationFrame(updateScrollFades); }, { passive: true });
 
-    // Boot
     var initial = (window.location.hash && hashToScene[window.location.hash] !== undefined)
       ? hashToScene[window.location.hash] : 0;
     goToScene(initial, true, false, false);
     hashReady = true;
   }
 
-  // 2. Interactive Category Filter inside Blogs Torn-Paper Sheet
-  var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".case-tab[data-filter]"));
+  // 2. Underlined Text Category Filter on Blogs Sheet
+  var filterWords = Array.prototype.slice.call(document.querySelectorAll(".filter-word[data-filter]"));
   var blogItems = Array.prototype.slice.call(document.querySelectorAll(".writing-list .writing-item[data-category]"));
-  if (filterBtns.length && blogItems.length) {
-    filterBtns.forEach(function (btn) {
+  if (filterWords.length && blogItems.length) {
+    filterWords.forEach(function (btn) {
       btn.addEventListener("click", function () {
         var cat = btn.getAttribute("data-filter");
-        filterBtns.forEach(function (b) {
+        filterWords.forEach(function (b) {
           b.setAttribute("aria-pressed", b === btn ? "true" : "false");
         });
         blogItems.forEach(function (item) {
           var match = cat === "all" || item.getAttribute("data-category") === cat;
           item.classList.toggle("is-filtered-out", !match);
         });
-        requestAnimationFrame(updateScrollFades);
+        requestAnimationFrame(function () {
+          updateScrollFades();
+          if (typeof window.__refreshTornSheets === "function") {
+            window.__refreshTornSheets();
+          }
+        });
       });
     });
-  }
-
-  // 3. Subtle Cursor Specular Sheen on Torn-Paper Sheets
-  if (!reduced) {
-    document.querySelectorAll(".bp-sheet-inner").forEach(function (sheet) {
-      sheet.addEventListener("pointermove", function (e) {
-        if (e.pointerType && e.pointerType !== "mouse") return;
-        var r = sheet.getBoundingClientRect();
-        sheet.style.setProperty("--gx", (e.clientX - r.left).toFixed(0) + "px");
-        sheet.style.setProperty("--gy", (e.clientY - r.top).toFixed(0) + "px");
-      }, { passive: true });
-    });
-  }
-
-  // 4. Interactive Sky-Blue Constellation Canvas behind Torn-Paper Sheets
-  var canvas = document.getElementById("sky-field");
-  if (canvas && !reduced) {
-    var ctx = canvas.getContext("2d");
-    var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var nodes = [];
-    var ptr = { x: -999, y: -999, active: false };
-    var ripples = [];
-
-    function resizeSky() {
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.max(1, Math.floor(w * dpr));
-      canvas.height = Math.max(1, Math.floor(h * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var count = Math.min(38, Math.max(18, Math.floor(w / 38)));
-      nodes = [];
-      for (var i = 0; i < count; i++) {
-        nodes.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.36,
-          vy: (Math.random() - 0.5) * 0.28,
-          r: 1.5 + Math.random() * 2.1,
-          phase: Math.random() * Math.PI * 2,
-          isWhite: Math.random() > 0.45
-        });
-      }
-    }
-
-    window.addEventListener("pointermove", function (e) {
-      ptr.x = e.clientX;
-      ptr.y = e.clientY;
-      ptr.active = true;
-    }, { passive: true });
-    window.addEventListener("pointerleave", function () { ptr.active = false; });
-    window.addEventListener("click", function (e) {
-      if (e.target.closest("a, button")) return;
-      ripples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.42 });
-    });
-    window.addEventListener("resize", resizeSky, { passive: true });
-    resizeSky();
-
-    function tickSky(ts) {
-      if (!document.hidden && w > 0) {
-        ctx.clearRect(0, 0, w, h);
-        var t = (ts || 0) * 0.0014;
-        for (var i = 0; i < nodes.length; i++) {
-          var n = nodes[i];
-          n.x += n.vx;
-          n.y += n.vy;
-          if (n.x < 0 || n.x > w) n.vx *= -1;
-          if (n.y < 0 || n.y > h) n.vy *= -1;
-
-          for (var j = i + 1; j < nodes.length; j++) {
-            var m = nodes[j];
-            var d = Math.hypot(n.x - m.x, n.y - m.y);
-            if (d < 155) {
-              ctx.strokeStyle = "rgba(31, 83, 189," + ((1 - d / 155) * 0.14).toFixed(3) + ")";
-              ctx.lineWidth = 0.9;
-              ctx.beginPath();
-              ctx.moveTo(n.x, n.y);
-              ctx.lineTo(m.x, m.y);
-              ctx.stroke();
-            }
-          }
-
-          if (ptr.active) {
-            var pd = Math.hypot(n.x - ptr.x, n.y - ptr.y);
-            if (pd < 210) {
-              ctx.strokeStyle = "rgba(255, 255, 255," + ((1 - pd / 210) * 0.55).toFixed(3) + ")";
-              ctx.lineWidth = 1.1;
-              ctx.beginPath();
-              ctx.moveTo(ptr.x, ptr.y);
-              ctx.quadraticCurveTo((ptr.x + n.x) / 2, (ptr.y + n.y) / 2 - 14, n.x, n.y);
-              ctx.stroke();
-            }
-          }
-
-          var tw = 0.25 + 0.30 * (0.5 + 0.5 * Math.sin(t + n.phase));
-          ctx.fillStyle = n.isWhite
-            ? "rgba(255, 255, 255," + Math.min(0.92, tw + 0.32).toFixed(3) + ")"
-            : "rgba(31, 83, 189," + tw.toFixed(3) + ")";
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        for (var k = ripples.length - 1; k >= 0; k--) {
-          var rp = ripples[k];
-          rp.r += 4.2;
-          rp.alpha *= 0.945;
-          if (rp.alpha < 0.015) { ripples.splice(k, 1); continue; }
-          ctx.strokeStyle = "rgba(255, 255, 255," + rp.alpha.toFixed(3) + ")";
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-      requestAnimationFrame(tickSky);
-    }
-    requestAnimationFrame(tickSky);
   }
 })();

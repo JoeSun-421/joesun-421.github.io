@@ -17,9 +17,6 @@ const decodeEntities = value => String(value)
   .replace(/&gt;/g, ">")
   .replace(/&amp;/g, "&");
 
-const TORN_TOP_SVG = '<svg class="torn-edge torn-edge--top" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,18 L0,11 L26,6 L58,12 L94,4 L132,10 L176,5 L218,13 L264,7 L312,3 L356,11 L402,6 L448,12 L496,4 L544,9 L592,5 L638,13 L686,6 L734,11 L782,3 L828,9 L874,5 L922,12 L968,6 L1016,11 L1062,4 L1110,10 L1156,5 L1200,11 L1200,18 Z"/></svg>';
-const TORN_BOT_SVG = '<svg class="torn-edge torn-edge--bot" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,0 L1200,0 L1200,7 L1164,13 L1120,6 L1076,14 L1030,8 L982,13 L936,5 L888,12 L840,7 L792,15 L744,8 L698,13 L650,5 L604,12 L556,7 L508,14 L462,6 L414,13 L366,8 L318,14 L272,6 L224,12 L178,7 L130,14 L84,6 L38,12 L0,7 Z"/></svg>';
-
 const UI = {
   zh: {
     htmlLang: "zh-CN",
@@ -27,7 +24,6 @@ const UI = {
     ogLocaleAlt: "en_US",
     indexTitle: "Blogs — Zhaoyuan Sun",
     indexDesc: "关于模型、推理与具身执行的交互式报告与研究笔记。",
-    indexEyebrow: "BLOGS & INTERACTIVE DECKS",
     indexLead: "交互式视觉报告、实证审计与技术长文。",
     postEyebrow: "Technical Essay",
     homeLabel: "← Home",
@@ -60,7 +56,6 @@ const UI = {
     ogLocaleAlt: "zh_CN",
     indexTitle: "Blogs — Zhaoyuan Sun",
     indexDesc: "Interactive visual guides, empirical audits, and technical essays.",
-    indexEyebrow: "BLOGS & INTERACTIVE DECKS",
     indexLead: "Interactive visual guides, empirical audits, and technical essays.",
     postEyebrow: "Technical Essay",
     homeLabel: "← Home",
@@ -104,7 +99,7 @@ function readImageDimensions(filePath) {
 
 const FAVICON = "data:image/svg+xml," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
-  '<rect width="64" height="64" rx="14" fill="#1F53BD"/>' +
+  '<rect width="64" height="64" rx="14" fill="#1D4ED8"/>' +
   '<text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" ' +
   'fill="#FFFFFF" font-family="Georgia,serif" font-size="28" font-style="italic">ZS.</text></svg>'
 );
@@ -135,7 +130,7 @@ function buildSharedUiScript() {
     });
   });
 
-  // Interactive category filter on blog index
+  // Underlined text category filter on blog index
   var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
   var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
   if (filterBtns.length && postItems.length) {
@@ -150,109 +145,11 @@ function buildSharedUiScript() {
           item.classList.toggle("is-filtered-out", !match);
           if (match) item.classList.add("is-revealed");
         });
+        if (typeof window.__refreshTornSheets === "function") {
+          requestAnimationFrame(window.__refreshTornSheets);
+        }
       });
     });
-  }
-
-  // Interactive sky constellation canvas behind torn-paper sheet
-  var canvas = document.getElementById("sky-field");
-  if (canvas && !reducedMotion) {
-    var ctx = canvas.getContext("2d");
-    var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var nodes = [];
-    var ptr = { x: -999, y: -999, active: false };
-    var ripples = [];
-
-    function resizeSky() {
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.max(1, Math.floor(w * dpr));
-      canvas.height = Math.max(1, Math.floor(h * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var count = Math.min(34, Math.max(14, Math.floor(w / 44)));
-      nodes = [];
-      for (var i = 0; i < count; i++) {
-        nodes.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.34,
-          vy: (Math.random() - 0.5) * 0.26,
-          r: 1.4 + Math.random() * 1.9,
-          phase: Math.random() * Math.PI * 2,
-          isWhite: Math.random() > 0.45
-        });
-      }
-    }
-
-    window.addEventListener("pointermove", function(e) {
-      ptr.x = e.clientX;
-      ptr.y = e.clientY;
-      ptr.active = true;
-    }, { passive: true });
-    window.addEventListener("pointerleave", function() { ptr.active = false; });
-    window.addEventListener("click", function(e) {
-      if (e.target.closest("a, button")) return;
-      ripples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.40 });
-    });
-    window.addEventListener("resize", resizeSky, { passive: true });
-    resizeSky();
-
-    function tickSky(ts) {
-      if (!document.hidden && w > 0) {
-        ctx.clearRect(0, 0, w, h);
-        var t = (ts || 0) * 0.0014;
-        for (var i = 0; i < nodes.length; i++) {
-          var n = nodes[i];
-          n.x += n.vx;
-          n.y += n.vy;
-          if (n.x < 0 || n.x > w) n.vx *= -1;
-          if (n.y < 0 || n.y > h) n.vy *= -1;
-          for (var j = i + 1; j < nodes.length; j++) {
-            var m = nodes[j];
-            var d = Math.hypot(n.x - m.x, n.y - m.y);
-            if (d < 150) {
-              ctx.strokeStyle = "rgba(31, 83, 189," + ((1 - d / 150) * 0.13).toFixed(3) + ")";
-              ctx.lineWidth = 0.85;
-              ctx.beginPath();
-              ctx.moveTo(n.x, n.y);
-              ctx.lineTo(m.x, m.y);
-              ctx.stroke();
-            }
-          }
-          if (ptr.active) {
-            var pd = Math.hypot(n.x - ptr.x, n.y - ptr.y);
-            if (pd < 200) {
-              ctx.strokeStyle = "rgba(255, 255, 255," + ((1 - pd / 200) * 0.50).toFixed(3) + ")";
-              ctx.lineWidth = 1.05;
-              ctx.beginPath();
-              ctx.moveTo(ptr.x, ptr.y);
-              ctx.quadraticCurveTo((ptr.x + n.x) / 2, (ptr.y + n.y) / 2 - 12, n.x, n.y);
-              ctx.stroke();
-            }
-          }
-          var tw = 0.24 + 0.28 * (0.5 + 0.5 * Math.sin(t + n.phase));
-          ctx.fillStyle = n.isWhite
-            ? "rgba(255, 255, 255," + Math.min(0.92, tw + 0.30).toFixed(3) + ")"
-            : "rgba(31, 83, 189," + tw.toFixed(3) + ")";
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        for (var k = ripples.length - 1; k >= 0; k--) {
-          var rp = ripples[k];
-          rp.r += 4.2;
-          rp.alpha *= 0.945;
-          if (rp.alpha < 0.015) { ripples.splice(k, 1); continue; }
-          ctx.strokeStyle = "rgba(255, 255, 255," + rp.alpha.toFixed(3) + ")";
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-      requestAnimationFrame(tickSky);
-    }
-    requestAnimationFrame(tickSky);
   }
 
   // Progressive scroll reveal
@@ -281,7 +178,7 @@ function buildSharedUiScript() {
       el.classList.add("reveal-item");
       var rect = el.getBoundingClientRect();
       if (rect.top < vh + 30) {
-        el.style.setProperty("--reveal-delay", Math.min(stagger * 45, 180) + "ms");
+        el.style.setProperty("--reveal-delay", Math.min(stagger * 40, 160) + "ms");
         stagger += 1;
         requestAnimationFrame(function() { el.classList.add("is-revealed"); });
       } else {
@@ -293,7 +190,7 @@ function buildSharedUiScript() {
         var batch = 0;
         entries.forEach(function(entry) {
           if (entry.isIntersecting) {
-            entry.target.style.setProperty("--reveal-delay", Math.min(batch * 36, 140) + "ms");
+            entry.target.style.setProperty("--reveal-delay", Math.min(batch * 32, 120) + "ms");
             batch += 1;
             entry.target.classList.add("is-revealed");
             io.unobserve(entry.target);
@@ -308,7 +205,7 @@ function buildSharedUiScript() {
     revealAll();
   }
 
-  // Smooth accordion animation for <details> drawers
+  // Smooth accordion animation for <details>
   if (!reducedMotion && typeof Element.prototype.animate === "function") {
     document.querySelectorAll("details.toc-inline, .prose details").forEach(function(details) {
       var summary = details.querySelector(":scope > summary");
@@ -327,16 +224,29 @@ function buildSharedUiScript() {
             var startH = details.offsetHeight + "px";
             var endH = details.scrollHeight + "px";
             if (anim) anim.cancel();
-            anim = details.animate({ height: [startH, endH] }, { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
-            anim.onfinish = function() { details.style.height = ""; details.style.overflow = ""; anim = null; isExpanding = false; };
+            anim = details.animate({ height: [startH, endH] }, { duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+            anim.onfinish = function() {
+              details.style.height = "";
+              details.style.overflow = "";
+              anim = null;
+              isExpanding = false;
+              if (typeof window.__refreshTornSheets === "function") window.__refreshTornSheets();
+            };
           });
         } else if (isExpanding || details.open) {
           isClosing = true;
           var startH = details.offsetHeight + "px";
           var endH = summary.offsetHeight + "px";
           if (anim) anim.cancel();
-          anim = details.animate({ height: [startH, endH] }, { duration: 220, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
-          anim.onfinish = function() { details.open = false; details.style.height = ""; details.style.overflow = ""; anim = null; isClosing = false; };
+          anim = details.animate({ height: [startH, endH] }, { duration: 210, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+          anim.onfinish = function() {
+            details.open = false;
+            details.style.height = "";
+            details.style.overflow = "";
+            anim = null;
+            isClosing = false;
+            if (typeof window.__refreshTornSheets === "function") window.__refreshTornSheets();
+          };
         }
       });
     });
@@ -461,7 +371,7 @@ function frame(title, description, canonical, sheetInnerHtml, opts) {
   return [
     '<!doctype html><html lang="' + ui.htmlLang + '"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    '<meta name="theme-color" content="#96C9FF">',
+    '<meta name="theme-color" content="#E6F2FF">',
     '<meta name="description" content="' + escape(description) + '">',
     '<meta property="og:type" content="' + (isArticle ? "article" : "website") + '">',
     '<meta property="og:locale" content="' + ui.ogLocale + '">',
@@ -483,10 +393,8 @@ function frame(title, description, canonical, sheetInnerHtml, opts) {
     structured ? '<script type="application/ld+json">' +
       JSON.stringify(structured).replace(/</g, "\\u003c") + "</script>" : "",
     '</head><body id="top" class="' + (isArticle ? "page-post" : "page-index") + '">',
-    '<canvas id="sky-field" class="sky-canvas" aria-hidden="true"></canvas>',
-    '<main class="sheet-page"><div class="bp-paper-sheet">',
-    TORN_TOP_SVG,
-    '<div class="bp-sheet-inner">',
+    '<canvas id="blue-lights" class="blue-lights-canvas" aria-hidden="true"></canvas>',
+    '<main class="sheet-page"><div class="torn-sheet"><div class="torn-sheet-body">',
     sheetInnerHtml,
     '<footer class="site-footer">' +
       '<span class="footer-copy">© 2026 Zhaoyuan Sun</span>' +
@@ -496,9 +404,7 @@ function frame(title, description, canonical, sheetInnerHtml, opts) {
           : '<a href="' + blogsIndex + '">' + escape(ui.allBlogs) + '</a><a href="' + rootPrefix + 'index.html">Home</a><a href="#top">' + escape(ui.backToTop) + ' ↑</a>') +
       "</div>" +
     "</footer>",
-    '</div>',
-    TORN_BOT_SVG,
-    '</div></main>',
+    '</div></div></main>',
     isArticle ? [
       '<dialog id="figure-lightbox" class="lightbox" aria-label="Figure viewer">',
       '<div class="lightbox-inner">',
@@ -511,6 +417,7 @@ function frame(title, description, canonical, sheetInnerHtml, opts) {
       '</div></dialog>',
       "<script>" + buildArticleScript(ui) + "</script>"
     ].join("\n") : "",
+    '<script src="' + rootPrefix + 'assets/torn-atmosphere.js"></script>',
     "<script>" + buildSharedUiScript() + "</script>",
     "</body></html>"
   ].filter(Boolean).join("\n");
@@ -765,13 +672,13 @@ function buildArticlePage(post, postIndex, lang, dir, sourceFilename) {
     "</div>";
 
   const sheetInnerHtml = [
-    '<div class="bp-head">',
-      '<div class="trail-links"><a href="' + rootPrefix + 'index.html">← Home</a><span class="trail-sep">/</span><a href="' + blogsIndex + '">' + escape(ui.blogsLabel) + '</a></div>',
+    '<div class="paper-nav-row">',
+      '<div class="trail-links"><a href="' + rootPrefix + 'index.html">' + escape(ui.homeLabel) + '</a><span class="trail-sep">/</span><a href="' + blogsIndex + '">' + escape(ui.blogsLabel) + '</a></div>',
       langSwitchHtml,
     '</div>',
     '<div class="article-wrap">',
       '<header class="post-header">',
-        '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(categoryLabel) + " · " + escape(ui.postEyebrow) + "</div>",
+        '<div class="post-kicker">' + escape(categoryLabel) + "</div>",
         '<h1>' + escape(title) + "</h1>",
         '<div class="post-meta">' + metaGroups + "</div>",
       "</header>",
@@ -863,13 +770,12 @@ function buildIndexPage(lang, statsByLang, opts) {
       if (st.figureCount > 0) statBits.push(ui.figures(st.figureCount));
     }
     const statLine = statBits.length ? '<span class="post-item-stats">' + escape(statBits.join(" · ")) + "</span>" : "";
-    const badgeClass = post.standalone ? "post-badge is-interactive" : "post-badge";
-    const badgeLine = catLabel ? '<span class="' + badgeClass + '">' + escape(catLabel) + "</span>" : "";
+    const kindLine = catLabel ? '<span class="post-kind-label">' + escape(catLabel) + "</span>" : "";
     const ctaText = post.standalone ? ui.openInteractive : ui.readMore;
     return [
       '<li class="post-item" data-category="' + escape(catKey) + '">',
       '<a class="post-card" href="' + href + '">',
-      '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time>" + statLine + badgeLine + "</div>",
+      '<div class="post-item-aside"><time datetime="' + post.date + '">' + post.date + "</time>" + kindLine + statLine + "</div>",
       '<div class="post-item-body">',
       "<h2>" + escape(title) + "</h2>",
       "<p>" + escape(summary) + "</p>",
@@ -892,12 +798,11 @@ function buildIndexPage(lang, statsByLang, opts) {
     "</div>";
 
   const sheetInnerHtml = [
-    '<div class="bp-head">',
+    '<div class="paper-nav-row">',
       '<div class="trail-links"><a href="' + rootPrefix + 'index.html">' + escape(ui.homeLabel) + '</a></div>',
       langSwitchHtml,
     '</div>',
     '<header class="index-header">',
-      '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.indexEyebrow) + "</div>",
       '<h1>Blogs</h1>',
       '<p>' + escape(ui.indexLead) + "</p>",
       filterBar,
@@ -976,28 +881,25 @@ function syncHomepage() {
     if (p.category_key) catCounts.set(p.category_key, (catCounts.get(p.category_key) || 0) + 1);
   });
   const tabBtns = [
-    '              <button type="button" class="case-tab" data-filter="all" aria-pressed="true">All (' + posts.length + ')</button>'
+    '              <button type="button" class="filter-word" data-filter="all" aria-pressed="true">All (' + posts.length + ')</button>'
   ].concat(Array.from(catCounts.entries()).map(([key, count]) =>
-    '              <button type="button" class="case-tab" data-filter="' + escape(key) + '" aria-pressed="false">' + escape(filterLabels[key] || key) + ' (' + count + ')</button>'
+    '              <button type="button" class="filter-word" data-filter="' + escape(key) + '" aria-pressed="false">' + escape(filterLabels[key] || key) + ' (' + count + ')</button>'
   )).join("\n");
 
   const listItems = posts.map(p => {
     const title = escape(p.title_en || p.title);
     const summary = escape(p.summary_en || p.summary || "");
-    const badge = escape(p.category_en || p.category || "Essay");
-    const badgeClass = p.standalone ? "badge badge-live" : "badge";
+    const kind = escape(p.category_en || p.category || "Essay");
     const catKey = escape(p.category_key || "other");
     const href = p.standalone
       ? "blogs/" + (p.href || p.slug + "/index.html")
       : "blogs/" + p.slug + (enStats.has(p.slug) ? "/en/index.html" : "/index.html");
-    const ctaText = p.standalone ? "Open interactive deck" : "Read essay";
     return [
       '                <li class="writing-item" data-category="' + catKey + '">',
       '                  <a class="writing-link" href="' + href + '">',
-      '                    <div class="writing-meta"><time datetime="' + escape(p.date) + '">' + escape(p.date) + '</time><span class="' + badgeClass + '">' + badge + '</span></div>',
+      '                    <div class="writing-meta"><time datetime="' + escape(p.date) + '">' + escape(p.date) + '</time><span aria-hidden="true">·</span><span class="writing-kind">' + kind + '</span></div>',
       '                    <h3>' + title + '</h3>',
       '                    <p>' + summary + '</p>',
-      '                    <span class="writing-cta">' + ctaText + ' <span class="arrow" aria-hidden="true">→</span></span>',
       '                  </a>',
       '                </li>'
     ].join("\n");
@@ -1005,10 +907,10 @@ function syncHomepage() {
 
   const replacement = [
     startTag,
-    '            <div class="case-tabs" role="group" aria-label="Filter blogs" data-anim style="--d:80ms">',
+    '            <div class="filter-line" role="group" aria-label="Filter blogs" data-anim style="--d:70ms">',
     tabBtns,
     '            </div>',
-    '            <div class="blogs-pane" data-anim style="--d:130ms">',
+    '            <div class="blogs-pane" data-anim style="--d:110ms">',
     '              <ol class="writing-list">',
     listItems,
     '              </ol>',
