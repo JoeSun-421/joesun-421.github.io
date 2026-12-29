@@ -1,0 +1,64 @@
+/* Self-hosted Aetherfield Editorial Font Trinity — Source Serif 4, Radio Canada Big, Geist Mono */
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/source-serif-4-400-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Radio Canada Big";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/radio-canada-big-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Radio Canada Big";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/radio-canada-big-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Radio Canada Big";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/radio-canada-big-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Radio Canada Big";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/radio-canada-big-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/geist-mono-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/geist-mono-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/geist-mono-600.woff2") format("woff2");
+}

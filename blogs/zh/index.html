@@ -1,47 +1,78 @@
-<!doctype html><html lang="zh-CN" data-theme="nocturne"><head><meta charset="utf-8">
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#131210">
-<meta name="description" content="关于模型、推理、学习与机器人执行的系统性研究笔记。">
+<meta name="theme-color" content="#9ECBFF">
+<meta name="description" content="关于模型、自适应推理、上下文管理与机器人执行的系统性研究笔记与交互式报告。">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Blogs — Zhaoyuan Sun">
-<meta property="og:description" content="关于模型、推理、学习与机器人执行的系统性研究笔记。">
+<meta property="og:description" content="关于模型、自适应推理、上下文管理与机器人执行的系统性研究笔记与交互式报告。">
 <meta property="og:url" content="https://joesun-421.github.io/blogs/zh/">
 <title>Blogs — Zhaoyuan Sun</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23131210%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2254%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23e08762%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231F53BD%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2255%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2228%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="canonical" href="https://joesun-421.github.io/blogs/zh/">
 <link rel="alternate" hreflang="en" href="https://joesun-421.github.io/blogs/">
 <link rel="alternate" hreflang="zh-CN" href="https://joesun-421.github.io/blogs/zh/">
 <link rel="alternate" hreflang="x-default" href="https://joesun-421.github.io/blogs/">
 <script>(function(){
-  var valid = { nocturne: 1, paper: 1, ink: 1, blueprint: 1 };
-  var theme = "nocturne";
-  try {
-    var m = location.search.match(/[?&]theme=(nocturne|paper|ink|blueprint)\b/);
-    if (m && valid[m[1]]) {
-      theme = m[1];
-    } else {
-      var saved = localStorage.getItem("blog_theme");
-      if (saved && valid[saved]) theme = saved;
-    }
-  } catch (_) {}
-  var root = document.documentElement;
-  root.setAttribute("data-theme", theme);
-  var colors = { nocturne: "#131210", paper: "#f6f4ee", ink: "#ffffff", blueprint: "#f1f5fa" };
-  var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (window.IntersectionObserver && !reduced) {
-    root.classList.add("has-reveal");
+    document.documentElement.classList.add("has-reveal");
   }
 })();</script>
-<link rel="stylesheet" href="../../assets/vendor/cormorant-garamond/font.css">
+<link rel="stylesheet" href="../../assets/vendor/aetherfield/fonts.css">
 <link rel="stylesheet" href="../blog.css">
-</head><body class="page-index">
-<div class="wrap">
-<header class="topbar" id="top"><div class="topbar-left"><a class="brand" href="../../index.html" aria-label="Zhaoyuan Sun, home">ZS.</a><nav class="nav" aria-label="Main navigation"><a href="../../index.html">Home</a><a href="index.html" aria-current="page">Blogs</a><a href="../../ideas.html">Ideas</a><a href="../../favorite-works.html">Works</a><a href="../../mmlab-intern-guide.html">Guide</a></nav></div><div class="topbar-controls"><button type="button" class="cmd-trigger" aria-label="Open quick navigation"><span>⌘K</span><span class="cmd-label">速跳</span></button><div class="theme-switch" role="group" aria-label="切换视觉风格"><button type="button" data-theme-set="nocturne" aria-pressed="false" title="Nocturne (Dark)"><span class="swatch swatch-nocturne" aria-hidden="true"></span><span class="theme-name">Nocturne</span></button><button type="button" data-theme-set="paper" aria-pressed="false" title="Paper (Warm Light)"><span class="swatch swatch-paper" aria-hidden="true"></span><span class="theme-name">Paper</span></button><button type="button" data-theme-set="ink" aria-pressed="false" title="Ink (Monochrome)"><span class="swatch swatch-ink" aria-hidden="true"></span><span class="theme-name">Ink</span></button><button type="button" data-theme-set="blueprint" aria-pressed="false" title="Grid (Blueprint)"><span class="swatch swatch-blueprint" aria-hidden="true"></span><span class="theme-name">Grid</span></button></div><div class="lang-switch" role="group" aria-label="切换语言"><a href="../index.html" data-lang="en">EN</a><span class="lang-sep" aria-hidden="true">/</span><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a></div></div></header>
-<main class="index-shell"><div class="hero-stage"><canvas id="blog-hero-field" class="hero-canvas" aria-hidden="true"></canvas><header class="index-header"><div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Notes on models, learning, and robotics</div><h1 class="hero-title-curtain">Blogs</h1><p class="hero-stagger hero-stagger-3">关于模型、学习与机器人执行的系统性研究笔记。</p><div class="filter-bar hero-stagger hero-stagger-3" role="group" aria-label="按文章类型筛选"><button type="button" class="filter-btn" data-filter="all" aria-pressed="true">全部 (5)</button><button type="button" class="filter-btn" data-filter="audit" aria-pressed="false">实证审计</button><button type="button" class="filter-btn" data-filter="proposal" aria-pressed="false">方法提案</button><button type="button" class="filter-btn" data-filter="review" aria-pressed="false">机制综述</button></div></header></div><ol class="post-list"><li class="post-item" data-category="audit">
+</head><body id="top" class="page-index">
+<canvas id="ambient-field" class="ambient-canvas" aria-hidden="true"></canvas>
+<div class="page-shell">
+<main class="index-shell">
+<div class="hero-stage">
+<div class="sky-orb sky-orb-1" aria-hidden="true"></div>
+<div class="sky-orb sky-orb-2" aria-hidden="true"></div>
+<canvas id="blog-hero-field" class="hero-canvas" aria-hidden="true"></canvas>
+<div class="wrap"><header class="index-header">
+<div class="hero-trail hero-stagger hero-stagger-1">
+<div class="trail-links"><a href="../../index.html">← Home</a></div>
+<div class="lang-switch" role="group" aria-label="切换语言"><a href="../index.html" data-lang="en">EN</a><a href="index.html" data-lang="zh" class="is-active" aria-current="true">中文</a></div>
+</div>
+<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>Notes &amp; Interactive Decks · BestRUA</div>
+<h1 class="hero-title-curtain">Blogs</h1>
+<p class="hero-stagger hero-stagger-3">关于自适应推理、上下文管理与机器人闭环执行的交互式报告与研究笔记。</p>
+<div class="filter-bar hero-stagger hero-stagger-3" role="group" aria-label="按文章类型筛选"><button type="button" class="filter-btn" data-filter="all" aria-pressed="true">全部 (9)</button><button type="button" class="filter-btn" data-filter="interactive" aria-pressed="false">交互报告</button><button type="button" class="filter-btn" data-filter="audit" aria-pressed="false">实证审计</button><button type="button" class="filter-btn" data-filter="proposal" aria-pressed="false">方法提案</button><button type="button" class="filter-btn" data-filter="review" aria-pressed="false">机制综述</button></div>
+</header></div></div>
+<div class="wrap index-main"><ol class="post-list"><li class="post-item" data-category="interactive">
+<a class="post-card" href="../reasoning-in-motion/index.html">
+<div class="post-item-aside"><time datetime="2026-12-26">2026-12-26</time><span class="post-item-stats">交互视觉导览 + 长文</span><span class="post-badge is-interactive">交互长文</span></div>
+<div class="post-item-body">
+<h2>Reasoning in Motion：持续推理、稀疏动作更新与独立控制时钟</h2>
+<p>让机器人使用智能体在控制器执行有限、可中断运动规划的同时持续思考：每个文本 token 预留一个只作输出的动作槽位，配合 VQ-VAE 变长运动词表与 RoboHarness 语言记忆（支持交互式视觉导览与完整长文一键切换）。</p>
+<span class="post-read-more">打开交互报告 <span class="arrow" aria-hidden="true">→</span></span>
+</div></a></li>
+<li class="post-item" data-category="interactive">
+<a class="post-card" href="../open-rua-progress/index.html">
+<div class="post-item-aside"><time datetime="2026-12-22">2026-12-22</time><span class="post-item-stats">3D 交互展示</span><span class="post-badge is-interactive">交互报告</span></div>
+<div class="post-item-body">
+<h2>Open RUA Progress：开源闭环复现、上下文管理与下一阶段研究方向</h2>
+<p>开源机器人使用智能体（RUA）闭环复现与阶段性进展全景梳理：系统对照 LIBERO 基准表现、历史上下文管理机制，以及面向实时具身推理的下阶段核心研究赌注。</p>
+<span class="post-read-more">打开交互报告 <span class="arrow" aria-hidden="true">→</span></span>
+</div></a></li>
+<li class="post-item" data-category="interactive">
+<a class="post-card" href="../efficient-context-management-rua/index.html">
+<div class="post-item-aside"><time datetime="2026-12-16">2026-12-16</time><span class="post-item-stats">交互研究展示</span><span class="post-badge is-interactive">交互报告</span></div>
+<div class="post-item-body">
+<h2>Efficient Context Management for Robot-Use Agents</h2>
+<p>结合先导实验数据与反事实上下文窗口消融，深入剖析多轮具身闭环中的视觉历史与轨迹膨胀瓶颈，并提出面向机器人使用智能体的轻量上下文管理思路。</p>
+<span class="post-read-more">打开交互报告 <span class="arrow" aria-hidden="true">→</span></span>
+</div></a></li>
+<li class="post-item" data-category="audit">
+<a class="post-card" href="../something-found-from-bad-patterns/index.html">
+<div class="post-item-aside"><time datetime="2026-12-14">2026-12-14</time><span class="post-item-stats">3D 交互审计 · 含录屏</span><span class="post-badge is-interactive">实证审计</span></div>
+<div class="post-item-body">
+<h2>Something Found from Bad Patterns：PEAR-27B 与 Qwen4 闭环 CoT 实证拆解</h2>
+<p>基于 PEAR-27B 400 局（5,859 轮 CoT）与 Qwen4-35B-A3B 438 局零样本实证轨迹，结合 6 段真实仿真重放录屏逐例拆解三类典型 Bad Pattern 及待解决核心问题。</p>
+<span class="post-read-more">打开交互报告 <span class="arrow" aria-hidden="true">→</span></span>
+</div></a></li>
+<li class="post-item" data-category="audit">
 <a class="post-card" href="../cot-audit-zeroshot-to-pointing/index.html">
 <div class="post-item-aside"><time datetime="2026-12-02">2026-12-02</time><span class="post-item-stats">约 32 分钟阅读 · 8 张图</span><span class="post-badge">实证审计</span></div>
 <div class="post-item-body">
@@ -80,280 +111,16 @@
 <h2>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h2>
 <p>当推理型 LLM 与 VLM 走进具身机器人闭环（RUA），长链思考带来的延迟开销迅速成为瓶颈。本文聚焦一个核心问题：LLM、VLM 与桌面 CUA 领域的高效混合推理方法能否迁移到 RUA？围绕五条代表性路线，逐篇拆解 RACE、R-4B、STEPWISE、Ada-R1 与 DR-BOLT 的问题建模与核心机制。</p>
 <span class="post-read-more">阅读全文 <span class="arrow" aria-hidden="true">→</span></span>
-</div></a></li></ol></main>
-<footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../../index.html">Home</a><a href="../../ideas.html">Ideas</a><a href="#top">返回顶部 ↑</a></div></footer>
+</div></a></li></ol></div>
+</main>
+<div class="wrap"><footer class="site-footer"><span class="footer-copy">© 2026 Zhaoyuan Sun</span><div class="footer-links"><a href="../../index.html">Home</a><a href="https://github.com/JoeSun-421">GitHub</a><a href="#top">返回顶部 ↑</a></div></footer></div>
 </div>
 <script>(function(){
   var root = document.documentElement;
-  var colors = { nocturne: "#131210", paper: "#f6f4ee", ink: "#ffffff", blueprint: "#f1f5fa" };
-  var themeBtns = Array.prototype.slice.call(document.querySelectorAll(".theme-switch button[data-theme-set]"));
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var switchTimer = null;
+  var finePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
 
-  var themeSwitch = document.querySelector(".theme-switch");
-  var themeThumb = null;
-  if (themeSwitch) {
-    themeThumb = document.createElement("span");
-    themeThumb.className = "theme-thumb";
-    themeThumb.setAttribute("aria-hidden", "true");
-    themeSwitch.insertBefore(themeThumb, themeSwitch.firstChild);
-    themeSwitch.classList.add("has-thumb");
-  }
-
-  function positionThemeThumb() {
-    if (!themeThumb || !themeSwitch) return;
-    var active = themeSwitch.querySelector('button[aria-pressed="true"]');
-    if (!active) return;
-    themeThumb.style.width = active.offsetWidth + "px";
-    themeThumb.style.transform = "translateX(" + active.offsetLeft + "px)";
-    themeThumb.style.opacity = "1";
-  }
-
-  function syncThemeButtons(theme) {
-    themeBtns.forEach(function(btn) {
-      btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === theme ? "true" : "false");
-    });
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta && colors[theme]) meta.setAttribute("content", colors[theme]);
-    requestAnimationFrame(positionThemeThumb);
-  }
-  window.addEventListener("resize", positionThemeThumb, { passive: true });
-
-  function commitTheme(theme) {
-    root.setAttribute("data-theme", theme);
-    syncThemeButtons(theme);
-    try { localStorage.setItem("blog_theme", theme); } catch (_) {}
-    window.dispatchEvent(new CustomEvent("blog:themechange", { detail: { theme: theme } }));
-  }
-
-  function applyTheme(theme, originEl) {
-    if (!colors[theme]) return;
-    if (!reducedMotion && typeof document.startViewTransition === "function") {
-      if (originEl && originEl.getBoundingClientRect) {
-        var r = originEl.getBoundingClientRect();
-        root.style.setProperty("--ripple-x", Math.round(r.left + r.width / 2) + "px");
-        root.style.setProperty("--ripple-y", Math.round(r.top + r.height / 2) + "px");
-      }
-      document.startViewTransition(function() { commitTheme(theme); });
-    } else {
-      root.classList.add("is-theme-switching");
-      clearTimeout(switchTimer);
-      switchTimer = setTimeout(function() {
-        root.classList.remove("is-theme-switching");
-      }, 320);
-      commitTheme(theme);
-    }
-  }
-
-  syncThemeButtons(root.getAttribute("data-theme") || "nocturne");
-  themeBtns.forEach(function(btn) {
-    btn.addEventListener("click", function() {
-      applyTheme(btn.getAttribute("data-theme-set"), btn);
-    });
-  });
-
-  // Interactive constellation starfield canvas inside blog hero stage
-  var heroCanvas = document.getElementById("blog-hero-field");
-  if (heroCanvas && !reducedMotion) {
-    var hctx = heroCanvas.getContext("2d");
-    var hstage = heroCanvas.parentElement;
-    var hw = 0, hh = 0, hdpr = Math.min(window.devicePixelRatio || 1, 2);
-    var stars = [];
-    var hptr = { x: -999, y: -999, active: false };
-    var hripples = [];
-    var hvis = true;
-    var hAccentRgb = "224, 135, 98";
-    var hNodeRgb = "240, 237, 230";
-
-    function syncStarColors() {
-      var cs = getComputedStyle(root);
-      hAccentRgb = (cs.getPropertyValue("--accent-rgb") || "224, 135, 98").trim();
-      var th = root.getAttribute("data-theme") || "nocturne";
-      hNodeRgb = th === "nocturne" ? "240, 237, 230" : (th === "blueprint" ? "29, 78, 216" : "23, 22, 20");
-    }
-
-    function resizeStars() {
-      if (!hstage) return;
-      hw = hstage.clientWidth;
-      hh = hstage.clientHeight;
-      heroCanvas.width = Math.max(1, Math.floor(hw * hdpr));
-      heroCanvas.height = Math.max(1, Math.floor(hh * hdpr));
-      hctx.setTransform(hdpr, 0, 0, hdpr, 0, 0);
-      var count = Math.min(38, Math.max(18, Math.floor(hw / 38)));
-      stars = [];
-      for (var i = 0; i < count; i++) {
-        stars.push({
-          x: Math.random() * hw,
-          y: Math.random() * hh,
-          vx: (Math.random() - 0.5) * 0.32,
-          vy: (Math.random() - 0.5) * 0.26,
-          r: 1.2 + Math.random() * 1.5,
-          phase: Math.random() * Math.PI * 2
-        });
-      }
-    }
-
-    hstage.addEventListener("pointermove", function(e) {
-      var rect = hstage.getBoundingClientRect();
-      hptr.x = e.clientX - rect.left;
-      hptr.y = e.clientY - rect.top;
-      hptr.active = true;
-    }, { passive: true });
-    hstage.addEventListener("pointerleave", function() { hptr.active = false; });
-    hstage.addEventListener("click", function(e) {
-      if (e.target.closest("a, button")) return;
-      var rect = hstage.getBoundingClientRect();
-      hripples.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, r: 0, alpha: 0.45 });
-    });
-
-    if (window.IntersectionObserver) {
-      new IntersectionObserver(function(entries) {
-        hvis = entries[0] && entries[0].isIntersecting;
-      }).observe(hstage);
-    }
-
-    window.addEventListener("blog:themechange", syncStarColors);
-    window.addEventListener("resize", resizeStars, { passive: true });
-    syncStarColors();
-    resizeStars();
-
-    function tickStars(ts) {
-      if (hvis && hw > 0) {
-        hctx.clearRect(0, 0, hw, hh);
-        var t = (ts || 0) * 0.0014;
-        for (var i = 0; i < stars.length; i++) {
-          var s = stars[i];
-          s.x += s.vx;
-          s.y += s.vy;
-          if (s.x < 0 || s.x > hw) s.vx *= -1;
-          if (s.y < 0 || s.y > hh) s.vy *= -1;
-
-          for (var j = i + 1; j < stars.length; j++) {
-            var m = stars[j];
-            var d = Math.hypot(s.x - m.x, s.y - m.y);
-            if (d < 145) {
-              hctx.strokeStyle = "rgba(" + hNodeRgb + "," + ((1 - d / 145) * 0.13).toFixed(3) + ")";
-              hctx.lineWidth = 0.8;
-              hctx.beginPath();
-              hctx.moveTo(s.x, s.y);
-              hctx.lineTo(m.x, m.y);
-              hctx.stroke();
-            }
-          }
-
-          if (hptr.active) {
-            var pd = Math.hypot(s.x - hptr.x, s.y - hptr.y);
-            if (pd < 195) {
-              var alpha = (1 - pd / 195) * 0.46;
-              hctx.strokeStyle = "rgba(" + hAccentRgb + "," + alpha.toFixed(3) + ")";
-              hctx.lineWidth = 1.05;
-              hctx.beginPath();
-              hctx.moveTo(hptr.x, hptr.y);
-              hctx.quadraticCurveTo((hptr.x + s.x) / 2, (hptr.y + s.y) / 2 - 14, s.x, s.y);
-              hctx.stroke();
-            }
-          }
-
-          var twinkle = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(t + s.phase));
-          hctx.fillStyle = "rgba(" + hNodeRgb + "," + twinkle.toFixed(3) + ")";
-          hctx.beginPath();
-          hctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          hctx.fill();
-        }
-
-        for (var k = hripples.length - 1; k >= 0; k--) {
-          var rp = hripples[k];
-          rp.r += 4.2;
-          rp.alpha *= 0.94;
-          if (rp.alpha < 0.015) { hripples.splice(k, 1); continue; }
-          hctx.strokeStyle = "rgba(" + hAccentRgb + "," + rp.alpha.toFixed(3) + ")";
-          hctx.lineWidth = 1.2;
-          hctx.beginPath();
-          hctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          hctx.stroke();
-        }
-      }
-      requestAnimationFrame(tickStars);
-    }
-    requestAnimationFrame(tickStars);
-  }
-
-  // Command Palette (⌘K) searching pages, essays, in-page headings, and visual themes
-  var baseItems = [{"label":"Home — Zhaoyuan Sun","tag":"Page","href":"../../index.html"},{"label":"全部博客文章","tag":"Page","href":"../../blogs/zh/index.html"},{"label":"Ideas — Research Notebook","tag":"Page","href":"../../ideas.html"},{"label":"Favorite Works","tag":"Page","href":"../../favorite-works.html"},{"label":"MMLab Intern Guide","tag":"Page","href":"../../mmlab-intern-guide.html"},{"label":"Qwen3.8-27B 在 LIBERO 仿真中执行任务的 CoT 观察","tag":"实证审计","href":"../../blogs/cot-audit-zeroshot-to-pointing/index.html"},{"label":"让机器人只在值得的地方思考：用执行结果训练推理预算","tag":"方法提案","href":"../../blogs/execution-grounded-reasoning-budget/index.html"},{"label":"机器人什么时候值得多想一步？","tag":"方法提案","href":"../../blogs/when-should-a-robot-think/index.html"},{"label":"Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe","tag":"机制综述","href":"../../blogs/frontier-adaptive-reasoning-robot-use/index.html"},{"label":"Towards Efficient Closed-Loop Agents via Hybrid Reasoning","tag":"机制综述","href":"../../blogs/dynamic-reasoning-robot-use/index.html"},{"label":"Theme: Nocturne (Warm Dark)","tag":"Style","theme":"nocturne"},{"label":"Theme: Paper (Warm Archival)","tag":"Style","theme":"paper"},{"label":"Theme: Ink (Swiss Monochrome)","tag":"Style","theme":"ink"},{"label":"Theme: Grid (Blueprint)","tag":"Style","theme":"blueprint"}];
-  var headingItems = Array.prototype.slice.call(document.querySelectorAll(".prose h2[id], .prose h3[id]")).map(function(h) {
-    var clone = h.cloneNode(true);
-    var anc = clone.querySelector(".heading-anchor");
-    if (anc) anc.remove();
-    var num = clone.querySelector(".sec-num");
-    if (num) num.remove();
-    return { label: (clone.textContent || "").trim(), tag: h.tagName, hash: "#" + h.id };
-  });
-  var cmdItems = headingItems.concat(baseItems);
-  var cmdDialog = document.createElement("dialog");
-  cmdDialog.className = "cmd-dialog";
-  cmdDialog.setAttribute("aria-label", "Quick navigation");
-  cmdDialog.innerHTML =
-    '<div class="cmd-head"><input class="cmd-input" type="search" placeholder="搜索章节、文章或切换视觉风格…" autocomplete="off" aria-label="Search"><span class="cmd-esc">ESC</span></div>' +
-    '<ul class="cmd-list" role="listbox"></ul>';
-  document.body.appendChild(cmdDialog);
-  var cmdInput = cmdDialog.querySelector(".cmd-input");
-  var cmdList = cmdDialog.querySelector(".cmd-list");
-  var cmdFiltered = cmdItems.slice();
-  var cmdSel = 0;
-
-  function renderCmd() {
-    var q = (cmdInput.value || "").trim().toLowerCase();
-    cmdFiltered = cmdItems.filter(function(it) {
-      return !q || it.label.toLowerCase().indexOf(q) !== -1 || it.tag.toLowerCase().indexOf(q) !== -1;
-    }).slice(0, 18);
-    cmdSel = Math.min(cmdSel, Math.max(0, cmdFiltered.length - 1));
-    if (!cmdFiltered.length) {
-      cmdList.innerHTML = '<li class="cmd-empty">No matches</li>';
-      return;
-    }
-    cmdList.innerHTML = cmdFiltered.map(function(it, i) {
-      return '<li><div class="cmd-item' + (i === cmdSel ? " is-selected" : "") + '" role="option" data-idx="' + i + '"><span>' +
-        it.label.replace(/&/g,"&amp;").replace(/</g,"&lt;") + '</span><span class="cmd-item-tag">' + it.tag + '</span></div></li>';
-    }).join("");
-  }
-
-  function execCmd(it) {
-    if (!it) return;
-    cmdDialog.close();
-    if (it.theme) applyTheme(it.theme);
-    else if (it.hash) location.hash = it.hash;
-    else if (it.href) location.href = it.href;
-  }
-
-  function openCmd() {
-    if (typeof cmdDialog.showModal !== "function") return;
-    cmdInput.value = "";
-    cmdSel = 0;
-    renderCmd();
-    cmdDialog.showModal();
-    cmdInput.focus();
-  }
-
-  cmdInput.addEventListener("input", function() { cmdSel = 0; renderCmd(); });
-  cmdInput.addEventListener("keydown", function(e) {
-    if (e.key === "ArrowDown") { e.preventDefault(); cmdSel = Math.min(cmdFiltered.length - 1, cmdSel + 1); renderCmd(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); cmdSel = Math.max(0, cmdSel - 1); renderCmd(); }
-    else if (e.key === "Enter") { e.preventDefault(); execCmd(cmdFiltered[cmdSel]); }
-  });
-  cmdList.addEventListener("click", function(e) {
-    var item = e.target.closest(".cmd-item");
-    if (item) execCmd(cmdFiltered[Number(item.getAttribute("data-idx"))]);
-  });
-  cmdDialog.addEventListener("click", function(e) { if (e.target === cmdDialog) cmdDialog.close(); });
-  document.querySelectorAll(".cmd-trigger").forEach(function(b) { b.addEventListener("click", openCmd); });
-  document.addEventListener("keydown", function(e) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      if (cmdDialog.open) cmdDialog.close();
-      else openCmd();
-    }
-  });
-
+  // Language preference persistence
   document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link) {
     link.addEventListener("click", function() {
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
@@ -370,16 +137,211 @@
         filterBtns.forEach(function(b) {
           b.setAttribute("aria-pressed", b === btn ? "true" : "false");
         });
+        var visibleIdx = 0;
         postItems.forEach(function(item) {
           var match = cat === "all" || item.getAttribute("data-category") === cat;
           item.classList.toggle("is-filtered-out", !match);
-          if (match) item.classList.add("is-revealed");
+          if (match) {
+            item.style.setProperty("--reveal-delay", Math.min(visibleIdx * 45, 200) + "ms");
+            visibleIdx += 1;
+            item.classList.add("is-revealed");
+          }
         });
       });
     });
   }
 
-  // Progressive scroll reveal ("拉开渐进") with immediate viewport & hash safety
+  // Liquid glass specular sheen + subtle 3D tilt on blog cards
+  if (!reducedMotion && finePointer) {
+    document.querySelectorAll(".post-card").forEach(function(card) {
+      card.addEventListener("pointermove", function(e) {
+        if (e.pointerType && e.pointerType !== "mouse") return;
+        var r = card.getBoundingClientRect();
+        var px = e.clientX - r.left;
+        var py = e.clientY - r.top;
+        card.style.setProperty("--gx", px.toFixed(1) + "px");
+        card.style.setProperty("--gy", py.toFixed(1) + "px");
+        if (r.width > 0 && r.height > 0) {
+          var nx = (px / r.width - 0.5) * 2;
+          var ny = (py / r.height - 0.5) * 2;
+          card.style.transform = "perspective(1000px) rotateX(" + (-ny * 2.4).toFixed(2) + "deg) rotateY(" + (nx * 2.6).toFixed(2) + "deg) translate3d(0, -4px, 0)";
+        }
+      }, { passive: true });
+      card.addEventListener("pointerleave", function() {
+        card.style.transform = "";
+      });
+    });
+  }
+
+  // Interactive blue-white constellation canvas inside hero stage
+  var heroCanvas = document.getElementById("blog-hero-field");
+  if (heroCanvas && !reducedMotion) {
+    var hctx = heroCanvas.getContext("2d");
+    var hstage = heroCanvas.parentElement;
+    var hw = 0, hh = 0, hdpr = Math.min(window.devicePixelRatio || 1, 2);
+    var stars = [];
+    var hptr = { x: -999, y: -999, active: false };
+    var hripples = [];
+    var hvis = true;
+
+    function resizeStars() {
+      if (!hstage) return;
+      hw = hstage.clientWidth;
+      hh = hstage.clientHeight;
+      heroCanvas.width = Math.max(1, Math.floor(hw * hdpr));
+      heroCanvas.height = Math.max(1, Math.floor(hh * hdpr));
+      hctx.setTransform(hdpr, 0, 0, hdpr, 0, 0);
+      var count = Math.min(40, Math.max(18, Math.floor(hw / 34)));
+      stars = [];
+      for (var i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * hw,
+          y: Math.random() * hh,
+          vx: (Math.random() - 0.5) * 0.38,
+          vy: (Math.random() - 0.5) * 0.30,
+          r: 1.3 + Math.random() * 1.9,
+          phase: Math.random() * Math.PI * 2,
+          isWhite: Math.random() > 0.65
+        });
+      }
+    }
+
+    hstage.addEventListener("pointermove", function(e) {
+      var rect = hstage.getBoundingClientRect();
+      hptr.x = e.clientX - rect.left;
+      hptr.y = e.clientY - rect.top;
+      hptr.active = true;
+    }, { passive: true });
+    hstage.addEventListener("pointerleave", function() { hptr.active = false; });
+    hstage.addEventListener("click", function(e) {
+      if (e.target.closest("a, button")) return;
+      var rect = hstage.getBoundingClientRect();
+      hripples.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, r: 4, alpha: 0.45 });
+    });
+
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function(entries) {
+        hvis = entries[0] && entries[0].isIntersecting;
+      }).observe(hstage);
+    }
+
+    window.addEventListener("resize", resizeStars, { passive: true });
+    resizeStars();
+
+    function tickStars(ts) {
+      if (hvis && hw > 0) {
+        hctx.clearRect(0, 0, hw, hh);
+        var t = (ts || 0) * 0.0014;
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.x < 0 || s.x > hw) s.vx *= -1;
+          if (s.y < 0 || s.y > hh) s.vy *= -1;
+
+          for (var j = i + 1; j < stars.length; j++) {
+            var m = stars[j];
+            var d = Math.hypot(s.x - m.x, s.y - m.y);
+            if (d < 150) {
+              hctx.strokeStyle = "rgba(31, 83, 189," + ((1 - d / 150) * 0.15).toFixed(3) + ")";
+              hctx.lineWidth = 0.85;
+              hctx.beginPath();
+              hctx.moveTo(s.x, s.y);
+              hctx.lineTo(m.x, m.y);
+              hctx.stroke();
+            }
+          }
+
+          if (hptr.active) {
+            var pd = Math.hypot(s.x - hptr.x, s.y - hptr.y);
+            if (pd < 210) {
+              var alpha = (1 - pd / 210) * 0.42;
+              hctx.strokeStyle = "rgba(31, 83, 189," + alpha.toFixed(3) + ")";
+              hctx.lineWidth = 1.1;
+              hctx.beginPath();
+              hctx.moveTo(hptr.x, hptr.y);
+              hctx.quadraticCurveTo((hptr.x + s.x) / 2, (hptr.y + s.y) / 2 - 16, s.x, s.y);
+              hctx.stroke();
+            }
+          }
+
+          var twinkle = 0.22 + 0.26 * (0.5 + 0.5 * Math.sin(t + s.phase));
+          hctx.fillStyle = s.isWhite
+            ? "rgba(255, 255, 255," + Math.min(0.9, twinkle + 0.3).toFixed(3) + ")"
+            : "rgba(31, 83, 189," + twinkle.toFixed(3) + ")";
+          hctx.beginPath();
+          hctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          hctx.fill();
+        }
+
+        for (var k = hripples.length - 1; k >= 0; k--) {
+          var rp = hripples[k];
+          rp.r += 4.3;
+          rp.alpha *= 0.945;
+          if (rp.alpha < 0.014) { hripples.splice(k, 1); continue; }
+          hctx.strokeStyle = "rgba(31, 83, 189," + rp.alpha.toFixed(3) + ")";
+          hctx.lineWidth = 1.25;
+          hctx.beginPath();
+          hctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          hctx.stroke();
+        }
+      }
+      requestAnimationFrame(tickStars);
+    }
+    requestAnimationFrame(tickStars);
+  }
+
+  // Subtle floating ambient background motes
+  var ambCanvas = document.getElementById("ambient-field");
+  if (ambCanvas && !reducedMotion) {
+    var actx = ambCanvas.getContext("2d");
+    var aw = 0, ah = 0, adpr = Math.min(window.devicePixelRatio || 1, 2);
+    var motes = [];
+    function resizeAmb() {
+      aw = window.innerWidth;
+      ah = window.innerHeight;
+      ambCanvas.width = Math.max(1, Math.floor(aw * adpr));
+      ambCanvas.height = Math.max(1, Math.floor(ah * adpr));
+      actx.setTransform(adpr, 0, 0, adpr, 0, 0);
+      var count = Math.min(22, Math.max(10, Math.floor(aw / 70)));
+      motes = [];
+      for (var i = 0; i < count; i++) {
+        motes.push({
+          x: Math.random() * aw,
+          y: Math.random() * ah,
+          vx: (Math.random() - 0.5) * 0.2,
+          vy: -0.10 - Math.random() * 0.2,
+          r: 1.4 + Math.random() * 2.2,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+    window.addEventListener("resize", resizeAmb, { passive: true });
+    resizeAmb();
+    function tickAmb(ts) {
+      if (!document.hidden && aw > 0) {
+        actx.clearRect(0, 0, aw, ah);
+        var t = (ts || 0) * 0.001;
+        for (var i = 0; i < motes.length; i++) {
+          var m = motes[i];
+          m.x += m.vx + Math.sin(t + m.phase) * 0.14;
+          m.y += m.vy;
+          if (m.y < -10) { m.y = ah + 10; m.x = Math.random() * aw; }
+          if (m.x < -10) m.x = aw + 10;
+          if (m.x > aw + 10) m.x = -10;
+          var a = 0.07 + 0.07 * (0.5 + 0.5 * Math.sin(t * 1.2 + m.phase));
+          actx.fillStyle = "rgba(31, 83, 189," + a.toFixed(3) + ")";
+          actx.beginPath();
+          actx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          actx.fill();
+        }
+      }
+      requestAnimationFrame(tickAmb);
+    }
+    requestAnimationFrame(tickAmb);
+  }
+
+  // Progressive blur-to-sharp scroll reveal
   var revealSelector = [
     ".post-list .post-item",
     ".prose > h2",
@@ -397,7 +359,7 @@
     revealNodes.forEach(function(el) { el.classList.add("is-revealed"); });
   }
 
-  if (revealNodes.length && root.classList.contains("has-reveal")) {
+  if (revealNodes.length && root.classList.contains("has-reveal") && !reducedMotion) {
     var vh = window.innerHeight || 900;
     var indexStagger = 0;
     var pending = [];
@@ -405,14 +367,10 @@
     revealNodes.forEach(function(el) {
       el.classList.add("reveal-item");
       var rect = el.getBoundingClientRect();
-      if (rect.top < vh + 24) {
-        if (el.classList.contains("post-item")) {
-          el.style.setProperty("--reveal-delay", Math.min(indexStagger * 45, 180) + "ms");
-          indexStagger += 1;
-        }
-        requestAnimationFrame(function() {
-          el.classList.add("is-revealed");
-        });
+      if (rect.top < vh + 30) {
+        el.style.setProperty("--reveal-delay", Math.min(indexStagger * 55, 220) + "ms");
+        indexStagger += 1;
+        requestAnimationFrame(function() { el.classList.add("is-revealed"); });
       } else {
         pending.push(el);
       }
@@ -420,38 +378,28 @@
 
     if (pending.length) {
       var io = new IntersectionObserver(function(entries) {
+        var batch = 0;
         entries.forEach(function(entry) {
           if (entry.isIntersecting) {
+            entry.target.style.setProperty("--reveal-delay", Math.min(batch * 38, 150) + "ms");
+            batch += 1;
             entry.target.classList.add("is-revealed");
             io.unobserve(entry.target);
           }
         });
-      }, { rootMargin: "0px 0px 40px 0px", threshold: 0.01 });
+      }, { rootMargin: "0px 0px 96px 0px", threshold: 0.01 });
 
       pending.forEach(function(el) { io.observe(el); });
-
-      window.addEventListener("hashchange", function() {
-        var target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
-        if (!target) return;
-        var targetBottom = target.getBoundingClientRect().bottom + window.scrollY + 400;
-        revealNodes.forEach(function(el) {
-          if (el.getBoundingClientRect().top + window.scrollY <= targetBottom) {
-            el.classList.add("is-revealed");
-            io.unobserve(el);
-          }
-        });
-      });
-
+      window.addEventListener("hashchange", revealAll);
       window.addEventListener("beforeprint", revealAll);
     }
   } else {
     revealAll();
   }
 
-  // Smooth accordion animation for <details> drawers (progressive disclosure)
-  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Smooth accordion animation for <details> drawers
   if (!reducedMotion && typeof Element.prototype.animate === "function") {
-    document.querySelectorAll("details.toc-mobile, .prose details").forEach(function(details) {
+    document.querySelectorAll("details.toc-inline, .prose details").forEach(function(details) {
       var summary = details.querySelector(":scope > summary");
       if (!summary) return;
       var anim = null;
@@ -471,7 +419,7 @@
             if (anim) anim.cancel();
             anim = details.animate({ height: [startH, endH] }, {
               duration: 280,
-              easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+              easing: "cubic-bezier(0.16, 1, 0.3, 1)"
             });
             anim.onfinish = function() {
               details.style.height = "";
@@ -487,7 +435,7 @@
           if (anim) anim.cancel();
           anim = details.animate({ height: [startH, endH] }, {
             duration: 230,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)"
           });
           anim.onfinish = function() {
             details.open = false;
