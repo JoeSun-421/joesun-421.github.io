@@ -32,7 +32,7 @@
 <header class="index-header">
 <h1>Blogs</h1>
 <p>Interactive visual guides, empirical audits, and technical essays.</p>
-<div class="filter-bar" role="group" aria-label="Filter essays by category"><button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All (9)</button><button type="button" class="filter-btn" data-filter="interactive" aria-pressed="false">Interactive</button><button type="button" class="filter-btn" data-filter="audit" aria-pressed="false">Empirical Audit</button><button type="button" class="filter-btn" data-filter="proposal" aria-pressed="false">Research Proposal</button><button type="button" class="filter-btn" data-filter="review" aria-pressed="false">Mechanism Review</button></div>
+<div class="filter-bar" role="group" aria-label="Filter essays by category"><div class="filter-track"><button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All (9)</button><button type="button" class="filter-btn" data-filter="interactive" aria-pressed="false">Interactive</button><button type="button" class="filter-btn" data-filter="audit" aria-pressed="false">Empirical Audit</button><button type="button" class="filter-btn" data-filter="proposal" aria-pressed="false">Research Proposal</button><button type="button" class="filter-btn" data-filter="review" aria-pressed="false">Mechanism Review</button></div></div>
 </header>
 <ol class="post-list"><li class="post-item" data-category="interactive">
 <a class="post-card" href="../reasoning-in-motion/index.html">
@@ -119,10 +119,40 @@
     });
   });
 
-  // Underlined text category filter on blog index
+  // Underlined text category filter on blog index + horizontal scroll fade cue
+  function updateFilterScrollFades() {
+    document.querySelectorAll(".filter-bar").forEach(function(bar) {
+      var track = bar.querySelector(".filter-track");
+      if (!track) return;
+      var overflows = track.scrollWidth > track.clientWidth + 2;
+      bar.classList.toggle("has-fade-left", overflows && track.scrollLeft > 2);
+      bar.classList.toggle("has-fade-right", overflows && track.scrollLeft + track.clientWidth < track.scrollWidth - 2);
+    });
+  }
+
+  function markLastVisiblePost() {
+    var visible = postItems.filter(function(el) { return !el.classList.contains("is-filtered-out"); });
+    postItems.forEach(function(el) { el.classList.remove("is-last-visible"); });
+    if (visible.length) visible[visible.length - 1].classList.add("is-last-visible");
+  }
+
   var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
   var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
+  document.querySelectorAll(".filter-bar .filter-track").forEach(function(track) {
+    track.addEventListener("scroll", updateFilterScrollFades, { passive: true });
+  });
+  var fadeResizeRaf = 0;
+  window.addEventListener("resize", function() {
+    cancelAnimationFrame(fadeResizeRaf);
+    fadeResizeRaf = requestAnimationFrame(updateFilterScrollFades);
+  }, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(updateFilterScrollFades);
+  }
+  requestAnimationFrame(updateFilterScrollFades);
+
   if (filterBtns.length && postItems.length) {
+    markLastVisiblePost();
     filterBtns.forEach(function(btn) {
       btn.addEventListener("click", function() {
         var cat = btn.getAttribute("data-filter");
@@ -134,9 +164,13 @@
           item.classList.toggle("is-filtered-out", !match);
           if (match) item.classList.add("is-revealed");
         });
-        if (typeof window.__refreshTornSheets === "function") {
-          requestAnimationFrame(window.__refreshTornSheets);
-        }
+        markLastVisiblePost();
+        requestAnimationFrame(function() {
+          updateFilterScrollFades();
+          if (typeof window.__refreshTornSheets === "function") {
+            window.__refreshTornSheets();
+          }
+        });
       });
     });
   }

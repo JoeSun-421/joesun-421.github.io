@@ -130,10 +130,40 @@ function buildSharedUiScript() {
     });
   });
 
-  // Underlined text category filter on blog index
+  // Underlined text category filter on blog index + horizontal scroll fade cue
+  function updateFilterScrollFades() {
+    document.querySelectorAll(".filter-bar").forEach(function(bar) {
+      var track = bar.querySelector(".filter-track");
+      if (!track) return;
+      var overflows = track.scrollWidth > track.clientWidth + 2;
+      bar.classList.toggle("has-fade-left", overflows && track.scrollLeft > 2);
+      bar.classList.toggle("has-fade-right", overflows && track.scrollLeft + track.clientWidth < track.scrollWidth - 2);
+    });
+  }
+
+  function markLastVisiblePost() {
+    var visible = postItems.filter(function(el) { return !el.classList.contains("is-filtered-out"); });
+    postItems.forEach(function(el) { el.classList.remove("is-last-visible"); });
+    if (visible.length) visible[visible.length - 1].classList.add("is-last-visible");
+  }
+
   var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn[data-filter]"));
   var postItems = Array.prototype.slice.call(document.querySelectorAll(".post-list .post-item[data-category]"));
+  document.querySelectorAll(".filter-bar .filter-track").forEach(function(track) {
+    track.addEventListener("scroll", updateFilterScrollFades, { passive: true });
+  });
+  var fadeResizeRaf = 0;
+  window.addEventListener("resize", function() {
+    cancelAnimationFrame(fadeResizeRaf);
+    fadeResizeRaf = requestAnimationFrame(updateFilterScrollFades);
+  }, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(updateFilterScrollFades);
+  }
+  requestAnimationFrame(updateFilterScrollFades);
+
   if (filterBtns.length && postItems.length) {
+    markLastVisiblePost();
     filterBtns.forEach(function(btn) {
       btn.addEventListener("click", function() {
         var cat = btn.getAttribute("data-filter");
@@ -145,9 +175,13 @@ function buildSharedUiScript() {
           item.classList.toggle("is-filtered-out", !match);
           if (match) item.classList.add("is-revealed");
         });
-        if (typeof window.__refreshTornSheets === "function") {
-          requestAnimationFrame(window.__refreshTornSheets);
-        }
+        markLastVisiblePost();
+        requestAnimationFrame(function() {
+          updateFilterScrollFades();
+          if (typeof window.__refreshTornSheets === "function") {
+            window.__refreshTornSheets();
+          }
+        });
       });
     });
   }
@@ -744,12 +778,12 @@ function buildIndexPage(lang, statsByLang, opts) {
     }
   });
   const filterBar = seenCats.size > 1
-    ? '<div class="filter-bar" role="group" aria-label="' + escape(ui.filterAria) + '">' +
+    ? '<div class="filter-bar" role="group" aria-label="' + escape(ui.filterAria) + '"><div class="filter-track">' +
         '<button type="button" class="filter-btn" data-filter="all" aria-pressed="true">' + escape(ui.filterAll) + ' (' + posts.length + ')</button>' +
         Array.from(seenCats.entries()).map(([key, label]) =>
           '<button type="button" class="filter-btn" data-filter="' + escape(key) + '" aria-pressed="false">' + escape(label) + "</button>"
         ).join("") +
-      "</div>"
+      "</div></div>"
     : "";
 
   const entries = posts.map(post => {
@@ -880,22 +914,26 @@ function syncHomepage() {
   posts.forEach(p => {
     if (p.category_key) catCounts.set(p.category_key, (catCounts.get(p.category_key) || 0) + 1);
   });
+  const featuredLimit = 6;
+  const compactLimit = 4;
   const tabBtns = [
-    '              <button type="button" class="filter-word" data-filter="all" aria-pressed="true">All (' + posts.length + ')</button>'
+    '                <button type="button" class="filter-word" data-filter="featured" aria-pressed="true"><span class="recent-desktop">Recent (' + Math.min(featuredLimit, posts.length) + ')</span><span class="recent-compact">Recent (' + Math.min(compactLimit, posts.length) + ')</span></button>'
   ].concat(Array.from(catCounts.entries()).map(([key, count]) =>
-    '              <button type="button" class="filter-word" data-filter="' + escape(key) + '" aria-pressed="false">' + escape(filterLabels[key] || key) + ' (' + count + ')</button>'
+    '                <button type="button" class="filter-word" data-filter="' + escape(key) + '" aria-pressed="false">' + escape(filterLabels[key] || key) + ' (' + count + ')</button>'
   )).join("\n");
 
-  const listItems = posts.map(p => {
+  const listItems = posts.map((p, idx) => {
     const title = escape(p.title_en || p.title);
     const summary = escape(p.summary_en || p.summary || "");
     const kind = escape(p.category_en || p.category || "Essay");
     const catKey = escape(p.category_key || "other");
+    const isFeatured = idx < featuredLimit;
+    const cls = isFeatured ? "writing-item" : "writing-item is-filtered-out";
     const href = p.standalone
       ? "blogs/" + (p.href || p.slug + "/index.html")
       : "blogs/" + p.slug + (enStats.has(p.slug) ? "/en/index.html" : "/index.html");
     return [
-      '                <li class="writing-item" data-category="' + catKey + '">',
+      '                <li class="' + cls + '" data-category="' + catKey + '" data-featured="' + (isFeatured ? "true" : "false") + '">',
       '                  <a class="writing-link" href="' + href + '">',
       '                    <div class="writing-meta"><time datetime="' + escape(p.date) + '">' + escape(p.date) + '</time><span aria-hidden="true">·</span><span class="writing-kind">' + kind + '</span></div>',
       '                    <h3>' + title + '</h3>',
@@ -908,7 +946,9 @@ function syncHomepage() {
   const replacement = [
     startTag,
     '            <div class="filter-line" role="group" aria-label="Filter blogs" data-anim style="--d:70ms">',
+    '              <div class="filter-track">',
     tabBtns,
+    '              </div>',
     '            </div>',
     '            <div class="blogs-pane" data-anim style="--d:110ms">',
     '              <ol class="writing-list">',

@@ -151,9 +151,10 @@
   }
 
   function renderTornSheet(sheet, idx) {
-    var rect = sheet.getBoundingClientRect();
-    var bw = Math.round(rect.width);
-    var bh = Math.round(rect.height);
+    // Use unscaled layout box (offsetWidth/offsetHeight) so entry scale/3D peel transforms
+    // never shrink the SVG viewBox relative to the sheet's true layout dimensions.
+    var bw = Math.round(sheet.offsetWidth);
+    var bh = Math.round(sheet.offsetHeight);
     if (bw < 60 || bh < 60) return;
 
     var isCompact = window.innerWidth <= 640;
@@ -175,29 +176,30 @@
     var rngBack1 = mulberry32(sheet._tornSeed ^ 0x9E3779B9);
     var rngBack2 = mulberry32(sheet._tornSeed ^ 0x85EBCA6B);
 
-    var mainTilt = (rngMain() - 0.5) * (isCompact ? 0.55 : 0.85);
-    var back1Rot = (rngBack1() > 0.5 ? 1 : -1) * (isCompact ? (0.75 + rngBack1() * 0.85) : (1.15 + rngBack1() * 1.45));
-    var back1Dx = (rngBack1() - 0.5) * (isCompact ? 12 : 24);
-    var back1Dy = (isCompact ? 4 : 6) + rngBack1() * (isCompact ? 7 : 12);
-    var back2Rot = -Math.sign(back1Rot) * (isCompact ? (0.55 + rngBack2() * 0.7) : (0.75 + rngBack2() * 1.15));
-    var back2Dx = (rngBack2() - 0.5) * (isCompact ? 10 : 20);
+    // Keep the front main white paper strictly level (0deg) so horizontal rules & typography
+    // align dead-parallel; organic paper collage angles belong to the two layered torn backing scraps!
+    var back1Rot = (rngBack1() > 0.5 ? 1 : -1) * (isCompact ? (0.75 + rngBack1() * 0.85) : (1.15 + rngBack1() * 1.35));
+    var back1Dx = (rngBack1() - 0.5) * (isCompact ? 12 : 22);
+    var back1Dy = (isCompact ? 4 : 6) + rngBack1() * (isCompact ? 7 : 11);
+    var back2Rot = -Math.sign(back1Rot) * (isCompact ? (0.55 + rngBack2() * 0.7) : (0.75 + rngBack2() * 1.05));
+    var back2Dx = (rngBack2() - 0.5) * (isCompact ? 10 : 18);
     var back2Dy = -((isCompact ? 3 : 4) + rngBack2() * (isCompact ? 5 : 8));
 
     if (isTall) {
       back1Rot *= 0.2;
       back2Rot *= 0.2;
-      mainTilt = 0;
     }
 
     var roughScale = isCompact ? 0.78 : 1.0;
     var pathBack1 = buildTornSheetPath(svgW, svgH, pad - (isCompact ? 2 : 3), rngBack1, 1.32 * roughScale);
     var pathBack2 = buildTornSheetPath(svgW, svgH, pad - 1, rngBack2, 1.22 * roughScale);
-    var pathMain = buildTornSheetPath(svgW, svgH, pad, rngMain, 1.14 * roughScale);
+    var pathMain = buildTornSheetPath(svgW, svgH, pad, rngMain, 1.12 * roughScale);
 
     var svg = sheet.querySelector(":scope > .torn-paper-backdrop");
     if (!svg) {
       svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("class", "torn-paper-backdrop");
+      svg.setAttribute("preserveAspectRatio", "none");
       svg.setAttribute("aria-hidden", "true");
       sheet.insertBefore(svg, sheet.firstChild);
     }
@@ -210,20 +212,15 @@
     var cx = (svgW / 2).toFixed(1);
     var cy = (svgH / 2).toFixed(1);
 
-    var shadowPath = isTall
-      ? '<path d="' + pathMain + '" fill="rgba(21, 58, 138, 0.08)" transform="translate(0, 14)"/>'
-      : "";
-
     svg.innerHTML =
-      shadowPath +
       '<g class="torn-scrap torn-scrap--far" transform="translate(' + back1Dx.toFixed(1) + ',' + back1Dy.toFixed(1) + ') rotate(' + back1Rot.toFixed(2) + ' ' + cx + ' ' + cy + ')">' +
         '<path d="' + pathBack1 + '" fill="rgba(218, 237, 255, 0.72)" stroke="rgba(147, 197, 253, 0.42)" stroke-width="1"/>' +
       "</g>" +
       '<g class="torn-scrap torn-scrap--mid" transform="translate(' + back2Dx.toFixed(1) + ',' + back2Dy.toFixed(1) + ') rotate(' + back2Rot.toFixed(2) + ' ' + cx + ' ' + cy + ')">' +
         '<path d="' + pathBack2 + '" fill="rgba(246, 251, 255, 0.90)" stroke="rgba(191, 219, 254, 0.56)" stroke-width="1"/>' +
       "</g>" +
-      '<g class="torn-scrap torn-scrap--main" transform="rotate(' + mainTilt.toFixed(2) + ' ' + cx + ' ' + cy + ')">' +
-        '<path d="' + pathMain + '" fill="#FFFFFF" stroke="rgba(214, 232, 252, 0.92)" stroke-width="1.1"/>' +
+      '<g class="torn-scrap torn-scrap--main">' +
+        '<path d="' + pathMain + '" fill="#FFFFFF" stroke="rgba(214, 232, 252, 0.92)" stroke-width="1"/>' +
       "</g>";
 
     sheet.classList.add("has-torn-svg");

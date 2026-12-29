@@ -19,7 +19,7 @@
     <canvas id="blue-lights" class="blue-lights-canvas" aria-hidden="true"></canvas>
 
     <!-- =========================================================
-         SHEET 01: HOME — PERSONAL INTRODUCTION
+         SHEET 01: HOME — PERSONAL PROFILE
          ========================================================= -->
     <section class="deck-scene is-active is-entered" id="overview" data-label="Sheet 1 of 2: Zhaoyuan Sun — Profile">
       <div class="scene-stage">
@@ -33,13 +33,13 @@
               <span class="profile-place">Hong Kong</span>
             </header>
 
-            <div class="profile-bio" data-anim style="--d:95ms">
+            <div class="profile-bio" data-anim style="--d:90ms">
               <p>
-                I'm an undergraduate in Computer Science at The Chinese University of Hong Kong. I enjoy building software from first principles, turning ideas into clear essays and interactive visual guides, and meeting people who care about making thoughtful things.
+                I'm an undergraduate in Computer Science at The Chinese University of Hong Kong. I enjoy building software from first principles, turning ideas into essays and interactive guides, and meeting thoughtful builders.
               </p>
             </div>
 
-            <section class="profile-ledger" aria-label="Education and honours" data-anim style="--d:160ms">
+            <section class="profile-ledger" aria-label="Education and honours" data-anim style="--d:150ms">
               <ol class="timeline-list">
                 <li class="timeline-row">
                   <span class="timeline-date">2025 — present</span>
@@ -65,7 +65,7 @@
               </ol>
             </section>
 
-            <footer class="sheet-whisper profile-footer" data-anim style="--d:220ms">
+            <footer class="sheet-whisper profile-footer" data-anim style="--d:210ms">
               <div class="editorial-links">
                 <a class="editorial-link" href="#blogs" data-goto-scene="1">Blogs <span class="arrow" aria-hidden="true">→</span></a>
                 <a class="editorial-link" href="https://github.com/JoeSun-421">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
@@ -85,81 +85,83 @@
          SHEET 02: BLOGS
          ========================================================= -->
     <section class="deck-scene" id="blogs" data-label="Sheet 2 of 2: Blogs" aria-hidden="true">
-      <div class="scene-stage scene-stage--wide">
+      <div class="scene-stage">
         <div class="torn-sheet">
-          <div class="torn-sheet-body">
+          <div class="torn-sheet-body blogs-sheet-body">
             <div class="sheet-header-row" data-anim style="--d:30ms">
               <h2 class="sheet-heading" tabindex="-1">Blogs</h2>
-              <a class="sheet-sublink" href="blogs/">Full archive ↗</a>
+              <a class="sheet-sublink" href="blogs/">Full archive (9) ↗</a>
             </div>
 
             <!-- AUTO:LATEST_WRITING_START -->
             <div class="filter-line" role="group" aria-label="Filter blogs" data-anim style="--d:70ms">
-              <button type="button" class="filter-word" data-filter="all" aria-pressed="true">All (9)</button>
-              <button type="button" class="filter-word" data-filter="interactive" aria-pressed="false">Interactive (3)</button>
-              <button type="button" class="filter-word" data-filter="audit" aria-pressed="false">Audit (2)</button>
-              <button type="button" class="filter-word" data-filter="proposal" aria-pressed="false">Proposal (2)</button>
-              <button type="button" class="filter-word" data-filter="review" aria-pressed="false">Review (2)</button>
+              <div class="filter-track">
+                <button type="button" class="filter-word" data-filter="featured" aria-pressed="true"><span class="recent-desktop">Recent (6)</span><span class="recent-compact">Recent (4)</span></button>
+                <button type="button" class="filter-word" data-filter="interactive" aria-pressed="false">Interactive (3)</button>
+                <button type="button" class="filter-word" data-filter="audit" aria-pressed="false">Audit (2)</button>
+                <button type="button" class="filter-word" data-filter="proposal" aria-pressed="false">Proposal (2)</button>
+                <button type="button" class="filter-word" data-filter="review" aria-pressed="false">Review (2)</button>
+              </div>
             </div>
             <div class="blogs-pane" data-anim style="--d:110ms">
               <ol class="writing-list">
-                <li class="writing-item" data-category="interactive">
+                <li class="writing-item" data-category="interactive" data-featured="true">
                   <a class="writing-link" href="blogs/reasoning-in-motion/index.html">
                     <div class="writing-meta"><time datetime="2026-12-26">2026-12-26</time><span aria-hidden="true">·</span><span class="writing-kind">Interactive Essay</span></div>
                     <h3>Reasoning in Motion: Continuous Reasoning, Sparse Action Updates &amp; Controller Clocks</h3>
                     <p>How a robot-use agent can keep reasoning while a controller follows a finite, interruptible motion plan—pairing every text token with an output-only action slot, a VQ-VAE path codec, and RoboHarness memory (with interactive visual guide and continuous essay views).</p>
                   </a>
                 </li>
-                <li class="writing-item" data-category="interactive">
+                <li class="writing-item" data-category="interactive" data-featured="true">
                   <a class="writing-link" href="blogs/open-rua-progress/index.html">
                     <div class="writing-meta"><time datetime="2026-12-22">2026-12-22</time><span aria-hidden="true">·</span><span class="writing-kind">Interactive Deck</span></div>
                     <h3>Open RUA Progress: Benchmarks, Context &amp; Next Bets</h3>
                     <p>An interactive 3D presentation reviewing open-source RUA closed-loop reproductions, systematic comparisons of context management mechanisms, and next-stage research bets.</p>
                   </a>
                 </li>
-                <li class="writing-item" data-category="interactive">
+                <li class="writing-item" data-category="interactive" data-featured="true">
                   <a class="writing-link" href="blogs/efficient-context-management-rua/index.html">
                     <div class="writing-meta"><time datetime="2026-12-16">2026-12-16</time><span aria-hidden="true">·</span><span class="writing-kind">Interactive Deck</span></div>
                     <h3>Efficient Context Management for Robot-Use Agents</h3>
                     <p>An interactive research presentation analyzing visual-history bloat and token overhead in closed-loop robot-use agents via pilot results and counterfactual window ablations.</p>
                   </a>
                 </li>
-                <li class="writing-item" data-category="audit">
+                <li class="writing-item" data-category="audit" data-featured="true">
                   <a class="writing-link" href="blogs/something-found-from-bad-patterns/index.html">
                     <div class="writing-meta"><time datetime="2026-12-14">2026-12-14</time><span aria-hidden="true">·</span><span class="writing-kind">Empirical Audit</span></div>
                     <h3>Something Found from Bad Patterns: PEAR-27B &amp; Qwen4 CoT Audit</h3>
                     <p>Empirical audit across 400 PEAR-27B episodes (5,859 CoT rounds) and 438 Qwen4-35B-A3B zero-shot trajectories, dissecting three recurring bad patterns with six embedded simulation replay videos.</p>
                   </a>
                 </li>
-                <li class="writing-item" data-category="audit">
+                <li class="writing-item" data-category="audit" data-featured="true">
                   <a class="writing-link" href="blogs/cot-audit-zeroshot-to-pointing/en/index.html">
                     <div class="writing-meta"><time datetime="2026-12-02">2026-12-02</time><span aria-hidden="true">·</span><span class="writing-kind">Empirical Audit</span></div>
                     <h3>Observations on Qwen3.8-27B&#39;s Chain of Thought in LIBERO Simulation</h3>
                     <p>A fine-grained audit centered on 399 LIBERO-40 episodes, 705 deterministic MuJoCo replays, and 15.30M native reasoning tokens—examining Qwen3.8-27B&#39;s JSON control, our custom adaptive_b routing, round dynamics, four verbatim CoT error categories, replay videos of wins vs. failures, and a single-episode guided-prompt ablation.</p>
                   </a>
                 </li>
-                <li class="writing-item" data-category="proposal">
+                <li class="writing-item" data-category="proposal" data-featured="true">
                   <a class="writing-link" href="blogs/execution-grounded-reasoning-budget/en/index.html">
                     <div class="writing-meta"><time datetime="2026-12-01">2026-12-01</time><span aria-hidden="true">·</span><span class="writing-kind">Research Proposal</span></div>
                     <h3>Think Where It Matters: Training Reasoning Budgets from Execution Outcomes</h3>
                     <p>Robot-use agents write long chains of thought at every step. By restoring the same decision state in simulation and executing distinct reasoning budgets, we measure the physical value of thinking, pair it with an image-pointing interface for few checkable decisions, and train a small policy&#39;s own budget tags with PPO on a single L20 GPU.</p>
                   </a>
                 </li>
-                <li class="writing-item" data-category="proposal">
+                <li class="writing-item is-filtered-out" data-category="proposal" data-featured="false">
                   <a class="writing-link" href="blogs/when-should-a-robot-think/en/index.html">
                     <div class="writing-meta"><time datetime="2026-12-01">2026-12-01</time><span aria-hidden="true">·</span><span class="writing-kind">Research Proposal</span></div>
                     <h3>When Should a Robot Think One Step Further?</h3>
                     <p>Starting from Qwen&#39;s spatial estimates and actual robot-arm commands, we use replayable LIBERO manipulation rollouts to test which reasoning can be omitted and which judgments remain useful after a missed grasp.</p>
                   </a>
                 </li>
-                <li class="writing-item" data-category="review">
+                <li class="writing-item is-filtered-out" data-category="review" data-featured="false">
                   <a class="writing-link" href="blogs/frontier-adaptive-reasoning-robot-use/en/index.html">
                     <div class="writing-meta"><time datetime="2026-11-29">2026-11-29</time><span aria-hidden="true">·</span><span class="writing-kind">Mechanism Review</span></div>
                     <h3>Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</h3>
                     <p>Robots require different depths of reasoning when localizing targets, refining poses, and recovering from failures. Whether an extra step of thinking is worth the cost depends on whether it improves task success rate and how much execution time it adds.</p>
                   </a>
                 </li>
-                <li class="writing-item" data-category="review">
+                <li class="writing-item is-filtered-out" data-category="review" data-featured="false">
                   <a class="writing-link" href="blogs/dynamic-reasoning-robot-use/en/index.html">
                     <div class="writing-meta"><time datetime="2026-11-27">2026-11-27</time><span aria-hidden="true">·</span><span class="writing-kind">Mechanism Review</span></div>
                     <h3>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h3>
@@ -170,7 +172,7 @@
             </div>
             <!-- AUTO:LATEST_WRITING_END -->
 
-            <footer class="sheet-whisper" data-anim style="--d:170ms">
+            <footer class="sheet-whisper blogs-footer" data-anim style="--d:170ms">
               <button type="button" class="whisper-cue" data-goto-scene="0">← Back to Profile</button>
               <div class="whisper-meta">
                 <span>02 / 02</span>
