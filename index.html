@@ -1,199 +1,321 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-deck-mode">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#9ECBFF">
+  <meta name="theme-color" content="#96C9FF">
   <meta name="description" content="Zhaoyuan Sun — Computer Science student at The Chinese University of Hong Kong.">
   <title>Zhaoyuan Sun — Personal Homepage</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231F53BD%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2255%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2228%22%20font-style%3D%22italic%22%3EZS.%3C%2Ftext%3E%3C%2Fsvg%3E">
-  <script>(function(){if(window.IntersectionObserver&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))document.documentElement.classList.add("has-reveal");})();</script>
   <link rel="stylesheet" href="assets/vendor/aetherfield/fonts.css">
   <link rel="stylesheet" href="assets/site.css">
 </head>
-<body id="top">
-  <canvas id="ambient-field" class="ambient-canvas" aria-hidden="true"></canvas>
+<body>
+  <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-  <div class="page-shell">
-    <main>
-      <div class="hero-stage">
-        <div class="sky-orb sky-orb-1" aria-hidden="true"></div>
-        <div class="sky-orb sky-orb-2" aria-hidden="true"></div>
-        <div class="sky-orb sky-orb-3" aria-hidden="true"></div>
-        <canvas id="hero-field" class="hero-canvas" aria-hidden="true"></canvas>
+  <main class="deck-viewport" id="deckViewport">
+    <!-- Cross-fading Blue-and-White Atmospheric Sky Layers -->
+    <div class="deck-bg-layer deck-bg--skyblue is-active" data-bg="skyblue" aria-hidden="true"></div>
+    <div class="deck-bg-layer deck-bg--halftone" data-bg="halftone" aria-hidden="true"></div>
+    <div class="deck-bg-layer deck-bg--hero" data-bg="hero" aria-hidden="true"></div>
+    <canvas id="sky-field" class="sky-canvas" aria-hidden="true"></canvas>
 
-        <div class="wrap">
-          <section class="hero" aria-labelledby="intro-title">
-            <div>
-              <div class="hero-kicker hero-stagger hero-stagger-1">
-                <span class="kicker-dot" aria-hidden="true"></span>
-                Computer Science · CUHK
+    <!-- =========================================================
+         SHEET 01: COVER
+         ========================================================= -->
+    <section class="deck-scene is-active is-entered" id="overview" data-bg-key="skyblue" data-label="Sheet 1: Home">
+      <div class="scene-container">
+        <div class="bp-paper-sheet">
+          <svg class="torn-edge torn-edge--top" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,18 L0,11 L26,6 L58,12 L94,4 L132,10 L176,5 L218,13 L264,7 L312,3 L356,11 L402,6 L448,12 L496,4 L544,9 L592,5 L638,13 L686,6 L734,11 L782,3 L828,9 L874,5 L922,12 L968,6 L1016,11 L1062,4 L1110,10 L1156,5 L1200,11 L1200,18 Z"/></svg>
+          <div class="bp-sheet-inner">
+            <div class="bp-head" data-anim style="--d:30ms">
+              <div class="bp-head-left">
+                <span class="bp-num">01 / HOME</span>
+                <span class="bp-title">Zhaoyuan Sun</span>
               </div>
-              <h1 id="intro-title" class="hero-title hero-title-curtain">
-                <span class="hero-line-serif">Zhaoyuan Sun</span>
-              </h1>
-              <p class="hero-intro hero-stagger hero-stagger-3">
-                I am a Computer Science student at The Chinese University of Hong Kong. I enjoy building software and intelligent systems, writing technical notes, and learning by making things.
-              </p>
-              <div class="hero-actions hero-stagger hero-stagger-4">
-                <a class="af-btn magnetic" href="blogs/">Read Blogs <span class="arrow" aria-hidden="true">→</span></a>
-                <a class="af-btn is-ghost magnetic" href="https://github.com/JoeSun-421">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+              <span class="bp-pill"><span class="bp-pill-dot" aria-hidden="true"></span>Computer Science · CUHK</span>
+            </div>
+
+            <div class="cover-grid">
+              <div>
+                <h1 class="cover-name" tabindex="-1" data-anim style="--d:90ms">Zhaoyuan Sun</h1>
+                <p class="cover-bio" data-anim style="--d:160ms">
+                  Computer Science student at The Chinese University of Hong Kong. I enjoy building software and intelligent systems, writing technical essays, and learning by making things.
+                </p>
+                <div class="cover-actions" data-anim style="--d:230ms">
+                  <button type="button" class="af-btn" data-goto-scene="1">Explore Blogs <span class="arrow" aria-hidden="true">→</span></button>
+                  <a class="af-btn is-ghost" href="blogs/">All Blogs Archive <span class="arrow" aria-hidden="true">↗</span></a>
+                  <a class="af-btn is-ghost" href="https://github.com/JoeSun-421">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+                </div>
+              </div>
+
+              <div class="cover-cards" data-anim style="--d:200ms">
+                <button type="button" class="jump-card" data-goto-scene="1">
+                  <span class="jump-idx">02</span>
+                  <div class="jump-body">
+                    <strong>Blogs &amp; Interactive Decks</strong>
+                    <span>9 essays · 4 interactive visual guides &amp; 3D decks</span>
+                  </div>
+                  <span class="jump-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="jump-card" data-goto-scene="2">
+                  <span class="jump-idx">03</span>
+                  <div class="jump-body">
+                    <strong>Background</strong>
+                    <span>CUHK · Yao Class AI+X · Admission Scholarship</span>
+                  </div>
+                  <span class="jump-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="jump-card" data-goto-scene="3">
+                  <span class="jump-idx">04</span>
+                  <div class="jump-body">
+                    <strong>Say Hello</strong>
+                    <span>Open to thoughtful collaborations · GitHub</span>
+                  </div>
+                  <span class="jump-arrow" aria-hidden="true">→</span>
+                </button>
               </div>
             </div>
 
-            <aside class="hero-aside glass-card hero-stagger hero-stagger-3" data-tilt>
-              <div class="aside-top">
-                <span class="aside-label">Currently</span>
-                <span class="aside-pill">CUHK</span>
-              </div>
-              <strong>Learning by building.</strong>
-              <p>Studying Computer Science at The Chinese University of Hong Kong, writing essays and sharing notes along the way.</p>
-              <div class="hero-metrics">
-                <div class="metric-tile">
-                  <span class="metric-val">9</span>
-                  <span class="metric-lbl">Blogs &amp; Notes</span>
-                </div>
-                <div class="metric-tile">
-                  <span class="metric-val">CUHK</span>
-                  <span class="metric-lbl">Computer Science</span>
-                </div>
-              </div>
-              <span class="availability">Open to thoughtful collaborations</span>
-            </aside>
-          </section>
-        </div>
-      </div>
-
-      <div class="ticker-band" aria-hidden="true">
-        <div class="ticker-track">
-          <span class="ticker-item"><strong>Zhaoyuan Sun</strong> Personal Homepage</span><span class="ticker-sep">◆</span>
-          <span class="ticker-item"><strong>CUHK</strong> BEng in Computer Science</span><span class="ticker-sep">◆</span>
-          <span class="ticker-item"><strong>9</strong> Blogs &amp; Interactive Essays</span><span class="ticker-sep">◆</span>
-          <span class="ticker-item"><strong>Learning by Building</strong> Notes &amp; Experiments</span><span class="ticker-sep">◆</span>
-          <span class="ticker-item"><strong>GitHub</strong> JoeSun-421</span><span class="ticker-sep">◆</span>
-          <span class="ticker-item"><strong>Zhaoyuan Sun</strong> Personal Homepage</span><span class="ticker-sep">◆</span>
-          <span class="ticker-item"><strong>CUHK</strong> BEng in Computer Science</span><span class="ticker-sep">◆</span>
-          <span class="ticker-item"><strong>9</strong> Blogs &amp; Interactive Essays</span><span class="ticker-sep">◆</span>
-          <span class="ticker-item"><strong>Learning by Building</strong> Notes &amp; Experiments</span><span class="ticker-sep">◆</span>
-          <span class="ticker-item"><strong>GitHub</strong> JoeSun-421</span><span class="ticker-sep">◆</span>
-        </div>
-      </div>
-
-      <div class="wrap">
-        <section id="writing" class="band" aria-labelledby="writing-heading">
-          <div class="band-aside">
-            <span class="band-tag">Blogs</span>
-            <h2 id="writing-heading" class="band-title">Latest writing</h2>
-            <p class="band-desc">Recent essays, notes, and interactive write-ups.</p>
+            <div class="cover-foot" data-anim style="--d:280ms">
+              <span>Scroll, swipe, or press <span class="key-cap">←</span> <span class="key-cap">→</span> to peel sheets</span>
+              <span>© 2026 Zhaoyuan Sun</span>
+            </div>
           </div>
-          <div class="band-main">
+          <svg class="torn-edge torn-edge--bot" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,0 L1200,0 L1200,7 L1164,13 L1120,6 L1076,14 L1030,8 L982,13 L936,5 L888,12 L840,7 L792,15 L744,8 L698,13 L650,5 L604,12 L556,7 L508,14 L462,6 L414,13 L366,8 L318,14 L272,6 L224,12 L178,7 L130,14 L84,6 L38,12 L0,7 Z"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SHEET 02: BLOGS (ALL 9 BLOGS INTERACTIVELY FILTERABLE)
+         ========================================================= -->
+    <section class="deck-scene" id="blogs" data-bg-key="halftone" data-label="Sheet 2: Blogs" aria-hidden="true">
+      <div class="scene-container">
+        <div class="bp-paper-sheet">
+          <svg class="torn-edge torn-edge--top" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,18 L0,11 L26,6 L58,12 L94,4 L132,10 L176,5 L218,13 L264,7 L312,3 L356,11 L402,6 L448,12 L496,4 L544,9 L592,5 L638,13 L686,6 L734,11 L782,3 L828,9 L874,5 L922,12 L968,6 L1016,11 L1062,4 L1110,10 L1156,5 L1200,11 L1200,18 Z"/></svg>
+          <div class="bp-sheet-inner">
+            <div class="bp-head" data-anim style="--d:30ms">
+              <div class="bp-head-left">
+                <span class="bp-num">02 / BLOGS</span>
+                <h2 class="bp-title" tabindex="-1">Writing &amp; Interactive Decks</h2>
+              </div>
+              <a class="af-btn is-ghost" href="blogs/">Full Blogs Page <span class="arrow" aria-hidden="true">↗</span></a>
+            </div>
+
             <!-- AUTO:LATEST_WRITING_START -->
-            <ol class="writing-list">
-              <li class="writing-item">
-                <a class="writing-link glass-card" data-tilt href="blogs/reasoning-in-motion/index.html">
-                  <div class="writing-meta"><time datetime="2026-12-26">2026-12-26</time><span class="badge badge-live">Interactive Essay</span><span>· Visual Guide + Essay</span></div>
-                  <h3>Reasoning in Motion: Continuous Reasoning, Sparse Action Updates &amp; Controller Clocks</h3>
-                  <p>How a robot-use agent can keep reasoning while a controller follows a finite, interruptible motion plan—pairing every text token with an output-only action slot, a VQ-VAE path codec, and RoboHarness memory (with interactive visual guide and continuous essay views).</p>
-                  <span class="writing-cta">Open interactive deck <span class="arrow" aria-hidden="true">→</span></span>
-                </a>
-              </li>
-              <li class="writing-item">
-                <a class="writing-link glass-card" data-tilt href="blogs/open-rua-progress/index.html">
-                  <div class="writing-meta"><time datetime="2026-12-22">2026-12-22</time><span class="badge badge-live">Interactive Deck</span><span>· 3D Interactive Deck</span></div>
-                  <h3>Open RUA Progress: Benchmarks, Context &amp; Next Bets</h3>
-                  <p>An interactive 3D presentation reviewing open-source RUA closed-loop reproductions, systematic comparisons of context management mechanisms, and next-stage research bets.</p>
-                  <span class="writing-cta">Open interactive deck <span class="arrow" aria-hidden="true">→</span></span>
-                </a>
-              </li>
-              <li class="writing-item">
-                <a class="writing-link glass-card" data-tilt href="blogs/efficient-context-management-rua/index.html">
-                  <div class="writing-meta"><time datetime="2026-12-16">2026-12-16</time><span class="badge badge-live">Interactive Deck</span><span>· Interactive Presentation</span></div>
-                  <h3>Efficient Context Management for Robot-Use Agents</h3>
-                  <p>An interactive research presentation analyzing visual-history bloat and token overhead in closed-loop robot-use agents via pilot results and counterfactual window ablations.</p>
-                  <span class="writing-cta">Open interactive deck <span class="arrow" aria-hidden="true">→</span></span>
-                </a>
-              </li>
-              <li class="writing-item">
-                <a class="writing-link glass-card" data-tilt href="blogs/something-found-from-bad-patterns/index.html">
-                  <div class="writing-meta"><time datetime="2026-12-14">2026-12-14</time><span class="badge badge-live">Empirical Audit</span><span>· Interactive Audit · Videos</span></div>
-                  <h3>Something Found from Bad Patterns: PEAR-27B &amp; Qwen4 CoT Audit</h3>
-                  <p>Empirical audit across 400 PEAR-27B episodes (5,859 CoT rounds) and 438 Qwen4-35B-A3B zero-shot trajectories, dissecting three recurring bad patterns with six embedded simulation replay videos.</p>
-                  <span class="writing-cta">Open interactive deck <span class="arrow" aria-hidden="true">→</span></span>
-                </a>
-              </li>
-            </ol>
-            <div class="band-more-wrap">
-              <a class="af-btn is-ghost magnetic" href="blogs/">Browse all 9 blogs <span class="arrow" aria-hidden="true">→</span></a>
+            <div class="case-tabs" role="group" aria-label="Filter blogs" data-anim style="--d:80ms">
+              <button type="button" class="case-tab" data-filter="all" aria-pressed="true">All (9)</button>
+              <button type="button" class="case-tab" data-filter="interactive" aria-pressed="false">Interactive (3)</button>
+              <button type="button" class="case-tab" data-filter="audit" aria-pressed="false">Audit (2)</button>
+              <button type="button" class="case-tab" data-filter="proposal" aria-pressed="false">Proposal (2)</button>
+              <button type="button" class="case-tab" data-filter="review" aria-pressed="false">Review (2)</button>
+            </div>
+            <div class="blogs-pane" data-anim style="--d:130ms">
+              <ol class="writing-list">
+                <li class="writing-item" data-category="interactive">
+                  <a class="writing-link" href="blogs/reasoning-in-motion/index.html">
+                    <div class="writing-meta"><time datetime="2026-12-26">2026-12-26</time><span class="badge badge-live">Interactive Essay</span></div>
+                    <h3>Reasoning in Motion: Continuous Reasoning, Sparse Action Updates &amp; Controller Clocks</h3>
+                    <p>How a robot-use agent can keep reasoning while a controller follows a finite, interruptible motion plan—pairing every text token with an output-only action slot, a VQ-VAE path codec, and RoboHarness memory (with interactive visual guide and continuous essay views).</p>
+                    <span class="writing-cta">Open interactive deck <span class="arrow" aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+                <li class="writing-item" data-category="interactive">
+                  <a class="writing-link" href="blogs/open-rua-progress/index.html">
+                    <div class="writing-meta"><time datetime="2026-12-22">2026-12-22</time><span class="badge badge-live">Interactive Deck</span></div>
+                    <h3>Open RUA Progress: Benchmarks, Context &amp; Next Bets</h3>
+                    <p>An interactive 3D presentation reviewing open-source RUA closed-loop reproductions, systematic comparisons of context management mechanisms, and next-stage research bets.</p>
+                    <span class="writing-cta">Open interactive deck <span class="arrow" aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+                <li class="writing-item" data-category="interactive">
+                  <a class="writing-link" href="blogs/efficient-context-management-rua/index.html">
+                    <div class="writing-meta"><time datetime="2026-12-16">2026-12-16</time><span class="badge badge-live">Interactive Deck</span></div>
+                    <h3>Efficient Context Management for Robot-Use Agents</h3>
+                    <p>An interactive research presentation analyzing visual-history bloat and token overhead in closed-loop robot-use agents via pilot results and counterfactual window ablations.</p>
+                    <span class="writing-cta">Open interactive deck <span class="arrow" aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+                <li class="writing-item" data-category="audit">
+                  <a class="writing-link" href="blogs/something-found-from-bad-patterns/index.html">
+                    <div class="writing-meta"><time datetime="2026-12-14">2026-12-14</time><span class="badge badge-live">Empirical Audit</span></div>
+                    <h3>Something Found from Bad Patterns: PEAR-27B &amp; Qwen4 CoT Audit</h3>
+                    <p>Empirical audit across 400 PEAR-27B episodes (5,859 CoT rounds) and 438 Qwen4-35B-A3B zero-shot trajectories, dissecting three recurring bad patterns with six embedded simulation replay videos.</p>
+                    <span class="writing-cta">Open interactive deck <span class="arrow" aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+                <li class="writing-item" data-category="audit">
+                  <a class="writing-link" href="blogs/cot-audit-zeroshot-to-pointing/en/index.html">
+                    <div class="writing-meta"><time datetime="2026-12-02">2026-12-02</time><span class="badge">Empirical Audit</span></div>
+                    <h3>Observations on Qwen3.8-27B&#39;s Chain of Thought in LIBERO Simulation</h3>
+                    <p>A fine-grained audit centered on 399 LIBERO-40 episodes, 705 deterministic MuJoCo replays, and 15.30M native reasoning tokens—examining Qwen3.8-27B&#39;s JSON control, our custom adaptive_b routing, round dynamics, four verbatim CoT error categories, replay videos of wins vs. failures, and a single-episode guided-prompt ablation.</p>
+                    <span class="writing-cta">Read essay <span class="arrow" aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+                <li class="writing-item" data-category="proposal">
+                  <a class="writing-link" href="blogs/execution-grounded-reasoning-budget/en/index.html">
+                    <div class="writing-meta"><time datetime="2026-12-01">2026-12-01</time><span class="badge">Research Proposal</span></div>
+                    <h3>Think Where It Matters: Training Reasoning Budgets from Execution Outcomes</h3>
+                    <p>Robot-use agents write long chains of thought at every step. By restoring the same decision state in simulation and executing distinct reasoning budgets, we measure the physical value of thinking, pair it with an image-pointing interface for few checkable decisions, and train a small policy&#39;s own budget tags with PPO on a single L20 GPU.</p>
+                    <span class="writing-cta">Read essay <span class="arrow" aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+                <li class="writing-item" data-category="proposal">
+                  <a class="writing-link" href="blogs/when-should-a-robot-think/en/index.html">
+                    <div class="writing-meta"><time datetime="2026-12-01">2026-12-01</time><span class="badge">Research Proposal</span></div>
+                    <h3>When Should a Robot Think One Step Further?</h3>
+                    <p>Starting from Qwen&#39;s spatial estimates and actual robot-arm commands, we use replayable LIBERO manipulation rollouts to test which reasoning can be omitted and which judgments remain useful after a missed grasp.</p>
+                    <span class="writing-cta">Read essay <span class="arrow" aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+                <li class="writing-item" data-category="review">
+                  <a class="writing-link" href="blogs/frontier-adaptive-reasoning-robot-use/en/index.html">
+                    <div class="writing-meta"><time datetime="2026-11-29">2026-11-29</time><span class="badge">Mechanism Review</span></div>
+                    <h3>Adaptive Reasoning for Robot-Use LLMs: From Frontier Models to a Training Recipe</h3>
+                    <p>Robots require different depths of reasoning when localizing targets, refining poses, and recovering from failures. Whether an extra step of thinking is worth the cost depends on whether it improves task success rate and how much execution time it adds.</p>
+                    <span class="writing-cta">Read essay <span class="arrow" aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+                <li class="writing-item" data-category="review">
+                  <a class="writing-link" href="blogs/dynamic-reasoning-robot-use/en/index.html">
+                    <div class="writing-meta"><time datetime="2026-11-27">2026-11-27</time><span class="badge">Mechanism Review</span></div>
+                    <h3>Towards Efficient Closed-Loop Agents via Hybrid Reasoning</h3>
+                    <p>When reasoning LLMs and VLMs enter closed-loop embodied robotics (RUA), the latency overhead of long-chain thinking quickly becomes a bottleneck. This post focuses on one central question: can efficient hybrid-reasoning methods from LLMs, VLMs, and desktop CUAs transfer to RUA? Organizing five representative lines of work, we dissect the problem formulations and core mechanisms of RACE, R-4B, STEPWISE, Ada-R1, and DR-BOLT.</p>
+                    <span class="writing-cta">Read essay <span class="arrow" aria-hidden="true">→</span></span>
+                  </a>
+                </li>
+              </ol>
             </div>
             <!-- AUTO:LATEST_WRITING_END -->
           </div>
-        </section>
-
-        <section id="about" class="band" aria-labelledby="about-heading">
-          <div class="band-aside">
-            <span class="band-tag">Trajectory</span>
-            <h2 id="about-heading" class="band-title">Background</h2>
-            <p class="band-desc">Education and academic milestones.</p>
-          </div>
-          <div class="band-main">
-            <div class="timeline">
-              <div class="timeline-spine" aria-hidden="true"><div class="timeline-spine-fill"></div></div>
-              <div class="timeline-row">
-                <span class="timeline-node" aria-hidden="true"></span>
-                <article class="timeline-item glass-card" data-tilt>
-                  <div class="timeline-date">2025 — present</div>
-                  <h3>The Chinese University of Hong Kong</h3>
-                  <p>BEng in Computer Science</p>
-                </article>
-              </div>
-              <div class="timeline-row">
-                <span class="timeline-node" aria-hidden="true"></span>
-                <article class="timeline-item glass-card" data-tilt>
-                  <div class="timeline-date">Jun — Jul 2026</div>
-                  <h3>Yao Class AI+X Computing Acceleration</h3>
-                  <p>Joint CUHK–Tsinghua University programme</p>
-                </article>
-              </div>
-              <div class="timeline-row">
-                <span class="timeline-node" aria-hidden="true"></span>
-                <article class="timeline-item glass-card" data-tilt>
-                  <div class="timeline-date">2025</div>
-                  <h3>CUHK Admission Scholarship</h3>
-                  <p>Recognized on admission to CUHK.</p>
-                </article>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="contact" class="band band-last" aria-labelledby="contact-heading">
-          <div class="band-aside">
-            <span class="band-tag">Connect</span>
-            <h2 id="contact-heading" class="band-title">Say hello</h2>
-            <p class="band-desc">Always happy to meet builders and researchers.</p>
-          </div>
-          <div class="band-main">
-            <div class="connect-box glass-card" data-tilt>
-              <p>I am always glad to connect with people building interesting things. Find my recent code and projects on GitHub.</p>
-              <a class="af-btn magnetic" href="https://github.com/JoeSun-421">github.com/JoeSun-421 <span class="arrow" aria-hidden="true">↗</span></a>
-            </div>
-          </div>
-        </section>
-      </div>
-    </main>
-
-    <div class="wrap">
-      <footer class="site-footer">
-        <span>© 2026 Zhaoyuan Sun</span>
-        <div class="footer-links">
-          <a href="index.html">Home</a>
-          <a href="blogs/">Blogs</a>
-          <a href="https://github.com/JoeSun-421">GitHub</a>
-          <a href="#top">Back to top ↑</a>
+          <svg class="torn-edge torn-edge--bot" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,0 L1200,0 L1200,7 L1164,13 L1120,6 L1076,14 L1030,8 L982,13 L936,5 L888,12 L840,7 L792,15 L744,8 L698,13 L650,5 L604,12 L556,7 L508,14 L462,6 L414,13 L366,8 L318,14 L272,6 L224,12 L178,7 L130,14 L84,6 L38,12 L0,7 Z"/></svg>
         </div>
-      </footer>
-    </div>
-  </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SHEET 03: BACKGROUND
+         ========================================================= -->
+    <section class="deck-scene" id="background" data-bg-key="skyblue" data-label="Sheet 3: Background" aria-hidden="true">
+      <div class="scene-container">
+        <div class="bp-paper-sheet">
+          <svg class="torn-edge torn-edge--top" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,18 L0,11 L26,6 L58,12 L94,4 L132,10 L176,5 L218,13 L264,7 L312,3 L356,11 L402,6 L448,12 L496,4 L544,9 L592,5 L638,13 L686,6 L734,11 L782,3 L828,9 L874,5 L922,12 L968,6 L1016,11 L1062,4 L1110,10 L1156,5 L1200,11 L1200,18 Z"/></svg>
+          <div class="bp-sheet-inner">
+            <div class="bp-head" data-anim style="--d:30ms">
+              <div class="bp-head-left">
+                <span class="bp-num">03 / BACKGROUND</span>
+                <h2 class="bp-title" tabindex="-1">Education &amp; Milestones</h2>
+              </div>
+              <span class="bp-pill">2025 — present</span>
+            </div>
+
+            <div class="tracks-grid">
+              <article class="track-card" data-anim style="--d:90ms">
+                <div class="track-top">
+                  <div class="track-head-row">
+                    <span class="track-num">01</span>
+                    <span class="track-date">2025 — present</span>
+                  </div>
+                  <h3 class="track-title">The Chinese University of Hong Kong</h3>
+                  <p class="track-desc">BEng in Computer Science. Building foundations across systems, machine learning, and software engineering.</p>
+                </div>
+                <div class="track-viz">
+                  <span class="track-viz-lbl">Undergraduate · Hong Kong</span>
+                  <div class="track-bar"><div class="track-bar-fill" style="width:100%;--bd:180ms"></div></div>
+                </div>
+              </article>
+
+              <article class="track-card" data-anim style="--d:160ms">
+                <div class="track-top">
+                  <div class="track-head-row">
+                    <span class="track-num">02</span>
+                    <span class="track-date">Jun — Jul 2026</span>
+                  </div>
+                  <h3 class="track-title">Yao Class AI+X Computing Acceleration</h3>
+                  <p class="track-desc">Joint CUHK–Tsinghua University programme focused on computing acceleration and interdisciplinary AI systems.</p>
+                </div>
+                <div class="track-viz">
+                  <span class="track-viz-lbl">Joint Programme · CUHK × Tsinghua</span>
+                  <svg width="100%" height="26" viewBox="0 0 240 26" aria-hidden="true">
+                    <line x1="8" y1="13" x2="232" y2="13" stroke="#C8DAF2" stroke-width="2" stroke-linecap="round"/>
+                    <line class="flow-line" x1="8" y1="13" x2="232" y2="13" stroke="#1F53BD" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="14" cy="13" r="4.5" fill="#1F53BD"/>
+                    <circle cx="120" cy="13" r="4.5" fill="#3B82F6"/>
+                    <circle cx="226" cy="13" r="4.5" fill="#153A8A"/>
+                  </svg>
+                </div>
+              </article>
+
+              <article class="track-card" data-anim style="--d:230ms">
+                <div class="track-top">
+                  <div class="track-head-row">
+                    <span class="track-num">03</span>
+                    <span class="track-date">2025</span>
+                  </div>
+                  <h3 class="track-title">CUHK Admission Scholarship</h3>
+                  <p class="track-desc">Awarded upon admission to The Chinese University of Hong Kong in recognition of academic achievement.</p>
+                </div>
+                <div class="track-viz">
+                  <span class="track-viz-lbl">Academic Honor · CUHK</span>
+                  <div class="track-bar"><div class="track-bar-fill" style="width:76%;--bd:260ms"></div></div>
+                </div>
+              </article>
+            </div>
+          </div>
+          <svg class="torn-edge torn-edge--bot" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,0 L1200,0 L1200,7 L1164,13 L1120,6 L1076,14 L1030,8 L982,13 L936,5 L888,12 L840,7 L792,15 L744,8 L698,13 L650,5 L604,12 L556,7 L508,14 L462,6 L414,13 L366,8 L318,14 L272,6 L224,12 L178,7 L130,14 L84,6 L38,12 L0,7 Z"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SHEET 04: CONNECT
+         ========================================================= -->
+    <section class="deck-scene" id="contact" data-bg-key="hero" data-label="Sheet 4: Connect" aria-hidden="true">
+      <div class="scene-container">
+        <div class="bp-paper-sheet">
+          <svg class="torn-edge torn-edge--top" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,18 L0,11 L26,6 L58,12 L94,4 L132,10 L176,5 L218,13 L264,7 L312,3 L356,11 L402,6 L448,12 L496,4 L544,9 L592,5 L638,13 L686,6 L734,11 L782,3 L828,9 L874,5 L922,12 L968,6 L1016,11 L1062,4 L1110,10 L1156,5 L1200,11 L1200,18 Z"/></svg>
+          <div class="bp-sheet-inner">
+            <div class="bp-head" data-anim style="--d:30ms">
+              <div class="bp-head-left">
+                <span class="bp-num">04 / CONNECT</span>
+                <h2 class="bp-title" tabindex="-1">Say Hello</h2>
+              </div>
+              <span class="bp-pill"><span class="bp-pill-dot" aria-hidden="true"></span>Open to collaborations</span>
+            </div>
+
+            <div class="connect-inner">
+              <p class="connect-quote" data-anim style="--d:100ms">Always happy to meet people building interesting things.</p>
+              <p class="connect-sub" data-anim style="--d:170ms">The best place to find my recent code, experiments, and projects is GitHub—or browse my essays and interactive decks in Blogs.</p>
+              <div class="connect-actions" data-anim style="--d:230ms">
+                <a class="af-btn" href="https://github.com/JoeSun-421">github.com/JoeSun-421 <span class="arrow" aria-hidden="true">↗</span></a>
+                <a class="af-btn is-ghost" href="blogs/">Browse All Blogs <span class="arrow" aria-hidden="true">→</span></a>
+                <button type="button" class="af-btn is-ghost" data-goto-scene="0">← Back to Cover</button>
+              </div>
+            </div>
+
+            <div class="connect-colophon" data-anim style="--d:280ms">
+              <span>© 2026 Zhaoyuan Sun</span>
+              <span><a href="index.html">Home</a> · <a href="blogs/">Blogs</a> · <a href="https://github.com/JoeSun-421">GitHub</a></span>
+            </div>
+          </div>
+          <svg class="torn-edge torn-edge--bot" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,0 L1200,0 L1200,7 L1164,13 L1120,6 L1076,14 L1030,8 L982,13 L936,5 L888,12 L840,7 L792,15 L744,8 L698,13 L650,5 L604,12 L556,7 L508,14 L462,6 L414,13 L366,8 L318,14 L272,6 L224,12 L178,7 L130,14 L84,6 L38,12 L0,7 Z"/></svg>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Compact Floating Bottom Sheet Dock (Zero Topbar · Zero Sidebar · Zero Progress Bar) -->
+  <nav class="sheet-dock" aria-label="Sheet navigation">
+    <button type="button" class="dock-arrow" id="dockPrev" aria-label="Previous sheet" disabled>‹</button>
+    <button type="button" class="dock-tab is-active" data-goto-scene="0" aria-pressed="true">Home</button>
+    <button type="button" class="dock-tab" data-goto-scene="1" aria-pressed="false">Blogs</button>
+    <button type="button" class="dock-tab" data-goto-scene="2" aria-pressed="false">Background</button>
+    <button type="button" class="dock-tab" data-goto-scene="3" aria-pressed="false">Connect</button>
+    <span class="dock-count" id="dockCount" aria-hidden="true">01/04</span>
+    <button type="button" class="dock-arrow" id="dockNext" aria-label="Next sheet">›</button>
+  </nav>
+
   <script src="assets/site.js"></script>
 </body>
 </html>

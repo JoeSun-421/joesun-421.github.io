@@ -17,16 +17,19 @@ const decodeEntities = value => String(value)
   .replace(/&gt;/g, ">")
   .replace(/&amp;/g, "&");
 
+const TORN_TOP_SVG = '<svg class="torn-edge torn-edge--top" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,18 L0,11 L26,6 L58,12 L94,4 L132,10 L176,5 L218,13 L264,7 L312,3 L356,11 L402,6 L448,12 L496,4 L544,9 L592,5 L638,13 L686,6 L734,11 L782,3 L828,9 L874,5 L922,12 L968,6 L1016,11 L1062,4 L1110,10 L1156,5 L1200,11 L1200,18 Z"/></svg>';
+const TORN_BOT_SVG = '<svg class="torn-edge torn-edge--bot" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#FFFFFF" d="M0,0 L1200,0 L1200,7 L1164,13 L1120,6 L1076,14 L1030,8 L982,13 L936,5 L888,12 L840,7 L792,15 L744,8 L698,13 L650,5 L604,12 L556,7 L508,14 L462,6 L414,13 L366,8 L318,14 L272,6 L224,12 L178,7 L130,14 L84,6 L38,12 L0,7 Z"/></svg>';
+
 const UI = {
   zh: {
     htmlLang: "zh-CN",
     ogLocale: "zh_CN",
     ogLocaleAlt: "en_US",
     indexTitle: "Blogs — Zhaoyuan Sun",
-    indexDesc: "关于模型、自适应推理、上下文管理与机器人执行的系统性研究笔记与交互式报告。",
-    indexEyebrow: "Notes & Interactive Decks · BestRUA",
-    indexLead: "关于自适应推理、上下文管理与机器人闭环执行的交互式报告与研究笔记。",
-    postEyebrow: "Research notes · Adaptive reasoning",
+    indexDesc: "关于模型、推理与具身执行的交互式报告与研究笔记。",
+    indexEyebrow: "BLOGS & INTERACTIVE DECKS",
+    indexLead: "交互式视觉报告、实证审计与技术长文。",
+    postEyebrow: "Technical Essay",
     homeLabel: "← Home",
     blogsLabel: "Blogs",
     tocTitle: "目录",
@@ -56,10 +59,10 @@ const UI = {
     ogLocale: "en_US",
     ogLocaleAlt: "zh_CN",
     indexTitle: "Blogs — Zhaoyuan Sun",
-    indexDesc: "Interactive visual guides, empirical audits, and technical essays on adaptive reasoning and robot-use agents.",
-    indexEyebrow: "Notes & Interactive Decks · BestRUA",
-    indexLead: "Interactive visual guides, empirical audits, and technical essays on adaptive reasoning, context management, and robot-use agents.",
-    postEyebrow: "Research notes · Adaptive reasoning",
+    indexDesc: "Interactive visual guides, empirical audits, and technical essays.",
+    indexEyebrow: "BLOGS & INTERACTIVE DECKS",
+    indexLead: "Interactive visual guides, empirical audits, and technical essays.",
+    postEyebrow: "Technical Essay",
     homeLabel: "← Home",
     blogsLabel: "Blogs",
     tocTitle: "Contents",
@@ -125,9 +128,7 @@ function buildSharedUiScript() {
   return `(function(){
   var root = document.documentElement;
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var finePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
 
-  // Language preference persistence
   document.querySelectorAll(".lang-switch a[data-lang]").forEach(function(link) {
     link.addEventListener("click", function() {
       try { localStorage.setItem("blog_lang", link.getAttribute("data-lang")); } catch (_) {}
@@ -144,211 +145,117 @@ function buildSharedUiScript() {
         filterBtns.forEach(function(b) {
           b.setAttribute("aria-pressed", b === btn ? "true" : "false");
         });
-        var visibleIdx = 0;
         postItems.forEach(function(item) {
           var match = cat === "all" || item.getAttribute("data-category") === cat;
           item.classList.toggle("is-filtered-out", !match);
-          if (match) {
-            item.style.setProperty("--reveal-delay", Math.min(visibleIdx * 45, 200) + "ms");
-            visibleIdx += 1;
-            item.classList.add("is-revealed");
-          }
+          if (match) item.classList.add("is-revealed");
         });
       });
     });
   }
 
-  // Liquid glass specular sheen + subtle 3D tilt on blog cards
-  if (!reducedMotion && finePointer) {
-    document.querySelectorAll(".post-card").forEach(function(card) {
-      card.addEventListener("pointermove", function(e) {
-        if (e.pointerType && e.pointerType !== "mouse") return;
-        var r = card.getBoundingClientRect();
-        var px = e.clientX - r.left;
-        var py = e.clientY - r.top;
-        card.style.setProperty("--gx", px.toFixed(1) + "px");
-        card.style.setProperty("--gy", py.toFixed(1) + "px");
-        if (r.width > 0 && r.height > 0) {
-          var nx = (px / r.width - 0.5) * 2;
-          var ny = (py / r.height - 0.5) * 2;
-          card.style.transform = "perspective(1000px) rotateX(" + (-ny * 2.4).toFixed(2) + "deg) rotateY(" + (nx * 2.6).toFixed(2) + "deg) translate3d(0, -4px, 0)";
-        }
-      }, { passive: true });
-      card.addEventListener("pointerleave", function() {
-        card.style.transform = "";
-      });
-    });
-  }
+  // Interactive sky constellation canvas behind torn-paper sheet
+  var canvas = document.getElementById("sky-field");
+  if (canvas && !reducedMotion) {
+    var ctx = canvas.getContext("2d");
+    var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var nodes = [];
+    var ptr = { x: -999, y: -999, active: false };
+    var ripples = [];
 
-  // Interactive blue-white constellation canvas inside hero stage
-  var heroCanvas = document.getElementById("blog-hero-field");
-  if (heroCanvas && !reducedMotion) {
-    var hctx = heroCanvas.getContext("2d");
-    var hstage = heroCanvas.parentElement;
-    var hw = 0, hh = 0, hdpr = Math.min(window.devicePixelRatio || 1, 2);
-    var stars = [];
-    var hptr = { x: -999, y: -999, active: false };
-    var hripples = [];
-    var hvis = true;
-
-    function resizeStars() {
-      if (!hstage) return;
-      hw = hstage.clientWidth;
-      hh = hstage.clientHeight;
-      heroCanvas.width = Math.max(1, Math.floor(hw * hdpr));
-      heroCanvas.height = Math.max(1, Math.floor(hh * hdpr));
-      hctx.setTransform(hdpr, 0, 0, hdpr, 0, 0);
-      var count = Math.min(40, Math.max(18, Math.floor(hw / 34)));
-      stars = [];
+    function resizeSky() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var count = Math.min(34, Math.max(14, Math.floor(w / 44)));
+      nodes = [];
       for (var i = 0; i < count; i++) {
-        stars.push({
-          x: Math.random() * hw,
-          y: Math.random() * hh,
-          vx: (Math.random() - 0.5) * 0.38,
-          vy: (Math.random() - 0.5) * 0.30,
-          r: 1.3 + Math.random() * 1.9,
+        nodes.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.34,
+          vy: (Math.random() - 0.5) * 0.26,
+          r: 1.4 + Math.random() * 1.9,
           phase: Math.random() * Math.PI * 2,
-          isWhite: Math.random() > 0.65
+          isWhite: Math.random() > 0.45
         });
       }
     }
 
-    hstage.addEventListener("pointermove", function(e) {
-      var rect = hstage.getBoundingClientRect();
-      hptr.x = e.clientX - rect.left;
-      hptr.y = e.clientY - rect.top;
-      hptr.active = true;
+    window.addEventListener("pointermove", function(e) {
+      ptr.x = e.clientX;
+      ptr.y = e.clientY;
+      ptr.active = true;
     }, { passive: true });
-    hstage.addEventListener("pointerleave", function() { hptr.active = false; });
-    hstage.addEventListener("click", function(e) {
+    window.addEventListener("pointerleave", function() { ptr.active = false; });
+    window.addEventListener("click", function(e) {
       if (e.target.closest("a, button")) return;
-      var rect = hstage.getBoundingClientRect();
-      hripples.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, r: 4, alpha: 0.45 });
+      ripples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.40 });
     });
+    window.addEventListener("resize", resizeSky, { passive: true });
+    resizeSky();
 
-    if (window.IntersectionObserver) {
-      new IntersectionObserver(function(entries) {
-        hvis = entries[0] && entries[0].isIntersecting;
-      }).observe(hstage);
-    }
-
-    window.addEventListener("resize", resizeStars, { passive: true });
-    resizeStars();
-
-    function tickStars(ts) {
-      if (hvis && hw > 0) {
-        hctx.clearRect(0, 0, hw, hh);
+    function tickSky(ts) {
+      if (!document.hidden && w > 0) {
+        ctx.clearRect(0, 0, w, h);
         var t = (ts || 0) * 0.0014;
-        for (var i = 0; i < stars.length; i++) {
-          var s = stars[i];
-          s.x += s.vx;
-          s.y += s.vy;
-          if (s.x < 0 || s.x > hw) s.vx *= -1;
-          if (s.y < 0 || s.y > hh) s.vy *= -1;
-
-          for (var j = i + 1; j < stars.length; j++) {
-            var m = stars[j];
-            var d = Math.hypot(s.x - m.x, s.y - m.y);
+        for (var i = 0; i < nodes.length; i++) {
+          var n = nodes[i];
+          n.x += n.vx;
+          n.y += n.vy;
+          if (n.x < 0 || n.x > w) n.vx *= -1;
+          if (n.y < 0 || n.y > h) n.vy *= -1;
+          for (var j = i + 1; j < nodes.length; j++) {
+            var m = nodes[j];
+            var d = Math.hypot(n.x - m.x, n.y - m.y);
             if (d < 150) {
-              hctx.strokeStyle = "rgba(31, 83, 189," + ((1 - d / 150) * 0.15).toFixed(3) + ")";
-              hctx.lineWidth = 0.85;
-              hctx.beginPath();
-              hctx.moveTo(s.x, s.y);
-              hctx.lineTo(m.x, m.y);
-              hctx.stroke();
+              ctx.strokeStyle = "rgba(31, 83, 189," + ((1 - d / 150) * 0.13).toFixed(3) + ")";
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.moveTo(n.x, n.y);
+              ctx.lineTo(m.x, m.y);
+              ctx.stroke();
             }
           }
-
-          if (hptr.active) {
-            var pd = Math.hypot(s.x - hptr.x, s.y - hptr.y);
-            if (pd < 210) {
-              var alpha = (1 - pd / 210) * 0.42;
-              hctx.strokeStyle = "rgba(31, 83, 189," + alpha.toFixed(3) + ")";
-              hctx.lineWidth = 1.1;
-              hctx.beginPath();
-              hctx.moveTo(hptr.x, hptr.y);
-              hctx.quadraticCurveTo((hptr.x + s.x) / 2, (hptr.y + s.y) / 2 - 16, s.x, s.y);
-              hctx.stroke();
+          if (ptr.active) {
+            var pd = Math.hypot(n.x - ptr.x, n.y - ptr.y);
+            if (pd < 200) {
+              ctx.strokeStyle = "rgba(255, 255, 255," + ((1 - pd / 200) * 0.50).toFixed(3) + ")";
+              ctx.lineWidth = 1.05;
+              ctx.beginPath();
+              ctx.moveTo(ptr.x, ptr.y);
+              ctx.quadraticCurveTo((ptr.x + n.x) / 2, (ptr.y + n.y) / 2 - 12, n.x, n.y);
+              ctx.stroke();
             }
           }
-
-          var twinkle = 0.22 + 0.26 * (0.5 + 0.5 * Math.sin(t + s.phase));
-          hctx.fillStyle = s.isWhite
-            ? "rgba(255, 255, 255," + Math.min(0.9, twinkle + 0.3).toFixed(3) + ")"
-            : "rgba(31, 83, 189," + twinkle.toFixed(3) + ")";
-          hctx.beginPath();
-          hctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          hctx.fill();
+          var tw = 0.24 + 0.28 * (0.5 + 0.5 * Math.sin(t + n.phase));
+          ctx.fillStyle = n.isWhite
+            ? "rgba(255, 255, 255," + Math.min(0.92, tw + 0.30).toFixed(3) + ")"
+            : "rgba(31, 83, 189," + tw.toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          ctx.fill();
         }
-
-        for (var k = hripples.length - 1; k >= 0; k--) {
-          var rp = hripples[k];
-          rp.r += 4.3;
+        for (var k = ripples.length - 1; k >= 0; k--) {
+          var rp = ripples[k];
+          rp.r += 4.2;
           rp.alpha *= 0.945;
-          if (rp.alpha < 0.014) { hripples.splice(k, 1); continue; }
-          hctx.strokeStyle = "rgba(31, 83, 189," + rp.alpha.toFixed(3) + ")";
-          hctx.lineWidth = 1.25;
-          hctx.beginPath();
-          hctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          hctx.stroke();
+          if (rp.alpha < 0.015) { ripples.splice(k, 1); continue; }
+          ctx.strokeStyle = "rgba(255, 255, 255," + rp.alpha.toFixed(3) + ")";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
         }
       }
-      requestAnimationFrame(tickStars);
+      requestAnimationFrame(tickSky);
     }
-    requestAnimationFrame(tickStars);
+    requestAnimationFrame(tickSky);
   }
 
-  // Subtle floating ambient background motes
-  var ambCanvas = document.getElementById("ambient-field");
-  if (ambCanvas && !reducedMotion) {
-    var actx = ambCanvas.getContext("2d");
-    var aw = 0, ah = 0, adpr = Math.min(window.devicePixelRatio || 1, 2);
-    var motes = [];
-    function resizeAmb() {
-      aw = window.innerWidth;
-      ah = window.innerHeight;
-      ambCanvas.width = Math.max(1, Math.floor(aw * adpr));
-      ambCanvas.height = Math.max(1, Math.floor(ah * adpr));
-      actx.setTransform(adpr, 0, 0, adpr, 0, 0);
-      var count = Math.min(22, Math.max(10, Math.floor(aw / 70)));
-      motes = [];
-      for (var i = 0; i < count; i++) {
-        motes.push({
-          x: Math.random() * aw,
-          y: Math.random() * ah,
-          vx: (Math.random() - 0.5) * 0.2,
-          vy: -0.10 - Math.random() * 0.2,
-          r: 1.4 + Math.random() * 2.2,
-          phase: Math.random() * Math.PI * 2
-        });
-      }
-    }
-    window.addEventListener("resize", resizeAmb, { passive: true });
-    resizeAmb();
-    function tickAmb(ts) {
-      if (!document.hidden && aw > 0) {
-        actx.clearRect(0, 0, aw, ah);
-        var t = (ts || 0) * 0.001;
-        for (var i = 0; i < motes.length; i++) {
-          var m = motes[i];
-          m.x += m.vx + Math.sin(t + m.phase) * 0.14;
-          m.y += m.vy;
-          if (m.y < -10) { m.y = ah + 10; m.x = Math.random() * aw; }
-          if (m.x < -10) m.x = aw + 10;
-          if (m.x > aw + 10) m.x = -10;
-          var a = 0.07 + 0.07 * (0.5 + 0.5 * Math.sin(t * 1.2 + m.phase));
-          actx.fillStyle = "rgba(31, 83, 189," + a.toFixed(3) + ")";
-          actx.beginPath();
-          actx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-          actx.fill();
-        }
-      }
-      requestAnimationFrame(tickAmb);
-    }
-    requestAnimationFrame(tickAmb);
-  }
-
-  // Progressive blur-to-sharp scroll reveal
+  // Progressive scroll reveal
   var revealSelector = [
     ".post-list .post-item",
     ".prose > h2",
@@ -368,34 +275,31 @@ function buildSharedUiScript() {
 
   if (revealNodes.length && root.classList.contains("has-reveal") && !reducedMotion) {
     var vh = window.innerHeight || 900;
-    var indexStagger = 0;
+    var stagger = 0;
     var pending = [];
-
     revealNodes.forEach(function(el) {
       el.classList.add("reveal-item");
       var rect = el.getBoundingClientRect();
       if (rect.top < vh + 30) {
-        el.style.setProperty("--reveal-delay", Math.min(indexStagger * 55, 220) + "ms");
-        indexStagger += 1;
+        el.style.setProperty("--reveal-delay", Math.min(stagger * 45, 180) + "ms");
+        stagger += 1;
         requestAnimationFrame(function() { el.classList.add("is-revealed"); });
       } else {
         pending.push(el);
       }
     });
-
     if (pending.length) {
       var io = new IntersectionObserver(function(entries) {
         var batch = 0;
         entries.forEach(function(entry) {
           if (entry.isIntersecting) {
-            entry.target.style.setProperty("--reveal-delay", Math.min(batch * 38, 150) + "ms");
+            entry.target.style.setProperty("--reveal-delay", Math.min(batch * 36, 140) + "ms");
             batch += 1;
             entry.target.classList.add("is-revealed");
             io.unobserve(entry.target);
           }
         });
       }, { rootMargin: "0px 0px 96px 0px", threshold: 0.01 });
-
       pending.forEach(function(el) { io.observe(el); });
       window.addEventListener("hashchange", revealAll);
       window.addEventListener("beforeprint", revealAll);
@@ -412,7 +316,6 @@ function buildSharedUiScript() {
       var anim = null;
       var isClosing = false;
       var isExpanding = false;
-
       summary.addEventListener("click", function(e) {
         e.preventDefault();
         details.style.overflow = "hidden";
@@ -424,33 +327,16 @@ function buildSharedUiScript() {
             var startH = details.offsetHeight + "px";
             var endH = details.scrollHeight + "px";
             if (anim) anim.cancel();
-            anim = details.animate({ height: [startH, endH] }, {
-              duration: 280,
-              easing: "cubic-bezier(0.16, 1, 0.3, 1)"
-            });
-            anim.onfinish = function() {
-              details.style.height = "";
-              details.style.overflow = "";
-              anim = null;
-              isExpanding = false;
-            };
+            anim = details.animate({ height: [startH, endH] }, { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+            anim.onfinish = function() { details.style.height = ""; details.style.overflow = ""; anim = null; isExpanding = false; };
           });
         } else if (isExpanding || details.open) {
           isClosing = true;
           var startH = details.offsetHeight + "px";
           var endH = summary.offsetHeight + "px";
           if (anim) anim.cancel();
-          anim = details.animate({ height: [startH, endH] }, {
-            duration: 230,
-            easing: "cubic-bezier(0.16, 1, 0.3, 1)"
-          });
-          anim.onfinish = function() {
-            details.open = false;
-            details.style.height = "";
-            details.style.overflow = "";
-            anim = null;
-            isClosing = false;
-          };
+          anim = details.animate({ height: [startH, endH] }, { duration: 220, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+          anim.onfinish = function() { details.open = false; details.style.height = ""; details.style.overflow = ""; anim = null; isClosing = false; };
         }
       });
     });
@@ -460,7 +346,6 @@ function buildSharedUiScript() {
 
 function buildArticleScript(ui) {
   return `(function(){
-  // Copy heading anchor link with toast feedback
   var toast = document.createElement("div");
   toast.className = "copy-toast";
   toast.setAttribute("role", "status");
@@ -477,14 +362,11 @@ function buildArticleScript(ui) {
     a.addEventListener("click", function() {
       var fullUrl = location.origin + location.pathname + a.getAttribute("href");
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(fullUrl).then(function() {
-          showToast(${JSON.stringify(ui.copiedLabel)});
-        }).catch(function() {});
+        navigator.clipboard.writeText(fullUrl).then(function() { showToast(${JSON.stringify(ui.copiedLabel)}); }).catch(function() {});
       }
     });
   });
 
-  // Code block copy buttons
   var copyText = ${JSON.stringify(ui.copyLabel)};
   var copiedText = ${JSON.stringify(ui.copiedLabel)};
   document.querySelectorAll(".prose pre").forEach(function(pre) {
@@ -497,17 +379,13 @@ function buildArticleScript(ui) {
     btn.type = "button";
     btn.className = "code-copy-btn";
     btn.textContent = copyText;
-    btn.setAttribute("aria-label", copyText);
     btn.addEventListener("click", function() {
       var text = pre.innerText || pre.textContent || "";
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function() {
           btn.textContent = copiedText;
           btn.classList.add("is-copied");
-          setTimeout(function() {
-            btn.textContent = copyText;
-            btn.classList.remove("is-copied");
-          }, 1600);
+          setTimeout(function() { btn.textContent = copyText; btn.classList.remove("is-copied"); }, 1600);
         }).catch(function() {});
       }
     });
@@ -517,17 +395,9 @@ function buildArticleScript(ui) {
   var tocInline = document.querySelector(".toc-inline");
   if (tocInline) {
     tocInline.querySelectorAll("a[href^='#']").forEach(function(link) {
-      link.addEventListener("click", function() {
-        tocInline.removeAttribute("open");
-      });
+      link.addEventListener("click", function() { tocInline.removeAttribute("open"); });
     });
   }
-
-  window.addEventListener("beforeprint", function() {
-    document.querySelectorAll('img[loading="lazy"]').forEach(function(img) {
-      img.setAttribute("loading", "eager");
-    });
-  });
 
   var dialog = document.getElementById("figure-lightbox");
   if (dialog && typeof dialog.showModal === "function") {
@@ -538,19 +408,11 @@ function buildArticleScript(ui) {
     var lbClose = dialog.querySelector(".lightbox-close");
     var zoomText = ${JSON.stringify(ui.zoomLabel)};
     var fitText = ${JSON.stringify(ui.fitLabel)};
-
     function setZoom(zoomed) {
       dialog.classList.toggle("is-zoomed", zoomed);
-      if (lbZoom) {
-        lbZoom.setAttribute("aria-pressed", zoomed ? "true" : "false");
-        lbZoom.textContent = zoomed ? fitText : zoomText;
-      }
-      if (lbStage) {
-        lbStage.scrollLeft = 0;
-        lbStage.scrollTop = 0;
-      }
+      if (lbZoom) { lbZoom.setAttribute("aria-pressed", zoomed ? "true" : "false"); lbZoom.textContent = zoomed ? fitText : zoomText; }
+      if (lbStage) { lbStage.scrollLeft = 0; lbStage.scrollTop = 0; }
     }
-
     function openFigure(frame) {
       var img = frame.querySelector("img");
       var fig = frame.closest("figure");
@@ -558,9 +420,7 @@ function buildArticleScript(ui) {
       var lbImg = lbStage.querySelector("img");
       if (!lbImg) {
         lbImg = document.createElement("img");
-        lbImg.addEventListener("click", function() {
-          setZoom(!dialog.classList.contains("is-zoomed"));
-        });
+        lbImg.addEventListener("click", function() { setZoom(!dialog.classList.contains("is-zoomed")); });
         lbStage.appendChild(lbImg);
       }
       lbImg.src = img.currentSrc || img.src;
@@ -572,35 +432,19 @@ function buildArticleScript(ui) {
       setZoom(false);
       dialog.showModal();
     }
-
     document.querySelectorAll(".figure-frame").forEach(function(frame) {
       frame.addEventListener("click", function() { openFigure(frame); });
-      frame.addEventListener("keydown", function(e) {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openFigure(frame);
-        }
-      });
+      frame.addEventListener("keydown", function(e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFigure(frame); } });
     });
-
-    if (lbZoom) {
-      lbZoom.addEventListener("click", function() {
-        setZoom(!dialog.classList.contains("is-zoomed"));
-      });
-    }
+    if (lbZoom) lbZoom.addEventListener("click", function() { setZoom(!dialog.classList.contains("is-zoomed")); });
     lbClose.addEventListener("click", function() { dialog.close(); });
-    dialog.addEventListener("click", function(e) {
-      if (e.target === dialog) dialog.close();
-    });
-    dialog.addEventListener("close", function() {
-      setZoom(false);
-      if (lbStage) lbStage.textContent = "";
-    });
+    dialog.addEventListener("click", function(e) { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", function() { setZoom(false); if (lbStage) lbStage.textContent = ""; });
   }
 })();`;
 }
 
-function frame(title, description, canonical, body, opts) {
+function frame(title, description, canonical, sheetInnerHtml, opts) {
   const {
     isArticle,
     isIndex,
@@ -617,7 +461,7 @@ function frame(title, description, canonical, body, opts) {
   return [
     '<!doctype html><html lang="' + ui.htmlLang + '"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    '<meta name="theme-color" content="#9ECBFF">',
+    '<meta name="theme-color" content="#96C9FF">',
     '<meta name="description" content="' + escape(description) + '">',
     '<meta property="og:type" content="' + (isArticle ? "article" : "website") + '">',
     '<meta property="og:locale" content="' + ui.ogLocale + '">',
@@ -639,18 +483,22 @@ function frame(title, description, canonical, body, opts) {
     structured ? '<script type="application/ld+json">' +
       JSON.stringify(structured).replace(/</g, "\\u003c") + "</script>" : "",
     '</head><body id="top" class="' + (isArticle ? "page-post" : "page-index") + '">',
-    '<canvas id="ambient-field" class="ambient-canvas" aria-hidden="true"></canvas>',
-    '<div class="page-shell">',
-    body,
-    '<div class="wrap"><footer class="site-footer">' +
+    '<canvas id="sky-field" class="sky-canvas" aria-hidden="true"></canvas>',
+    '<main class="sheet-page"><div class="bp-paper-sheet">',
+    TORN_TOP_SVG,
+    '<div class="bp-sheet-inner">',
+    sheetInnerHtml,
+    '<footer class="site-footer">' +
       '<span class="footer-copy">© 2026 Zhaoyuan Sun</span>' +
       '<div class="footer-links">' +
         (isIndex
           ? '<a href="' + rootPrefix + 'index.html">Home</a><a href="https://github.com/JoeSun-421">GitHub</a><a href="#top">' + escape(ui.backToTop) + ' ↑</a>'
           : '<a href="' + blogsIndex + '">' + escape(ui.allBlogs) + '</a><a href="' + rootPrefix + 'index.html">Home</a><a href="#top">' + escape(ui.backToTop) + ' ↑</a>') +
       "</div>" +
-    "</footer></div>",
-    "</div>",
+    "</footer>",
+    '</div>',
+    TORN_BOT_SVG,
+    '</div></main>',
     isArticle ? [
       '<dialog id="figure-lightbox" class="lightbox" aria-label="Figure viewer">',
       '<div class="lightbox-inner">',
@@ -904,12 +752,8 @@ function buildArticlePage(post, postIndex, lang, dir, sourceFilename) {
     '<span class="meta-group"><time datetime="' + post.date + '">' + post.date + "</time></span>",
     '<span class="meta-group">' + escape(ui.minRead(compiled.readingMinutes)) + "</span>"
   ];
-  if (compiled.figureCount > 0) {
-    metaParts.push('<span class="meta-group">' + escape(ui.figures(compiled.figureCount)) + "</span>");
-  }
-  if (compiled.displayMath > 0) {
-    metaParts.push('<span class="meta-group">' + escape(ui.equations(compiled.displayMath)) + "</span>");
-  }
+  if (compiled.figureCount > 0) metaParts.push('<span class="meta-group">' + escape(ui.figures(compiled.figureCount)) + "</span>");
+  if (compiled.displayMath > 0) metaParts.push('<span class="meta-group">' + escape(ui.equations(compiled.displayMath)) + "</span>");
   const sourceHref = isEn ? "../" + sourceFilename : sourceFilename;
   metaParts.push('<span class="meta-group"><a href="' + sourceHref + '">' + escape(ui.sourceLabel) + "</a></span>");
   const metaGroups = metaParts.join('<span class="meta-dot" aria-hidden="true">·</span>');
@@ -920,31 +764,26 @@ function buildArticlePage(post, postIndex, lang, dir, sourceFilename) {
       '<a href="' + zhHref + '" data-lang="zh"' + (lang === "zh" ? ' class="is-active" aria-current="true"' : "") + '>中文</a>' +
     "</div>";
 
-  const body = [
-    '<main class="post-shell">',
-    '<div class="hero-stage">',
-    '<div class="sky-orb sky-orb-1" aria-hidden="true"></div>',
-    '<div class="sky-orb sky-orb-2" aria-hidden="true"></div>',
-    '<canvas id="blog-hero-field" class="hero-canvas" aria-hidden="true"></canvas>',
-    '<div class="wrap"><header class="post-header">',
-    '<div class="hero-trail hero-stagger hero-stagger-1">',
+  const sheetInnerHtml = [
+    '<div class="bp-head">',
       '<div class="trail-links"><a href="' + rootPrefix + 'index.html">← Home</a><span class="trail-sep">/</span><a href="' + blogsIndex + '">' + escape(ui.blogsLabel) + '</a></div>',
       langSwitchHtml,
     '</div>',
-    '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(categoryLabel) + " · " + escape(ui.postEyebrow) + "</div>",
-    '<h1 class="hero-title-curtain">' + escape(title) + "</h1>",
-    '<div class="post-meta hero-stagger hero-stagger-3">' + metaGroups + "</div>",
-    "</header></div></div>",
     '<div class="article-wrap">',
-    compiled.outline.length > 0 ? [
-      '<details class="toc-inline">',
-      '<summary><span>' + escape(ui.tocTitle) + '</span><span class="toc-summary-meta">' + escape(ui.sections(compiled.outline.length)) + '</span></summary>',
-      '<nav class="toc-nav" aria-label="' + escape(ui.tocAria) + '">' + tocMarkup + '</nav>',
-      '</details>'
-    ].join("\n") : "",
-    '<article class="prose">' + compiled.html + "</article>",
-    pagerHtml,
-    "</div></main>"
+      '<header class="post-header">',
+        '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(categoryLabel) + " · " + escape(ui.postEyebrow) + "</div>",
+        '<h1>' + escape(title) + "</h1>",
+        '<div class="post-meta">' + metaGroups + "</div>",
+      "</header>",
+      compiled.outline.length > 0 ? [
+        '<details class="toc-inline">',
+        '<summary><span>' + escape(ui.tocTitle) + '</span><span class="toc-summary-meta">' + escape(ui.sections(compiled.outline.length)) + '</span></summary>',
+        '<nav class="toc-nav" aria-label="' + escape(ui.tocAria) + '">' + tocMarkup + '</nav>',
+        '</details>'
+      ].join("\n") : "",
+      '<article class="prose">' + compiled.html + "</article>",
+      pagerHtml,
+    "</div>"
   ].filter(Boolean).join("\n");
 
   const outDir = isEn ? path.join(dir, "en") : dir;
@@ -953,7 +792,7 @@ function buildArticlePage(post, postIndex, lang, dir, sourceFilename) {
     title + " — Zhaoyuan Sun",
     summary,
     canonical,
-    body,
+    sheetInnerHtml,
     {
       isArticle: true,
       isIndex: false,
@@ -998,7 +837,7 @@ function buildIndexPage(lang, statsByLang, opts) {
     }
   });
   const filterBar = seenCats.size > 1
-    ? '<div class="filter-bar hero-stagger hero-stagger-3" role="group" aria-label="' + escape(ui.filterAria) + '">' +
+    ? '<div class="filter-bar" role="group" aria-label="' + escape(ui.filterAria) + '">' +
         '<button type="button" class="filter-btn" data-filter="all" aria-pressed="true">' + escape(ui.filterAll) + ' (' + posts.length + ')</button>' +
         Array.from(seenCats.entries()).map(([key, label]) =>
           '<button type="button" class="filter-btn" data-filter="' + escape(key) + '" aria-pressed="false">' + escape(label) + "</button>"
@@ -1018,15 +857,12 @@ function buildIndexPage(lang, statsByLang, opts) {
     const st = statsByLang && statsByLang.get(post.slug);
     const statBits = [];
     if (post.standalone) {
-      const fmt = isEn ? (post.format_en || "Interactive Deck") : (post.format_zh || "交互报告");
-      statBits.push(fmt);
+      statBits.push(isEn ? (post.format_en || "Interactive Deck") : (post.format_zh || "交互报告"));
     } else if (st) {
       statBits.push(ui.minRead(st.readingMinutes));
       if (st.figureCount > 0) statBits.push(ui.figures(st.figureCount));
     }
-    const statLine = statBits.length
-      ? '<span class="post-item-stats">' + escape(statBits.join(" · ")) + "</span>"
-      : "";
+    const statLine = statBits.length ? '<span class="post-item-stats">' + escape(statBits.join(" · ")) + "</span>" : "";
     const badgeClass = post.standalone ? "post-badge is-interactive" : "post-badge";
     const badgeLine = catLabel ? '<span class="' + badgeClass + '">' + escape(catLabel) + "</span>" : "";
     const ctaText = post.standalone ? ui.openInteractive : ui.readMore;
@@ -1055,31 +891,25 @@ function buildIndexPage(lang, statsByLang, opts) {
       '<a href="' + zhHref + '" data-lang="zh"' + (lang === "zh" ? ' class="is-active" aria-current="true"' : "") + '>中文</a>' +
     "</div>";
 
-  const body = [
-    '<main class="index-shell">',
-    '<div class="hero-stage">',
-    '<div class="sky-orb sky-orb-1" aria-hidden="true"></div>',
-    '<div class="sky-orb sky-orb-2" aria-hidden="true"></div>',
-    '<canvas id="blog-hero-field" class="hero-canvas" aria-hidden="true"></canvas>',
-    '<div class="wrap"><header class="index-header">',
-    '<div class="hero-trail hero-stagger hero-stagger-1">',
+  const sheetInnerHtml = [
+    '<div class="bp-head">',
       '<div class="trail-links"><a href="' + rootPrefix + 'index.html">' + escape(ui.homeLabel) + '</a></div>',
       langSwitchHtml,
     '</div>',
-    '<div class="eyebrow hero-stagger hero-stagger-1"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.indexEyebrow) + "</div>",
-    '<h1 class="hero-title-curtain">Blogs</h1>',
-    '<p class="hero-stagger hero-stagger-3">' + escape(ui.indexLead) + "</p>",
-    filterBar,
-    "</header></div></div>",
-    '<div class="wrap index-main"><ol class="post-list">' + entries + "</ol></div>",
-    "</main>"
+    '<header class="index-header">',
+      '<div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>' + escape(ui.indexEyebrow) + "</div>",
+      '<h1>Blogs</h1>',
+      '<p>' + escape(ui.indexLead) + "</p>",
+      filterBar,
+    "</header>",
+    '<ol class="post-list">' + entries + "</ol>"
   ].join("\n");
 
   fs.writeFileSync(path.join(outDir, "index.html"), frame(
     ui.indexTitle,
     ui.indexDesc,
     isEn ? altEn : altZh,
-    body,
+    sheetInnerHtml,
     {
       isArticle: false,
       isIndex: true,
@@ -1116,20 +946,8 @@ posts.forEach((post, postIndex) => {
 
   reports.push({
     slug: post.slug,
-    zh: {
-      math: zhCompiled.math,
-      displayMath: zhCompiled.displayMath,
-      figures: zhCompiled.figureCount,
-      papers: zhCompiled.paperCount,
-      readingMinutes: zhCompiled.readingMinutes
-    },
-    en: enCompiled ? {
-      math: enCompiled.math,
-      displayMath: enCompiled.displayMath,
-      figures: enCompiled.figureCount,
-      papers: enCompiled.paperCount,
-      readingMinutes: enCompiled.readingMinutes
-    } : null
+    zh: { math: zhCompiled.math, displayMath: zhCompiled.displayMath, figures: zhCompiled.figureCount, papers: zhCompiled.paperCount, readingMinutes: zhCompiled.readingMinutes },
+    en: enCompiled ? { math: enCompiled.math, displayMath: enCompiled.displayMath, figures: enCompiled.figureCount, papers: enCompiled.paperCount, readingMinutes: enCompiled.readingMinutes } : null
   });
 });
 
@@ -1147,37 +965,53 @@ function syncHomepage() {
   const eIdx = html.indexOf(endTag);
   if (sIdx === -1 || eIdx === -1 || eIdx <= sIdx) return;
 
-  const topPosts = posts.slice(0, 4);
-  const listItems = topPosts.map(p => {
+  const filterLabels = {
+    interactive: "Interactive",
+    audit: "Audit",
+    proposal: "Proposal",
+    review: "Review"
+  };
+  const catCounts = new Map();
+  posts.forEach(p => {
+    if (p.category_key) catCounts.set(p.category_key, (catCounts.get(p.category_key) || 0) + 1);
+  });
+  const tabBtns = [
+    '              <button type="button" class="case-tab" data-filter="all" aria-pressed="true">All (' + posts.length + ')</button>'
+  ].concat(Array.from(catCounts.entries()).map(([key, count]) =>
+    '              <button type="button" class="case-tab" data-filter="' + escape(key) + '" aria-pressed="false">' + escape(filterLabels[key] || key) + ' (' + count + ')</button>'
+  )).join("\n");
+
+  const listItems = posts.map(p => {
     const title = escape(p.title_en || p.title);
     const summary = escape(p.summary_en || p.summary || "");
     const badge = escape(p.category_en || p.category || "Essay");
     const badgeClass = p.standalone ? "badge badge-live" : "badge";
-    const formatNote = p.standalone && p.format_en ? '<span>· ' + escape(p.format_en) + '</span>' : "";
+    const catKey = escape(p.category_key || "other");
     const href = p.standalone
       ? "blogs/" + (p.href || p.slug + "/index.html")
       : "blogs/" + p.slug + (enStats.has(p.slug) ? "/en/index.html" : "/index.html");
     const ctaText = p.standalone ? "Open interactive deck" : "Read essay";
     return [
-      '              <li class="writing-item">',
-      '                <a class="writing-link glass-card" data-tilt href="' + href + '">',
-      '                  <div class="writing-meta"><time datetime="' + escape(p.date) + '">' + escape(p.date) + '</time><span class="' + badgeClass + '">' + badge + '</span>' + formatNote + '</div>',
-      '                  <h3>' + title + '</h3>',
-      '                  <p>' + summary + '</p>',
-      '                  <span class="writing-cta">' + ctaText + ' <span class="arrow" aria-hidden="true">→</span></span>',
-      '                </a>',
-      '              </li>'
+      '                <li class="writing-item" data-category="' + catKey + '">',
+      '                  <a class="writing-link" href="' + href + '">',
+      '                    <div class="writing-meta"><time datetime="' + escape(p.date) + '">' + escape(p.date) + '</time><span class="' + badgeClass + '">' + badge + '</span></div>',
+      '                    <h3>' + title + '</h3>',
+      '                    <p>' + summary + '</p>',
+      '                    <span class="writing-cta">' + ctaText + ' <span class="arrow" aria-hidden="true">→</span></span>',
+      '                  </a>',
+      '                </li>'
     ].join("\n");
   }).join("\n");
 
-  const countLabel = posts.length === 1 ? "1 blog" : posts.length + " blogs";
   const replacement = [
     startTag,
-    '            <ol class="writing-list">',
+    '            <div class="case-tabs" role="group" aria-label="Filter blogs" data-anim style="--d:80ms">',
+    tabBtns,
+    '            </div>',
+    '            <div class="blogs-pane" data-anim style="--d:130ms">',
+    '              <ol class="writing-list">',
     listItems,
-    '            </ol>',
-    '            <div class="band-more-wrap">',
-    '              <a class="af-btn is-ghost magnetic" href="blogs/">Browse all ' + countLabel + ' <span class="arrow" aria-hidden="true">→</span></a>',
+    '              </ol>',
     '            </div>',
     '            ' + endTag
   ].join("\n");
